@@ -10,7 +10,7 @@ import Badge from '../ui/Badge.jsx'
 import { useBatches } from '../../hooks/useBatches.js'
 import { getEventsByBatch, eventTypeLabel } from '../../data/processEvents.js'
 import { getPredictionsByBatch } from '../../data/mlPredictions.js'
-import { materialColors } from '../../data/batches.js'
+import MaterialChip from '../ui/MaterialChip.jsx'
 import { trustColor, trustLabel } from '../../utils/trustScore.js'
 import { fmtKg, fmtPct, fmtDateTime } from '../../utils/formatters.js'
 
@@ -304,16 +304,7 @@ function BatchDetailDrawer({ batch, onClose }) {
                   >
                     {batch.batch_id}
                   </span>
-                  <span
-                    className="text-xs px-2 py-0.5 rounded"
-                    style={{
-                      background: `${materialColors[batch.material_type]}22`,
-                      color: materialColors[batch.material_type],
-                      fontFamily: 'var(--font-mono)',
-                    }}
-                  >
-                    {batch.material_type}
-                  </span>
+                  <MaterialChip material={batch.material_type} />
                   <Badge variant={STATUS_VARIANT[batch.status]} dot>
                     {batch.status}
                   </Badge>
@@ -472,18 +463,8 @@ export default function BatchList() {
                   <Card hover glow className="px-3 py-2.5">
                     <div className="flex items-start gap-2">
                       {/* Material chip */}
-                      <div
-                        className="shrink-0 text-xs font-semibold px-1.5 py-0.5 rounded mt-0.5"
-                        style={{
-                          background: `${materialColors[batch.material_type]}22`,
-                          color: materialColors[batch.material_type],
-                          fontFamily: 'var(--font-mono)',
-                          fontSize: 10,
-                          minWidth: 46,
-                          textAlign: 'center',
-                        }}
-                      >
-                        {batch.material_type}
+                      <div className="shrink-0 mt-0.5 [&_span]:text-[10px] [&_span]:min-w-[46px] [&_span]:text-center [&_span]:font-semibold">
+                        <MaterialChip material={batch.material_type} />
                       </div>
 
                       {/* Middle: ID + weight */}

@@ -6,7 +6,8 @@ import {
   MapPin, ClipboardList, Layers, Settings, Truck, QrCode, Printer,
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext.jsx'
-import { getBatchById, materialColors, statusColors } from '../data/batches.js'
+import { getBatchById, statusColors } from '../data/batches.js'
+import MaterialChip from '../components/ui/MaterialChip.jsx'
 import { getVendorById } from '../data/vendors.js'
 import { getEventsByBatch, eventTypeLabel } from '../data/processEvents.js'
 import { emissionFactors } from '../data/carbon.js'
@@ -244,16 +245,7 @@ export default function Passport() {
                 {batch.batch_id}
               </h1>
               <div className="flex items-center gap-3 mb-2">
-                <span
-                  className="px-2.5 py-1 rounded-md text-xs font-medium"
-                  style={{
-                    background: `${materialColors[batch.material_type]}22`,
-                    color: materialColors[batch.material_type],
-                    fontFamily: 'var(--font-mono)',
-                  }}
-                >
-                  {batch.material_type}
-                </span>
+                <MaterialChip material={batch.material_type} className="!px-2.5 !py-1 rounded-md font-medium" />
                 <span
                   className="px-2.5 py-1 rounded-md text-xs"
                   style={{

@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { fmtKg } from '../utils/formatters.js'
 import { useLanguage } from '../context/LanguageContext.jsx'
 import { fieldWorkerCopy } from '../i18n/fieldWorkerCopy.js'
+import { materialColorHex } from '../theme/materialTheme.js'
 
 const INITIAL_TASKS = [
   {
@@ -49,7 +50,6 @@ const INITIAL_TASKS = [
 
 const MATERIALS = ['PET', 'HDPE', 'MIXED', 'EWASTE', 'CARDBOARD']
 const WEIGHT_OPTIONS = ['Under 50 kg', '50–200 kg', 'Over 200 kg']
-const materialColorMap = { PET: '#3B82F6', HDPE: '#0A7E6E', MIXED: '#8B5CF6', EWASTE: '#E07B00', CARDBOARD: '#92400E' }
 
 export default function Tasks() {
   const { user } = useAuth()
@@ -227,7 +227,7 @@ export default function Tasks() {
           {/* Pending tasks first, then completed */}
           {[...pending, ...completed].map((task, i) => {
             const isDone = task.status === 'COMPLETED'
-            const matColor = materialColorMap[task.material_expected] ?? 'var(--teal)'
+            const matColor = materialColorHex(task.material_expected)
 
             return (
               <motion.div

@@ -12,6 +12,7 @@ import { useCarbon } from '../hooks/useCarbon.js'
 import { useCountUp } from '../hooks/useCountUp.js'
 import { fmtNumber } from '../utils/formatters.js'
 import { dailyCarbonTrend, dailyAvgCarbon } from '../data/carbon.js'
+import { getMaterialAccent } from '../theme/materialTheme.js'
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null
@@ -37,23 +38,6 @@ const equivMeta = [
   { key: 'km', icon: Car, color: 'var(--amber)', emoji: '🚗', label: 'km not driven', sub: 'in a petrol car' },
   { key: 'phones', icon: Smartphone, color: '#60A5FA', emoji: '📱', label: 'phones charged', sub: 'for a full year' },
 ]
-
-/** Distinct hues per material for scanability in the breakdown table */
-const materialAccent = {
-  PET: { bar: '#22C55E', soft: 'rgba(34, 197, 94, 0.12)', border: '#22C55E' },
-  HDPE: { bar: '#3B82F6', soft: 'rgba(59, 130, 246, 0.12)', border: '#3B82F6' },
-  EWASTE: { bar: '#A855F7', soft: 'rgba(168, 85, 247, 0.14)', border: '#A855F7' },
-  CARDBOARD: { bar: '#D97706', soft: 'rgba(217, 119, 6, 0.12)', border: '#D97706' },
-  MIXED: { bar: '#14B8A6', soft: 'rgba(20, 184, 166, 0.12)', border: '#14B8A6' },
-}
-
-function accentForMaterial(name) {
-  return materialAccent[name] ?? {
-    bar: 'var(--teal)',
-    soft: 'var(--teal-dim)',
-    border: 'var(--teal-light)',
-  }
-}
 
 const NARRATIVE_VARIANTS = [
   'Today, CIRCULENS-tracked facilities processed 94 kg of PET and 67 kg of HDPE, avoiding an estimated 264 kg of CO₂ equivalent. This is 14% above the 30-day daily average, driven by a high-yield batch from Rajan Traders (91% yield). At this rate, the facility is on track to exceed its monthly carbon target by approximately 180 kg.',
@@ -247,7 +231,7 @@ export default function Carbon() {
                     .map((m) => {
                       const pct = ((m.carbon_saved_kg / materialCarbonTotal) * 100).toFixed(0)
                       const factor = (m.carbon_saved_kg / m.weight_kg).toFixed(2)
-                      const ac = accentForMaterial(m.material)
+                      const ac = getMaterialAccent(m.material)
                       return (
                         <tr
                           key={m.material}

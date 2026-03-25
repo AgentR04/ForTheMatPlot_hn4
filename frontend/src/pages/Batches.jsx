@@ -5,7 +5,8 @@ import PageWrapper from '../components/layout/PageWrapper.jsx'
 import Card from '../components/ui/Card.jsx'
 import Badge from '../components/ui/Badge.jsx'
 import Button from '../components/ui/Button.jsx'
-import { batches, statusColors, materialColors } from '../data/batches.js'
+import { batches, statusColors } from '../data/batches.js'
+import MaterialChip from '../components/ui/MaterialChip.jsx'
 import { vendors } from '../data/vendors.js'
 import { getEventsByBatch, eventTypeLabel } from '../data/processEvents.js'
 import { fmtKg, fmtDate, fmtDateTime } from '../utils/formatters.js'
@@ -137,9 +138,7 @@ export default function Batches() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="text-xs px-2 py-0.5 rounded" style={{ background: `${materialColors[b.material_type]}22`, color: materialColors[b.material_type], fontFamily: 'var(--font-mono)' }}>
-                        {b.material_type}
-                      </span>
+                      <MaterialChip material={b.material_type} />
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant={statusVariant[b.status]} dot>{b.status}</Badge>
@@ -203,9 +202,7 @@ export default function Batches() {
                 {/* Status + material */}
                 <div className="flex items-center gap-3 mb-6">
                   <Badge variant={statusVariant[selectedBatch.status]} dot>{selectedBatch.status}</Badge>
-                  <span className="text-xs px-2 py-0.5 rounded" style={{ background: `${materialColors[selectedBatch.material_type]}22`, color: materialColors[selectedBatch.material_type], fontFamily: 'var(--font-mono)' }}>
-                    {selectedBatch.material_type}
-                  </span>
+                  <MaterialChip material={selectedBatch.material_type} />
                   {selectedBatch.anomaly_flag && <Badge variant="danger"><AlertTriangle size={9} /> FLAGGED</Badge>}
                 </div>
 

@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Shield, CheckCircle, Download, ExternalLink } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -8,19 +9,13 @@ import PageWrapper from '../components/layout/PageWrapper.jsx'
 import Card from '../components/ui/Card.jsx'
 import Badge from '../components/ui/Badge.jsx'
 import Button from '../components/ui/Button.jsx'
-import { dispatchedBatches, materialColors } from '../data/batches.js'
+import { dispatchedBatches } from '../data/batches.js'
+import MaterialChip from '../components/ui/MaterialChip.jsx'
+import { materialColors } from '../theme/materialTheme.js'
 import { totalCarbonSavedKg } from '../data/carbon.js'
 import { fmtKg, fmtDate, fmtNumber } from '../utils/formatters.js'
 
 const TOTAL_KG = dispatchedBatches.reduce((a, b) => a + b.current_weight, 0)
-
-const radialData = [
-  { name: 'PET', value: 1117, fill: '#3B82F6' },
-  { name: 'HDPE', value: 414, fill: 'var(--teal)' },
-  { name: 'CARDBOARD', value: 540, fill: '#92400E' },
-  { name: 'MIXED', value: 183, fill: '#8B5CF6' },
-  { name: 'EWASTE', value: 74, fill: 'var(--amber)' },
-].sort((a, b) => a.value - b.value)
 
 const RadialTooltip = ({ active, payload }) => {
   if (!active || !payload?.length) return null
@@ -42,6 +37,20 @@ const RadialTooltip = ({ active, payload }) => {
 
 export default function Verify() {
   const navigate = useNavigate()
+
+  const radialData = useMemo(() => {
+    const by = {}
+    dispatchedBatches.forEach((b) => {
+      by[b.material_type] = (by[b.material_type] || 0) + b.current_weight
+    })
+    return Object.entries(by)
+      .map(([name, value]) => ({
+        name,
+        value: Math.round(value),
+        fill: materialColors[name] ?? 'var(--teal)',
+      }))
+      .sort((a, b) => a.value - b.value)
+  }, [])
 
   return (
     <PageWrapper>
@@ -206,16 +215,7 @@ export default function Verify() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span
-                          className="text-xs px-2 py-0.5 rounded"
-                          style={{
-                            background: `${materialColors[b.material_type]}22`,
-                            color: materialColors[b.material_type],
-                            fontFamily: 'var(--font-mono)',
-                          }}
-                        >
-                          {b.material_type}
-                        </span>
+                        <MaterialChip material={b.material_type} />
                       </td>
                       <td
                         className="px-4 py-3"

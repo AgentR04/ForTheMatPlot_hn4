@@ -10,7 +10,7 @@ import Card from '../components/ui/Card.jsx'
 import Badge from '../components/ui/Badge.jsx'
 import Button from '../components/ui/Button.jsx'
 import { anomalies as anomaliesSeed, ANOMALY_FLAG_META, MATERIAL_BASELINES_DATA } from '../data/anomalies.js'
-import { materialColors } from '../data/batches.js'
+import MaterialChip from '../components/ui/MaterialChip.jsx'
 import { fmtKg, fmtDate, fmtPct } from '../utils/formatters.js'
 
 const STATUS_FILTERS = ['All', 'Unreviewed', 'Under Review', 'Resolved']
@@ -263,16 +263,7 @@ export default function Anomalies() {
                       >
                         {anomaly.batch_id}
                       </span>
-                      <span
-                        className="text-xs px-1.5 py-0.5 rounded"
-                        style={{
-                          background: `${materialColors[anomaly.material_type]}22`,
-                          color: materialColors[anomaly.material_type],
-                          fontFamily: 'var(--font-mono)',
-                        }}
-                      >
-                        {anomaly.material_type}
-                      </span>
+                      <MaterialChip material={anomaly.material_type} className="!px-1.5 !py-0.5" />
                       <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                         {anomaly.vendor_name}
                       </span>

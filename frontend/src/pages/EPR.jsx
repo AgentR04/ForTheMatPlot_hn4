@@ -1,274 +1,629 @@
-import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { useState, useMemo, useCallback } from 'react'
 import {
-  FileCheck, Download, Shield, CheckCircle, ExternalLink, Info,
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  CartesianGrid, Line, ComposedChart, ReferenceArea,
+} from 'recharts'
+import {
+  FileCheck, Download, Shield, ExternalLink, Info,
+  CalendarRange, TrendingUp, Target, Package,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import PageWrapper from '../components/layout/PageWrapper.jsx'
 import Card from '../components/ui/Card.jsx'
-import Badge from '../components/ui/Badge.jsx'
 import Button from '../components/ui/Button.jsx'
-import { dispatchedBatches, materialColors } from '../data/batches.js'
-import { totalCarbonSavedKg } from '../data/carbon.js'
-import { fmtKg, fmtDate, fmtNumber, fmtPct } from '../utils/formatters.js'
+import { dispatchedBatches } from '../data/batches.js'
+import { fmtKg, fmtDate, fmtNumber } from '../utils/formatters.js'
+import {
+  addMonths,
+  EPR_MONTHLY_TARGET_KG,
+  EPR_DEMO_AS_OF,
+  filterBatchesByMonthRange,
+  formatMonthShort,
+  formatRangeLabel,
+  materialSummaryFromBatches,
+  monthlyStackedKgByMaterial,
+  monthsBetweenInclusive,
+  proratedTargetKg,
+  projectionMonths,
+  trailingAverageKg,
+} from '../data/eprReport.js'
+import {
+  MATERIAL_TYPES_ORDER,
+  materialColors,
+  getMaterialAccent,
+  materialColorHex,
+} from '../theme/materialTheme.js'
 
-const PERIODS = ['March 2026', 'February 2026', 'January 2026', 'December 2025']
+const DATA_FIRST_MONTH = '2025-10'
+const DATA_LAST_MONTH = '2026-06'
 
-const TOTAL_KG = dispatchedBatches.reduce((a, b) => a + b.current_weight, 0)
-const TARGET_KG = 2400
-
-const materialSummary = () => {
-  const grouped = {}
-  dispatchedBatches.forEach((b) => {
-    if (!grouped[b.material_type]) {
-      grouped[b.material_type] = { batches: 0, total_kg: 0, yields: [] }
-    }
-    grouped[b.material_type].batches += 1
-    grouped[b.material_type].total_kg += b.current_weight
-    if (b.yield_actual) grouped[b.material_type].yields.push(b.yield_actual)
-  })
-  return Object.entries(grouped).map(([material, data]) => ({
-    material,
-    batches: data.batches,
-    total_kg: data.total_kg,
-    avg_yield: data.yields.length
-      ? (data.yields.reduce((a, v) => a + v, 0) / data.yields.length).toFixed(1)
-      : '—',
-    carbon: data.total_kg * ({ PET: 1.8, HDPE: 1.65, MIXED: 1.4, EWASTE: 4.5, CARDBOARD: 0.85 }[material] || 1.4),
-  }))
+function hexToRgbTuple(hex) {
+  const h = hex.replace('#', '')
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]
 }
 
-const handleExportPDF = async () => {
-  const { jsPDF } = await import('jspdf')
-  const doc = new jsPDF()
-  const summary = materialSummary()
-  const W = doc.internal.pageSize.getWidth()
-
-  // --- Page 1: Header + Summary ---
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(22)
-  doc.setTextColor(10, 126, 110)
-  doc.text('CIRCULENS', 20, 22)
-
-  doc.setFontSize(12)
-  doc.setTextColor(15, 30, 46)
-  doc.text('EPR Compliance Report · March 2026', 20, 32)
-
-  doc.setDrawColor(10, 126, 110)
-  doc.setLineWidth(0.5)
-  doc.line(20, 36, W - 20, 36)
-
-  // Summary table
-  doc.setFontSize(10)
-  doc.setTextColor(80, 90, 100)
-  let y = 48
-  const headers = ['Material', 'Batches', 'Total kg', 'Avg Yield', 'CO₂ Avoided']
-  const colX = [20, 60, 90, 125, 155]
-
-  doc.setFont('helvetica', 'bold')
-  doc.setFillColor(10, 126, 110)
-  doc.setTextColor(255, 255, 255)
-  doc.rect(18, y - 5, W - 36, 8, 'F')
-  headers.forEach((h, i) => doc.text(h, colX[i], y))
-  y += 12
-
-  doc.setFont('helvetica', 'normal')
-  doc.setTextColor(40, 50, 60)
-  let totalBatches = 0
-  let totalKg = 0
-  let totalCarbon = 0
-  summary.forEach((row) => {
-    doc.text(row.material, colX[0], y)
-    doc.text(String(row.batches), colX[1], y)
-    doc.text(`${row.total_kg.toLocaleString()} kg`, colX[2], y)
-    doc.text(`${row.avg_yield}%`, colX[3], y)
-    doc.text(`${Math.round(row.carbon).toLocaleString()} kg`, colX[4], y)
-    totalBatches += row.batches
-    totalKg += row.total_kg
-    totalCarbon += row.carbon
-    y += 8
-  })
-
-  doc.setFont('helvetica', 'bold')
-  doc.setFillColor(240, 244, 248)
-  doc.rect(18, y - 4, W - 36, 8, 'F')
-  doc.setTextColor(10, 126, 110)
-  doc.text('TOTAL', colX[0], y)
-  doc.text(String(totalBatches), colX[1], y)
-  doc.text(`${totalKg.toLocaleString()} kg`, colX[2], y)
-  doc.text('—', colX[3], y)
-  doc.text(`${Math.round(totalCarbon).toLocaleString()} kg`, colX[4], y)
-
-  // --- Page 2: Batch-level breakdown ---
-  doc.addPage()
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(14)
-  doc.setTextColor(10, 126, 110)
-  doc.text('Batch-Level Breakdown', 20, 20)
-  doc.setDrawColor(10, 126, 110)
-  doc.line(20, 24, W - 20, 24)
-
-  y = 34
-  const bCols = [20, 55, 80, 100, 130, 160]
-  const bHeaders = ['Batch ID', 'Material', 'kg', 'Yield%', 'Passport URL', 'Sealed Date']
-
-  doc.setFontSize(9)
-  doc.setFillColor(10, 126, 110)
-  doc.setTextColor(255, 255, 255)
-  doc.rect(18, y - 5, W - 36, 8, 'F')
-  bHeaders.forEach((h, i) => doc.text(h, bCols[i], y))
-  y += 10
-
-  doc.setFont('helvetica', 'normal')
-  doc.setTextColor(40, 50, 60)
-  dispatchedBatches.forEach((b) => {
-    doc.text(b.batch_id, bCols[0], y)
-    doc.text(b.material_type, bCols[1], y)
-    doc.text(String(b.current_weight), bCols[2], y)
-    doc.text(b.yield_actual ? `${b.yield_actual}%` : '—', bCols[3], y)
-    doc.text(`/passport/${b.batch_id}`, bCols[4], y)
-    doc.text(fmtDate(b.dispatch_date), bCols[5], y)
-    y += 8
-  })
-
-  // --- Page 3: Declaration ---
-  doc.addPage()
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(14)
-  doc.setTextColor(10, 126, 110)
-  doc.text('Declaration', 20, 20)
-  doc.setDrawColor(10, 126, 110)
-  doc.line(20, 24, W - 20, 24)
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(11)
-  doc.setTextColor(40, 50, 60)
-  const declaration = `This report was generated from verified traceability data recorded by CIRCULENS. All weights were confirmed on calibrated weighbridges. Batch-level verification is available at circulens.app/passport/{batch_id}.\n\nGenerated: ${new Date().toLocaleString('en-IN')}\n\nThis document is certified under the Plastic Waste Management Rules 2022 (India) and is intended for submission to MoEFCC or designated EPR compliance authorities.\n\nFacility: FAC-DELHI-004\nVerification Standard: CIRCULENS Chain of Custody v1.2`
-  doc.text(declaration, 20, 36, { maxWidth: W - 40 })
-
-  doc.save('CIRCULENS_EPR_Report_March2026.pdf')
+function clampMonth(ym) {
+  if (ym < DATA_FIRST_MONTH) return DATA_FIRST_MONTH
+  if (ym > DATA_LAST_MONTH) return DATA_LAST_MONTH
+  return ym
 }
 
-/** SVG circular progress gauge */
-function ComplianceGauge({ current, target }) {
-  const pct = Math.min((current / target) * 100, 100)
-  const radius = 52
-  const circumference = 2 * Math.PI * radius
-  const offset = circumference - (pct / 100) * circumference
-  const color = pct >= 100 ? 'var(--success)' : pct >= 70 ? 'var(--amber)' : 'var(--danger)'
-
+const ChartTooltip = ({ active, payload, label }) => {
+  if (!active || !payload?.length) return null
   return (
-    <div className="flex flex-col items-center">
-      <svg width="132" height="132" viewBox="0 0 132 132">
-        <circle
-          cx="66" cy="66" r={radius}
-          fill="none"
-          stroke="var(--surface)"
-          strokeWidth="8"
-        />
-        <motion.circle
-          cx="66" cy="66" r={radius}
-          fill="none"
-          stroke={color}
-          strokeWidth="8"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
-          animate={{ strokeDashoffset: offset }}
-          transition={{ duration: 1.2, ease: 'easeOut' }}
-          style={{ transform: 'rotate(-90deg)', transformOrigin: '50% 50%' }}
-        />
-        <text
-          x="66" y="60"
-          textAnchor="middle"
-          style={{
-            fontFamily: 'var(--font-serif)',
-            fontSize: 28,
-            fontWeight: 900,
-            fill: color,
-          }}
-        >
-          {pct.toFixed(0)}%
-        </text>
-        <text
-          x="66" y="80"
-          textAnchor="middle"
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: 9,
-            fill: 'var(--text-muted)',
-          }}
-        >
-          {fmtKg(current)} / {fmtKg(target)}
-        </text>
-      </svg>
+    <div
+      className="rounded-md px-3 py-2 text-[11px]"
+      style={{
+        background: 'var(--card)',
+        border: '1px solid var(--border)',
+        boxShadow: 'var(--shadow-sm)',
+      }}
+    >
+      <p className="mb-1.5 font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>{label}</p>
+      {payload.map((p) => (
+        <p key={p.dataKey} className="my-0.5 font-medium" style={{ color: 'var(--text-primary)' }}>
+          {p.name}: {typeof p.value === 'number' ? fmtNumber(Math.round(p.value)) : p.value}
+          {p.unit ?? (p.dataKey === 'target' || p.dataKey === 'projected' ? ' kg' : '')}
+        </p>
+      ))}
     </div>
   )
 }
 
+function TargetProgress({ current, target, accentBar }) {
+  const pct = target > 0 ? Math.min((current / target) * 100, 100) : 0
+  const fill = accentBar ?? 'var(--text-primary)'
+  return (
+    <div className="mx-auto w-full max-w-[260px]">
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <span className="font-mono text-[10px] uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+          Attainment
+        </span>
+        <span className="font-mono text-lg font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+          {pct.toFixed(0)}%
+        </span>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ background: 'var(--border-dim)' }}>
+        <div
+          className="h-full rounded-full transition-[width] duration-500 ease-out"
+          style={{
+            width: `${pct}%`,
+            background: fill,
+            opacity: accentBar ? 0.92 : 0.75,
+          }}
+        />
+      </div>
+      <p className="mt-3 text-center font-mono text-[10px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+        {fmtKg(current)} verified · {fmtKg(target)} prorated
+      </p>
+    </div>
+  )
+}
+
+function buildExportPdf(
+  rangeLabel,
+  rangeStart,
+  rangeEnd,
+  filtered,
+  summaryRows,
+  totalKg,
+  proratedTarget,
+  totalCarbon,
+  runRate,
+  projectedNext,
+) {
+  return (async () => {
+    const { jsPDF } = await import('jspdf')
+    const doc = new jsPDF()
+    const W = doc.internal.pageSize.getWidth()
+    const safeName = `${rangeStart}_${rangeEnd}`.replace(/-/g, '')
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(22)
+    doc.setTextColor(15, 23, 42)
+    doc.text('CIRCULENS', 20, 22)
+    doc.setFontSize(11)
+    doc.setTextColor(15, 23, 42)
+    doc.text('EPR Compliance Report', 20, 30)
+    doc.setFontSize(10)
+    doc.setTextColor(80, 90, 100)
+    doc.text(`Reporting period: ${rangeLabel}`, 20, 37)
+    doc.text(`Generated: ${new Date().toLocaleString('en-IN')}`, 20, 43)
+    doc.text(`Data cut-off (demo): ${EPR_DEMO_AS_OF}`, 20, 49)
+
+    doc.setDrawColor(200, 205, 212)
+    doc.setLineWidth(0.5)
+    doc.line(20, 54, W - 20, 54)
+
+    let y = 64
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(40, 45, 55)
+    doc.text('Executive summary', 20, y)
+    y += 8
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9)
+    doc.setTextColor(50, 55, 65)
+    const lines = [
+      `Verified dispatch (range): ${fmtNumber(Math.round(totalKg))} kg`,
+      `Prorated monthly target: ${fmtNumber(Math.round(proratedTarget))} kg (${monthsBetweenInclusive(rangeStart, rangeEnd)} mo × ${EPR_MONTHLY_TARGET_KG} kg)`,
+      `Attainment: ${proratedTarget > 0 ? ((totalKg / proratedTarget) * 100).toFixed(1) : '—'}%`,
+      `CO₂ avoided (indicative): ${fmtNumber(Math.round(totalCarbon))} kg`,
+      `Trailing 3-mo run-rate: ${fmtNumber(Math.round(runRate))} kg / month`,
+      `Projected next month (run-rate): ${fmtNumber(Math.round(projectedNext))} kg`,
+    ]
+    lines.forEach((ln) => {
+      doc.text(ln, 20, y)
+      y += 5
+    })
+
+    y += 6
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(40, 45, 55)
+    doc.text('Material summary', 20, y)
+    y += 8
+
+    const headers = ['Material', 'Batches', 'Total kg', 'Avg Yield', 'CO₂ Avoided']
+    const colX = [20, 58, 88, 122, 152]
+    doc.setFontSize(9)
+    doc.setFillColor(241, 245, 249)
+    doc.setTextColor(51, 65, 85)
+    doc.rect(18, y - 4, W - 36, 7, 'F')
+    headers.forEach((h, i) => doc.text(h, colX[i], y))
+    y += 10
+
+    doc.setFont('helvetica', 'normal')
+    summaryRows.forEach((row) => {
+      const [mr, mg, mb] = hexToRgbTuple(materialColorHex(row.material))
+      doc.setTextColor(mr, mg, mb)
+      doc.text(row.material, colX[0], y)
+      doc.setTextColor(40, 50, 60)
+      doc.text(String(row.batches), colX[1], y)
+      doc.text(`${fmtNumber(Math.round(row.total_kg))} kg`, colX[2], y)
+      doc.text(`${row.avg_yield}%`, colX[3], y)
+      doc.text(`${fmtNumber(Math.round(row.carbon))} kg`, colX[4], y)
+      y += 6
+      if (y > 270) {
+        doc.addPage()
+        y = 20
+      }
+    })
+
+    doc.addPage()
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(13)
+    doc.setTextColor(15, 23, 42)
+    doc.text('Batch-level evidence', 20, 20)
+    doc.setDrawColor(200, 205, 212)
+    doc.line(20, 24, W - 20, 24)
+    y = 34
+    const bCols = [20, 54, 78, 98, 128, 158]
+    const bHeaders = ['Batch ID', 'Material', 'kg', 'Yield%', 'Passport path', 'Dispatch']
+    doc.setFontSize(8)
+    doc.setFillColor(241, 245, 249)
+    doc.setTextColor(51, 65, 85)
+    doc.rect(18, y - 4, W - 36, 6, 'F')
+    bHeaders.forEach((h, i) => doc.text(h, bCols[i], y))
+    y += 8
+    doc.setFont('helvetica', 'normal')
+    doc.setTextColor(40, 50, 60)
+    filtered.forEach((b) => {
+      doc.text(b.batch_id, bCols[0], y)
+      const [mr, mg, mb] = hexToRgbTuple(materialColorHex(b.material_type))
+      doc.setTextColor(mr, mg, mb)
+      doc.text(b.material_type, bCols[1], y)
+      doc.setTextColor(40, 50, 60)
+      doc.text(String(b.current_weight), bCols[2], y)
+      doc.text(b.yield_actual != null ? `${b.yield_actual}%` : '—', bCols[3], y)
+      doc.text(`/passport/${b.batch_id}`, bCols[4], y)
+      doc.text(fmtDate(b.dispatch_date), bCols[5], y)
+      y += 5.5
+      if (y > 285) {
+        doc.addPage()
+        y = 20
+      }
+    })
+
+    doc.addPage()
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(13)
+    doc.setTextColor(15, 23, 42)
+    doc.text('Declaration', 20, 20)
+    doc.line(20, 24, W - 20, 24)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(10)
+    doc.setTextColor(40, 50, 60)
+    const declaration =
+      'This report was generated from verified traceability data recorded by CIRCULENS. Weights reflect calibrated weighbridge readings at dispatch. Each batch has a resolvable digital passport for auditor verification.\n\n' +
+      'Figures for months outside the selected window are omitted from the batch register but may appear in trend charts for operational context. Projected values are illustrative run-rate estimates only.\n\n' +
+      'Facility: FAC-DELHI-004 · Verification: CIRCULENS Chain of Custody v1.2 · Intended for EPR evidence packs under PWM Rules 2022 (India).'
+    doc.text(declaration, 20, 36, { maxWidth: W - 40 })
+
+    doc.save(`CIRCULENS_EPR_${safeName}.pdf`)
+  })()
+}
+
 export default function EPR() {
   const navigate = useNavigate()
-  const [period, setPeriod] = useState(PERIODS[0])
-  const summary = materialSummary()
-  const totalSummaryCarbon = summary.reduce((a, s) => a + s.carbon, 0)
+  const defaultEnd = clampMonth('2026-03')
+  const defaultStart = clampMonth(addMonths(defaultEnd, -5))
+
+  const [rangeStart, setRangeStart] = useState(defaultStart)
+  const [rangeEnd, setRangeEnd] = useState(defaultEnd)
+
+  const rangeLabel = useMemo(() => formatRangeLabel(rangeStart, rangeEnd), [rangeStart, rangeEnd])
+
+  const filtered = useMemo(
+    () => filterBatchesByMonthRange(dispatchedBatches, rangeStart, rangeEnd),
+    [rangeStart, rangeEnd],
+  )
+
+  const summary = useMemo(() => {
+    const rows = materialSummaryFromBatches(filtered)
+    return [...rows].sort((a, b) => b.total_kg - a.total_kg)
+  }, [filtered])
+
+  const totalKg = useMemo(() => filtered.reduce((a, b) => a + b.current_weight, 0), [filtered])
+  const totalCarbon = useMemo(() => summary.reduce((a, s) => a + s.carbon, 0), [summary])
+  const proratedTarget = useMemo(() => proratedTargetKg(rangeStart, rangeEnd), [rangeStart, rangeEnd])
+  const monthSpan = monthsBetweenInclusive(rangeStart, rangeEnd)
+
+  const contextStart = useMemo(() => {
+    const back = addMonths(rangeStart, -3)
+    return back < DATA_FIRST_MONTH ? DATA_FIRST_MONTH : back
+  }, [rangeStart])
+
+  const stackedContext = useMemo(
+    () => monthlyStackedKgByMaterial(dispatchedBatches, contextStart, rangeEnd),
+    [contextStart, rangeEnd],
+  )
+
+  const runRate = useMemo(() => trailingAverageKg(stackedContext, rangeEnd, 3), [stackedContext, rangeEnd])
+  const projections = useMemo(() => projectionMonths(stackedContext, rangeEnd, 2), [stackedContext, rangeEnd])
+
+  const trendComposed = useMemo(() => {
+    const months = []
+    let cur = contextStart
+    while (cur <= rangeEnd) {
+      const row = stackedContext.find((r) => r.monthKey === cur)
+      months.push({
+        label: formatMonthShort(cur),
+        monthKey: cur,
+        actual: row?.total ?? 0,
+        target: EPR_MONTHLY_TARGET_KG,
+        projected: null,
+      })
+      cur = addMonths(cur, 1)
+    }
+    projections.forEach((p) => {
+      months.push({
+        label: `${p.label} (proj.)`,
+        monthKey: p.monthKey,
+        actual: null,
+        target: EPR_MONTHLY_TARGET_KG,
+        projected: p.projected,
+      })
+    })
+    return months
+  }, [contextStart, rangeEnd, stackedContext, projections])
+
+  const mixRows = useMemo(() => {
+    if (!summary.length) return []
+    return summary.map((s) => ({
+      material: s.material,
+      kg: Math.round(s.total_kg),
+      sharePct: totalKg > 0 ? (s.total_kg / totalKg) * 100 : 0,
+      fill: getMaterialAccent(s.material).bar,
+    }))
+  }, [summary, totalKg])
+
+  const materialsInChart = useMemo(
+    () => MATERIAL_TYPES_ORDER.filter((mat) => stackedContext.some((r) => (r[mat] ?? 0) > 0)),
+    [stackedContext],
+  )
+
+  const anomalyCount = useMemo(() => filtered.filter((b) => b.anomaly_flag).length, [filtered])
+  const projectedNext = projections[0]?.projected ?? runRate
+
+  const applyPreset = useCallback((key) => {
+    const end = clampMonth('2026-03')
+    if (key === '3m') {
+      setRangeEnd(end)
+      setRangeStart(clampMonth(addMonths(end, -2)))
+    } else if (key === '6m') {
+      setRangeEnd(end)
+      setRangeStart(clampMonth(addMonths(end, -5)))
+    } else if (key === '12m') {
+      setRangeEnd(end)
+      setRangeStart(clampMonth(addMonths(end, -11)))
+    } else if (key === 'ytd26') {
+      setRangeStart('2026-01')
+      setRangeEnd(end)
+    } else if (key === 'all') {
+      setRangeStart(DATA_FIRST_MONTH)
+      setRangeEnd(end)
+    }
+  }, [])
+
+  const onExport = useCallback(() => {
+    buildExportPdf(
+      rangeLabel,
+      rangeStart,
+      rangeEnd,
+      filtered,
+      summary,
+      totalKg,
+      proratedTarget,
+      totalCarbon,
+      runRate,
+      projectedNext,
+    )
+  }, [rangeLabel, rangeStart, rangeEnd, filtered, summary, totalKg, proratedTarget, totalCarbon, runRate, projectedNext])
+
+  const kpiClass = 'text-[11px] font-mono uppercase tracking-wide'
+  const kpiLabel = { color: 'var(--text-muted)' }
+  const kpiValue = { color: 'var(--text-primary)' }
 
   return (
-    <PageWrapper title="EPR Compliance Report">
-      {/* Header with period selector */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <div className="flex items-center gap-3">
-          <select
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-            className="px-3 py-2 rounded-lg text-sm"
-            style={{
-              background: 'var(--card)',
-              border: '1px solid var(--border)',
-              color: 'var(--text-primary)',
-              fontFamily: 'var(--font-mono)',
-              cursor: 'pointer',
-              outline: 'none',
-            }}
-          >
-            {PERIODS.map((p) => (
-              <option key={p} value={p}>{p}</option>
-            ))}
-          </select>
+    <PageWrapper
+      title="EPR report"
+      subtitle="Verified dispatch tonnage, prorated targets, and batch register for the months you select (demo)."
+    >
+      <Card className="mb-6 border border-[var(--border)] p-4 shadow-none">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <CalendarRange size={16} style={{ color: 'var(--text-muted)' }} />
+          <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Reporting period</span>
         </div>
-        <Button onClick={handleExportPDF}>
-          <Download size={14} /> Download PDF
-        </Button>
+        <div className="flex flex-wrap items-end gap-4 gap-y-3">
+          <label className="flex flex-col gap-1">
+            <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>From</span>
+            <input
+              type="month"
+              min={DATA_FIRST_MONTH}
+              max={rangeEnd}
+              value={rangeStart}
+              onChange={(e) => {
+                const v = clampMonth(e.target.value)
+                setRangeStart(v > rangeEnd ? rangeEnd : v)
+              }}
+              className="rounded-md px-3 py-2 text-sm"
+              style={{
+                background: 'var(--surface)',
+                border: '1px solid var(--border)',
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-mono)',
+              }}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>Through</span>
+            <input
+              type="month"
+              min={rangeStart}
+              max={DATA_LAST_MONTH}
+              value={rangeEnd}
+              onChange={(e) => {
+                const v = clampMonth(e.target.value)
+                setRangeEnd(v < rangeStart ? rangeStart : v)
+              }}
+              className="rounded-md px-3 py-2 text-sm"
+              style={{
+                background: 'var(--surface)',
+                border: '1px solid var(--border)',
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-mono)',
+              }}
+            />
+          </label>
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { key: '3m', label: 'Last 3 mo' },
+              { key: '6m', label: 'Last 6 mo' },
+              { key: '12m', label: 'Last 12 mo' },
+              { key: 'ytd26', label: 'YTD 2026' },
+              { key: 'all', label: 'All data' },
+            ].map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => applyPreset(p.key)}
+                className="cursor-pointer rounded-md px-2.5 py-1 font-mono text-[11px] transition-opacity hover:opacity-80"
+                style={{
+                  background: 'transparent',
+                  border: '1px solid var(--border)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <div className="ml-auto">
+            <Button variant="secondary" onClick={onExport}>
+              <Download size={14} /> Export PDF
+            </Button>
+          </div>
+        </div>
+        <p className="mt-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+          {rangeLabel} · {filtered.length} batch{filtered.length !== 1 ? 'es' : ''} · Prorated target {fmtNumber(Math.round(proratedTarget))} kg ({fmtNumber(EPR_MONTHLY_TARGET_KG)} kg/mo × {monthSpan} mo)
+        </p>
+      </Card>
+
+      <Card className="mb-6 border border-[var(--border)] p-0 shadow-none">
+        <div className="grid divide-y divide-[var(--border-dim)] sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+          {[
+            {
+              icon: Package,
+              label: 'Verified dispatch',
+              value: `${fmtNumber(Math.round(totalKg))} kg`,
+              sub: 'Sealed weights in window',
+            },
+            {
+              icon: Target,
+              label: 'Target attainment',
+              value: proratedTarget > 0 ? `${((totalKg / proratedTarget) * 100).toFixed(1)}%` : '—',
+              sub: `vs ${fmtNumber(Math.round(proratedTarget))} kg prorated`,
+            },
+            {
+              icon: FileCheck,
+              label: 'Batches',
+              value: String(filtered.length),
+              sub: anomalyCount ? `${anomalyCount} flagged` : 'No flags in window',
+            },
+            {
+              icon: TrendingUp,
+              label: 'Run-rate',
+              value: `${fmtNumber(Math.round(runRate))} kg/mo`,
+              sub: `Next mo ~${fmtNumber(Math.round(projectedNext))} kg (demo)`,
+            },
+          ].map((k) => (
+            <div key={k.label} className="flex gap-3 p-4">
+              <k.icon size={18} className="mt-0.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
+              <div>
+                <p className={kpiClass} style={kpiLabel}>{k.label}</p>
+                <p className="mt-1 font-mono text-lg font-semibold tabular-nums" style={kpiValue}>{k.value}</p>
+                <p className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>{k.sub}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <div className="mb-6 grid gap-6 lg:grid-cols-5">
+        <Card className="border border-[var(--border)] p-5 shadow-none lg:col-span-3">
+          <h3 className="mb-1 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+            Monthly verified dispatch
+          </h3>
+          <p className="mb-4 text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+            {formatMonthShort(contextStart)}–{formatMonthShort(rangeEnd)} · stacked by material (site palette) · shaded band = selected range
+          </p>
+          <ResponsiveContainer width="100%" height={280}>
+            <BarChart data={stackedContext} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-dim)" vertical={false} />
+              <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
+              <Tooltip content={<ChartTooltip />} />
+              {stackedContext.some((r) => r.monthKey >= rangeStart && r.monthKey <= rangeEnd) && (
+                <ReferenceArea
+                  x1={formatMonthShort(rangeStart)}
+                  x2={formatMonthShort(rangeEnd)}
+                  fill="var(--text-muted)"
+                  fillOpacity={0.06}
+                  strokeOpacity={0}
+                />
+              )}
+              {materialsInChart.map((mat) => (
+                <Bar
+                  key={mat}
+                  dataKey={mat}
+                  stackId="epr-mix"
+                  name={mat}
+                  fill={materialColors[mat]}
+                  radius={[0, 0, 0, 0]}
+                />
+              ))}
+            </BarChart>
+          </ResponsiveContainer>
+          {materialsInChart.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
+              {materialsInChart.map((mat) => (
+                <span key={mat} className="inline-flex items-center gap-1.5 font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                  <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: materialColors[mat] }} aria-hidden />
+                  {mat}
+                </span>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        <Card className="border border-[var(--border)] p-5 shadow-none lg:col-span-2">
+          <h3 className="mb-1 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+            Material mix
+          </h3>
+          <p className="mb-4 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            Share of verified kg in this window — material colors match the rest of the app
+          </p>
+          {mixRows.length > 0 ? (
+            <ul className="m-0 list-none space-y-3 p-0">
+              {mixRows.map((row) => (
+                <li key={row.material}>
+                  <div className="mb-1 flex items-baseline justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 font-mono text-xs" style={{ color: 'var(--text-primary)' }}>
+                      <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: row.fill }} aria-hidden />
+                      {row.material}
+                    </span>
+                    <span className="font-mono text-xs tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                      {fmtNumber(row.kg)} kg · {row.sharePct.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div className="h-1 overflow-hidden rounded-full" style={{ background: 'var(--border-dim)' }}>
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: `${row.sharePct}%`, background: row.fill, opacity: 0.88 }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="py-12 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+              No material data in this range
+            </p>
+          )}
+        </Card>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6 mb-6">
-        {/* Summary table (left 2 cols) */}
+      <Card className="mb-6 border border-[var(--border)] p-5 shadow-none">
+        <h3 className="mb-1 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+          Actual vs monthly target & projection
+        </h3>
+        <p className="mb-4 text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+          Dashed reference = {fmtNumber(EPR_MONTHLY_TARGET_KG)} kg/mo target · dotted = projected from trailing 3-month average
+        </p>
+        <ResponsiveContainer width="100%" height={260}>
+          <ComposedChart data={trendComposed} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-dim)" vertical={false} />
+            <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 9 }} axisLine={false} tickLine={false} interval={0} angle={-16} textAnchor="end" height={48} />
+            <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
+            <Tooltip content={<ChartTooltip />} />
+            <Line type="linear" dataKey="target" stroke="var(--border)" strokeWidth={1} strokeDasharray="4 4" dot={false} name="Target (kg/mo)" connectNulls />
+            <Line type="monotone" dataKey="actual" stroke="var(--text-primary)" strokeWidth={2} dot={{ r: 2, fill: 'var(--text-primary)' }} name="Actual kg" connectNulls />
+            <Line
+              type="monotone"
+              dataKey="projected"
+              stroke="var(--text-muted)"
+              strokeWidth={1.5}
+              strokeDasharray="2 4"
+              dot={{ r: 2, fill: 'var(--text-muted)' }}
+              name="Projected kg"
+              connectNulls
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+        <p className="mt-3 font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
+          — Target (kg/mo) · — Actual kg · ··· Projected kg
+        </p>
+      </Card>
+
+      <div className="mb-6 grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <Card>
-            <div className="px-5 py-4" style={{ borderBottom: '1px solid var(--border-dim)' }}>
-              <h3 style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, margin: 0 }}>
-                Material Summary — {period}
+          <Card className="overflow-hidden border border-[var(--border)] shadow-none">
+            <div className="border-b px-5 py-3" style={{ borderColor: 'var(--border-dim)', background: 'var(--surface)' }}>
+              <h3 className="m-0 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                Material summary · {rangeLabel}
               </h3>
+              <p className="mt-1 text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                Batches, tonnage, yields, indicative CO₂ (recycling vs virgin factors)
+              </p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr
-                    style={{
-                      background: 'var(--teal-dim)',
-                      borderBottom: '1px solid var(--border-dim)',
-                    }}
-                  >
-                    {['Material', 'Batches', 'Total kg', 'Avg Yield', 'CO₂ Avoided'].map((h) => (
+                  <tr className="border-b" style={{ borderColor: 'var(--border-dim)' }}>
+                    {['Material', 'Batches', 'Total kg', 'Avg yield', 'CO₂ avoided'].map((h) => (
                       <th
                         key={h}
-                        className="px-4 py-3 text-left text-xs"
-                        style={{
-                          color: 'var(--teal-light)',
-                          fontFamily: 'var(--font-mono)',
-                          fontWeight: 600,
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.05em',
-                        }}
+                        className="px-4 py-3 text-left font-mono text-[10px] font-semibold uppercase tracking-wide"
+                        style={{ color: 'var(--text-muted)' }}
                       >
                         {h}
                       </th>
@@ -277,45 +632,32 @@ export default function EPR() {
                 </thead>
                 <tbody>
                   {summary.map((row) => (
-                    <tr key={row.material} style={{ borderBottom: '1px solid var(--border-dim)' }}>
+                    <tr key={row.material} className="border-b" style={{ borderColor: 'var(--border-dim)' }}>
                       <td className="px-4 py-3">
-                        <span
-                          className="text-xs px-2 py-0.5 rounded"
-                          style={{
-                            background: `${materialColors[row.material]}22`,
-                            color: materialColors[row.material],
-                            fontFamily: 'var(--font-mono)',
-                          }}
-                        >
+                        <span className="inline-flex items-center gap-2 font-mono text-xs" style={{ color: 'var(--text-primary)' }}>
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-sm"
+                            style={{ background: getMaterialAccent(row.material).bar }}
+                            aria-hidden
+                          />
                           {row.material}
                         </span>
                       </td>
-                      <td className="px-4 py-3" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)' }}>
-                        {row.batches}
-                      </td>
-                      <td className="px-4 py-3" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-primary)', fontWeight: 600 }}>
-                        {fmtKg(row.total_kg)}
-                      </td>
-                      <td className="px-4 py-3" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--teal-light)' }}>
-                        {row.avg_yield}%
-                      </td>
-                      <td className="px-4 py-3" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--success)' }}>
+                      <td className="px-4 py-3 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>{row.batches}</td>
+                      <td className="px-4 py-3 font-mono text-xs font-medium" style={{ color: 'var(--text-primary)' }}>{fmtKg(row.total_kg)}</td>
+                      <td className="px-4 py-3 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>{row.avg_yield}%</td>
+                      <td className="px-4 py-3 font-mono text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
                         {fmtNumber(Math.round(row.carbon))} kg
                       </td>
                     </tr>
                   ))}
-                  {/* Total row */}
                   <tr style={{ background: 'var(--surface)' }}>
-                    <td className="px-4 py-3" style={{ color: 'var(--teal-light)', fontWeight: 700, fontSize: 12 }}>TOTAL</td>
-                    <td className="px-4 py-3" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--teal-light)', fontWeight: 600 }}>
-                      {dispatchedBatches.length}
-                    </td>
-                    <td className="px-4 py-3" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--teal-light)', fontWeight: 700 }}>
-                      {fmtKg(TOTAL_KG)}
-                    </td>
-                    <td className="px-4 py-3" style={{ color: 'var(--text-muted)', fontSize: 12 }}>—</td>
-                    <td className="px-4 py-3" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--success)', fontWeight: 700 }}>
-                      {fmtNumber(Math.round(totalSummaryCarbon))} kg
+                    <td className="px-4 py-3 font-mono text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>Total</td>
+                    <td className="px-4 py-3 font-mono text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>{filtered.length}</td>
+                    <td className="px-4 py-3 font-mono text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>{fmtKg(totalKg)}</td>
+                    <td className="px-4 py-3 text-xs" style={{ color: 'var(--text-muted)' }}>—</td>
+                    <td className="px-4 py-3 font-mono text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+                      {fmtNumber(Math.round(totalCarbon))} kg
                     </td>
                   </tr>
                 </tbody>
@@ -324,61 +666,53 @@ export default function EPR() {
           </Card>
         </div>
 
-        {/* Compliance status widget */}
-        <div>
-          <Card className="p-5 text-center">
-            <h3 style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, marginBottom: 16 }}>
-              {period} Status
-            </h3>
-            <ComplianceGauge current={TOTAL_KG} target={TARGET_KG} />
-            <p style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 12 }}>
-              {fmtKg(TOTAL_KG)} verified / {fmtKg(TARGET_KG)} target
-            </p>
+        <Card className="flex h-full flex-col border border-[var(--border)] p-5 shadow-none">
+          <h3 className="mb-0.5 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+            Prorated target
+          </h3>
+          <p className="mb-5 text-[11px]" style={{ color: 'var(--text-muted)' }}>{rangeLabel}</p>
+          <div className="flex flex-1 flex-col justify-center py-1">
+            <TargetProgress
+              current={totalKg}
+              target={proratedTarget}
+              accentBar={summary[0] ? materialColorHex(summary[0].material) : undefined}
+            />
+          </div>
+          <p className="mt-5 text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+            Indicative CO₂ avoided:{' '}
+            <span className="font-mono font-medium" style={{ color: 'var(--text-primary)' }}>{fmtNumber(Math.round(totalCarbon))} kg</span>
+          </p>
 
-            {/* MoEFCC button */}
-            <div className="relative mt-4 group">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled
-                className="w-full justify-center opacity-50"
-              >
-                Submit to MoEFCC Portal
-              </Button>
-              <div
-                className="mt-2 text-xs px-3 py-2 rounded-lg"
-                style={{ background: 'var(--surface)', color: 'var(--text-muted)' }}
-              >
-                <Info size={11} className="inline mr-1" style={{ verticalAlign: 'middle' }} />
-                Coming soon — direct API integration with MoEFCC EPR portal planned for Q3 2026
-              </div>
-            </div>
-          </Card>
-        </div>
+          <div className="mt-5 border-t pt-4" style={{ borderColor: 'var(--border-dim)' }}>
+            <Button variant="secondary" size="sm" disabled className="w-full justify-center opacity-60">
+              MoEFCC portal (planned)
+            </Button>
+            <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              <Info size={12} className="mt-0.5 shrink-0" strokeWidth={1.75} />
+              Export PDF for auditors until live submission is available.
+            </p>
+          </div>
+        </Card>
       </div>
 
-      {/* Batch list */}
-      <Card className="mb-6">
-        <div className="px-5 py-4" style={{ borderBottom: '1px solid var(--border-dim)' }}>
-          <h3 style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, margin: 0 }}>
-            Verified Dispatched Batches
+      <Card className="mb-6 overflow-hidden border border-[var(--border)] shadow-none">
+        <div className="border-b px-5 py-3" style={{ borderColor: 'var(--border-dim)', background: 'var(--surface)' }}>
+          <h3 className="m-0 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+            Batch register
           </h3>
+          <p className="mt-1 text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+            Each row opens the batch passport for audit drill-down
+          </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-dim)' }}>
-                {['Batch ID', 'Material', 'Verified Weight', 'Yield', 'Dispatch Date', 'Delivered To', 'Passport'].map((h) => (
+              <tr className="border-b" style={{ borderColor: 'var(--border-dim)' }}>
+                {['Batch ID', 'Material', 'Verified weight', 'Yield', 'Dispatch', 'Recipient', 'Passport', 'Flag'].map((h) => (
                   <th
                     key={h}
-                    className="px-4 py-3 text-left text-xs"
-                    style={{
-                      color: 'var(--text-muted)',
-                      fontFamily: 'var(--font-mono)',
-                      fontWeight: 500,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.05em',
-                    }}
+                    className="px-4 py-3 text-left font-mono text-[10px] font-semibold uppercase tracking-wide"
+                    style={{ color: 'var(--text-muted)' }}
                   >
                     {h}
                   </th>
@@ -386,82 +720,76 @@ export default function EPR() {
               </tr>
             </thead>
             <tbody>
-              {dispatchedBatches.map((b) => (
-                <tr key={b.batch_id} style={{ borderBottom: '1px solid var(--border-dim)' }}>
-                  <td className="px-4 py-3">
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-primary)' }}>
-                      {b.batch_id}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className="text-xs px-2 py-0.5 rounded"
-                      style={{
-                        background: `${materialColors[b.material_type]}22`,
-                        color: materialColors[b.material_type],
-                        fontFamily: 'var(--font-mono)',
-                      }}
-                    >
-                      {b.material_type}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3" style={{ fontFamily: 'var(--font-mono)', color: 'var(--teal-light)', fontSize: 12, fontWeight: 600 }}>
-                    {fmtKg(b.current_weight)}
-                  </td>
-                  <td className="px-4 py-3" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)' }}>
-                    {b.yield_actual ? `${b.yield_actual}%` : '—'}
-                  </td>
-                  <td className="px-4 py-3" style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
-                    {fmtDate(b.dispatch_date)}
-                  </td>
-                  <td className="px-4 py-3" style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
-                    {b.dispatch_to}
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      onClick={() => navigate(`/passport/${b.batch_id}`)}
-                      className="flex items-center gap-1.5 text-xs transition-opacity hover:opacity-80"
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: 'var(--teal-light)',
-                        cursor: 'pointer',
-                        fontFamily: 'var(--font-mono)',
-                      }}
-                    >
-                      View Passport <ExternalLink size={10} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {[...filtered]
+                .sort((a, b) => new Date(b.dispatch_date) - new Date(a.dispatch_date))
+                .map((b) => (
+                  <tr
+                    key={b.batch_id}
+                    className="border-b"
+                    style={{
+                      borderColor: 'var(--border-dim)',
+                      boxShadow: b.anomaly_flag ? 'inset 3px 0 0 var(--text-muted)' : undefined,
+                    }}
+                  >
+                    <td className="px-4 py-3 font-mono text-xs" style={{ color: 'var(--text-primary)' }}>{b.batch_id}</td>
+                    <td className="px-4 py-3">
+                      <span className="inline-flex items-center gap-2 font-mono text-xs" style={{ color: 'var(--text-primary)' }}>
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full"
+                          style={{ background: getMaterialAccent(b.material_type).bar }}
+                          aria-hidden
+                        />
+                        {b.material_type}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs font-medium" style={{ color: 'var(--text-primary)' }}>{fmtKg(b.current_weight)}</td>
+                    <td className="px-4 py-3 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                      {b.yield_actual != null ? `${b.yield_actual}%` : '—'}
+                    </td>
+                    <td className="px-4 py-3 text-xs" style={{ color: 'var(--text-secondary)' }}>{fmtDate(b.dispatch_date)}</td>
+                    <td className="px-4 py-3 max-w-[140px] truncate text-xs" style={{ color: 'var(--text-secondary)' }} title={b.dispatch_to}>
+                      {b.dispatch_to}
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/passport/${b.batch_id}`)}
+                        className="flex items-center gap-1 font-mono text-[11px] underline-offset-2 transition-opacity hover:opacity-70"
+                        style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                      >
+                        Open <ExternalLink size={10} />
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-[11px]" style={{ color: b.anomaly_flag ? 'var(--text-secondary)' : 'var(--text-muted)' }}>
+                      {b.anomaly_flag ? 'Yes' : '—'}
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
+          {filtered.length === 0 && (
+            <p className="px-5 py-8 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+              No dispatched batches in this range. Widen the period or choose a preset.
+            </p>
+          )}
         </div>
       </Card>
 
-      {/* Verification badge */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="p-5 rounded-2xl flex items-center gap-5"
-        style={{
-          background: 'linear-gradient(135deg, var(--teal-dim), transparent)',
-          border: '1px solid var(--teal)',
-        }}
+      <div
+        className="flex gap-3 rounded-lg border px-4 py-3"
+        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
       >
-        <div className="p-3 rounded-xl" style={{ background: 'var(--teal-dim)' }}>
-          <Shield size={28} style={{ color: 'var(--teal-light)' }} />
-        </div>
-        <div className="flex-1">
-          <p style={{ color: 'var(--teal-light)', fontSize: 14, fontWeight: 700, marginBottom: 2 }}>
-            CIRCULENS Verified — Chain of Custody Intact
+        <Shield size={18} className="mt-0.5 shrink-0" style={{ color: 'var(--text-muted)' }} strokeWidth={1.5} />
+        <div className="min-w-0 flex-1">
+          <p className="mb-1 text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+            Scope
           </p>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
-            All {dispatchedBatches.length} dispatched batches have complete audit trails. No custody gaps detected.
+          <p className="m-0 text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+            {dispatchedBatches.length} dispatched batches on file; this window shows {filtered.length} with weighbridge-backed weights and passports.
+            Projections are illustrative only.
           </p>
         </div>
-        <Badge variant="success" dot>VERIFIED</Badge>
-      </motion.div>
+      </div>
     </PageWrapper>
   )
 }
