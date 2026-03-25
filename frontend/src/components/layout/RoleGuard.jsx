@@ -9,6 +9,7 @@ const ROLE_LABELS = {
   manager: 'Plant Manager',
   worker:  'Field Worker',
   brand:   'Brand / Regulator',
+  partner: 'Verified Partner',
 }
 
 /**
@@ -18,6 +19,7 @@ const ROLE_HOME = {
   manager: '/dashboard',
   worker:  '/tasks',
   brand:   '/verify',
+  partner: '/community',
 }
 
 /**

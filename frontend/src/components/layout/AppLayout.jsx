@@ -3,8 +3,9 @@ import { Outlet, useLocation, Navigate, NavLink } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, Package, AlertTriangle, Leaf, FileText,
-  ClipboardList, QrCode, ShieldCheck,
+  ClipboardList, QrCode, ShieldCheck, Users
 } from 'lucide-react'
+
 import clsx from 'clsx'
 import Sidebar from './Sidebar.jsx'
 import Topbar from './Topbar.jsx'
@@ -27,6 +28,12 @@ const BOTTOM_TABS = {
     { to: '/verify', icon: ShieldCheck, label: 'Verify' },
     { to: '/epr',    icon: FileText,    label: 'EPR' },
   ],
+  partner: [
+    { to: '/dashboard', icon: LayoutDashboard, label: 'Overview' },
+    { to: '/network',   icon: Package,         label: 'Network' },
+    { to: '/community', icon: Users,           label: 'Community' },
+  ],
+
 }
 
 export default function AppLayout() {

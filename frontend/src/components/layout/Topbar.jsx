@@ -17,6 +17,8 @@ const ROUTE_TITLES = {
   '/network':   'Network Hub',
   '/tasks':     'My Tasks',
   '/verify':    'Verification Portal',
+  '/network':   'Supply Chain Network',
+  '/community': 'Mumbai Cleanliness Drive',
   '/passports': 'Material passports',
 }
 
@@ -106,21 +108,8 @@ export default function Topbar() {
       </h1>
 
       <div className="flex items-center gap-2">
-        <div className="hidden sm:flex items-center gap-1.5 mr-2">
-          <span className="live-dot" />
-          <span
-            style={{
-              color: 'var(--teal-light)',
-              fontSize: 10,
-              fontFamily: 'var(--font-mono)',
-              fontWeight: 600,
-              letterSpacing: '0.08em',
-            }}
-          >
-            {role === 'worker' ? fw.liveLabel : 'LIVE'}
-          </span>
-        </div>
 
+        {/* Theme toggle */}
         <button
           onClick={toggleTheme}
           title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
