@@ -1,0 +1,637 @@
+You are an expert Python backend engineer. Build the complete LangGraph agent system 
+for CIRCULENS — an intelligent recycling material traceability platform. 
+Implement Feature 2 (NLP Data Entry) and Feature 3 (Conversational Reporting & Querying).
+
+=======================================================================
+SYSTEM CONTEXT
+=======================================================================
+
+Tech Stack:
+- LangGraph (agent orchestration)
+- FastAPI (API layer)
+- Google BigQuery (database — dataset: circulens_db, region: asia-south1)
+- Vertex AI — Gemma 2B endpoint (SLM)
+- Pydantic v2 (validation)
+- sqlglot (SQL AST validation for guardrails)
+- google-cloud-bigquery Python SDK
+
+BigQuery Tables (already exist — do not create them):
+
+  collection_events: batch_id, bin_id, worker_id, gps_lat, gps_lng,
+    timestamp, material_type, estimated_weight, vendor_id, channel, 
+    raw_input, confidence_score
+
+  batches: batch_id, parent_batch_id, intake_weight, material_type,
+    status, trust_score, carbon_saved_kg, passport_url, passport_locked
+
+  process_events: event_id, batch_id, event_type, input_weight,
+    output_weight, loss_pct, processing_time_min, anomaly_flag, anomaly_reason
+
+  ml_predictions: batch_id, model_name, predicted_value, actual_value,
+    model_version
+
+  batch_lineage: parent_batch_id, child_batch_id, split_reason,
+    split_weight_kg, created_at
+
+  agent_traces: trace_id, user_id, role, raw_input, intent, 
+    extracted_json, generated_sql, retry_count, confirmed, created_at
+
+Valid material types: PET | HDPE | MIXED | EWASTE | OIL | CARDBOARD
+Valid event types: SEGREGATION | PROCESSING | QC | DISPATCH
+Valid batch statuses: INTAKE | SEGREGATED | PROCESSING | QC | DISPATCHED
+Valid channels: WHATSAPP | WEBCHAT | QR_SCAN | VOICE | MANUAL
+Valid intents: PURCHASE | PROCESSING | DISPATCH | QUERY | SIMULATION | OTHER
+
+Role permission map:
+  field_worker:
+    allowed_intents: [QUERY]
+    allowed_tables: [collection_events]
+    allowed_operations: [SELECT]
+    can_write: false
+
+  plant_manager:
+    allowed_intents: [PURCHASE, PROCESSING, DISPATCH, QUERY]
+    allowed_tables: [batches, process_events, collection_events, ml_predictions]
+    allowed_operations: [SELECT, INSERT]
+    can_write: true
+    cannot_modify_locked: true
+
+  admin:
+    allowed_intents: [PURCHASE, PROCESSING, DISPATCH, QUERY, SIMULATION]
+    allowed_tables: [all]
+    allowed_operations: [SELECT, INSERT, UPDATE]
+    can_delete: false
+
+=======================================================================
+LANGGRAPH AGENT ARCHITECTURE
+=======================================================================
+
+Build ONE LangGraph StatefulGraph that handles both Feature 2 and 
+Feature 3. The graph routes based on intent.
+
+State schema (TypedDict):
+
+  class CirkulensState(TypedDict):
+      # Input
+      raw_input: str
+      user_id: str
+      role: str
+      channel: str
+
+      # Intent classification
+      intent: str                    # output of Call 1
+
+      # Feature 2 fields
+      extracted_entity_json: dict    # output of Call 2
+      validation_errors: list[str]
+      retry_count: int
+      confirmation_pending: bool
+      confirmed: bool
+
+      # Feature 3 fields
+      filter_json: dict              # SLM-extracted query filter
+      generated_sql: str
+      query_results: list[dict]
+      narrative: str
+
+      # Shared
+      response_to_user: str
+      error: str
+      trace_id: str
+
+Nodes to implement (each is a Python async function):
+
+  1. classify_intent_node
+  2. check_role_permission_node
+  3. extract_entities_node          (Feature 2 only)
+  4. validate_entities_node         (Feature 2 only)
+  5. self_correct_node              (Feature 2 only — retry loop)
+  6. confirmation_gate_node         (Feature 2 writes only)
+  7. write_to_bigquery_node         (Feature 2 only)
+  8. extract_query_filter_node      (Feature 3 only)
+  9. build_sql_node                 (Feature 3 only)
+  10. validate_sql_guardrails_node  (Feature 3 only)
+  11. execute_query_node            (Feature 3 only)
+  12. narrate_results_node          (Feature 3 only)
+  13. log_trace_node                (always runs last)
+  14. error_node                    (handles all blocked/failed paths)
+
+Graph edges:
+
+  START → classify_intent_node
+  classify_intent_node → check_role_permission_node
+
+  check_role_permission_node →
+    if role lacks permission for intent → error_node
+    if intent in [PURCHASE, PROCESSING, DISPATCH] → extract_entities_node
+    if intent == QUERY → extract_query_filter_node
+    if intent in [SIMULATION, OTHER] → error_node (not implemented yet)
+
+  extract_entities_node → validate_entities_node
+
+  validate_entities_node →
+    if valid AND role.can_write → confirmation_gate_node
+    if valid AND not role.can_write → error_node
+    if invalid AND retry_count < 2 → self_correct_node
+    if invalid AND retry_count >= 2 → error_node
+
+  self_correct_node → validate_entities_node   (loop back)
+
+  confirmation_gate_node →
+    if confirmed == True → write_to_bigquery_node
+    if confirmed == False → return pending state (do not proceed)
+
+  write_to_bigquery_node → log_trace_node
+
+  extract_query_filter_node → build_sql_node
+  build_sql_node → validate_sql_guardrails_node
+
+  validate_sql_guardrails_node →
+    if valid → execute_query_node
+    if invalid → error_node
+
+  execute_query_node → narrate_results_node
+  narrate_results_node → log_trace_node
+
+  log_trace_node → END
+  error_node → log_trace_node → END
+
+=======================================================================
+NODE IMPLEMENTATION DETAILS
+=======================================================================
+
+--- NODE 1: classify_intent_node ---
+
+Call Vertex AI Gemma 2B with temperature=0.0.
+
+System prompt:
+  "You are an intent classifier for a recycling facility management system.
+   Classify the user's message into exactly one of these intents:
+   PURCHASE, PROCESSING, DISPATCH, QUERY, SIMULATION, OTHER.
+   Respond with only the intent word. No explanation. No punctuation."
+
+User prompt: raw_input
+
+Parse response, strip whitespace, uppercase. If not in valid intents list, 
+set intent = OTHER.
+Set state.intent.
+
+--- NODE 2: check_role_permission_node ---
+
+Check ROLE_PERMISSIONS dict (hardcoded in code, not in DB).
+If state.intent not in role's allowed_intents:
+  set state.error = "Your role ({role}) does not have permission for {intent} operations."
+  route to error_node.
+
+--- NODE 3: extract_entities_node ---
+
+Call Vertex AI Gemma 2B with temperature=0.1.
+
+System prompt:
+  "You are a data extraction assistant for a recycling facility.
+   Extract structured data from the user's message and return ONLY a valid 
+   JSON object. No explanation. No markdown. No code fences.
+   
+   Return this exact structure:
+   {
+     'event_type': string or null,        // SEGREGATION|PROCESSING|QC|DISPATCH
+     'material_type': string or null,     // PET|HDPE|MIXED|EWASTE|OIL|CARDBOARD
+     'quantity_kg': float or null,
+     'vendor_id': string or null,
+     'date': string or null,              // ISO format YYYY-MM-DD
+     'quality_grade': string or null,
+     'contamination_pct': float or null,
+     'notes': string or null
+   }
+   
+   Use null for any field not mentioned. Never guess."
+
+User prompt: raw_input
+
+Parse JSON response. Strip any accidental markdown fences before parsing.
+Set state.extracted_entity_json.
+Set state.confidence_score from response if available, else 0.8.
+
+--- NODE 4: validate_entities_node ---
+
+Use this Pydantic v2 model:
+
+  class EntitySchema(BaseModel):
+      model_config = ConfigDict(extra='forbid')
+      event_type: Optional[Literal['SEGREGATION','PROCESSING','QC','DISPATCH']] = None
+      material_type: Optional[Literal['PET','HDPE','MIXED','EWASTE','OIL','CARDBOARD']] = None
+      quantity_kg: Optional[float] = Field(None, gt=0, lt=100000)
+      vendor_id: Optional[str] = None
+      date: Optional[str] = None
+      quality_grade: Optional[str] = None
+      contamination_pct: Optional[float] = Field(None, ge=0, le=100)
+      notes: Optional[str] = None
+
+      @model_validator(mode='after')
+      def at_least_material_or_event(self):
+          if not self.material_type and not self.event_type:
+              raise ValueError('At least material_type or event_type must be present')
+          return self
+
+Run validation. If fails:
+  set state.validation_errors = list of error strings
+  increment state.retry_count
+
+--- NODE 5: self_correct_node ---
+
+Call Vertex AI Gemma 2B with temperature=0.1.
+
+Prompt:
+  "Your previous JSON response failed validation with these errors:
+   {validation_errors}
+   
+   Original user message: {raw_input}
+   Your previous response: {extracted_entity_json}
+   
+   Correct ONLY the invalid fields. Return the complete corrected JSON object.
+   No explanation. No markdown. No code fences."
+
+Update state.extracted_entity_json with new response.
+Route back to validate_entities_node.
+
+--- NODE 6: confirmation_gate_node ---
+
+Do NOT execute any DB write here.
+Build a human-readable confirmation string:
+
+  "Confirm this entry?
+   → Type: {event_type or 'PURCHASE'}
+   → Material: {material_type}
+   → Quantity: {quantity_kg} kg
+   → Vendor: {vendor_id or 'not specified'}
+   → Date: {date or today's date}
+   
+   Reply with CONFIRM to proceed or CANCEL to abort."
+
+Set state.response_to_user = confirmation string.
+Set state.confirmation_pending = True.
+
+NOTE: The graph PAUSES here. The FastAPI endpoint returns this 
+confirmation message to the user. When the user replies, a second 
+request is made with confirmed=True/False already in state.
+The graph resumes from confirmation_gate_node on second call.
+
+--- NODE 7: write_to_bigquery_node ---
+
+Before any write, check passport lock:
+  If batch_id is in state and batches.passport_locked == TRUE → error_node.
+
+Generate batch_id:
+  Format: B-{YYYYMMDD}-{4 random uppercase alphanumeric chars}
+
+Build BigQuery INSERT for process_events:
+  INSERT INTO circulens_db.process_events (
+    event_id, batch_id, event_type, input_weight, output_weight,
+    loss_pct, processing_time_min, anomaly_flag, anomaly_reason
+  ) VALUES (...)
+
+Also query for vendor yield history to build the confirmation reply:
+  SELECT AVG(
+    (input_weight - output_weight) / input_weight * 100
+  ) as avg_loss_pct
+  FROM circulens_db.process_events pe
+  JOIN circulens_db.batches b ON pe.batch_id = b.batch_id
+  WHERE b.vendor_id = '{vendor_id}'
+  AND pe.event_type = 'PROCESSING'
+
+Build response:
+  "Logged: {event_type} of {quantity_kg} kg {material_type} 
+   from Vendor {vendor_id} on {date}.
+   Predicted yield: {predicted_yield} kg ({yield_pct}% based on vendor history).
+   Estimated carbon saving: {carbon_kg} kg CO2 if processed.
+   Batch ID: {batch_id}"
+
+Carbon calc: carbon_saved_kg = output_weight * EMISSION_FACTORS[material_type]
+EMISSION_FACTORS = {'PET': 1.8, 'HDPE': 1.65, 'MIXED': 1.2, 
+                    'EWASTE': 4.5, 'OIL': 0.7, 'CARDBOARD': 0.85}
+
+Set state.response_to_user.
+
+--- NODE 8: extract_query_filter_node ---
+
+Call Vertex AI Gemma 2B with temperature=0.1.
+
+System prompt:
+  "You are a query parameter extractor for a recycling data system.
+   Extract filter parameters from the user's question and return ONLY a JSON object.
+   No explanation. No markdown. No code fences.
+   
+   Return this exact structure:
+   {
+     'metric': string or null,     // 'yield' | 'carbon' | 'weight' | 'loss' | 
+                                   //  'anomalies' | 'vendor_score' | 'batch_count'
+     'material_type': string or null,
+     'vendor_id': string or null,
+     'date_from': string or null,  // YYYY-MM-DD
+     'date_to': string or null,    // YYYY-MM-DD
+     'group_by': string or null,   // 'material_type' | 'vendor_id' | 'date' | 'event_type'
+     'limit': integer or null      // default 10 if not specified
+   }"
+
+User prompt: raw_input
+
+Parse and set state.filter_json.
+
+--- NODE 9: build_sql_node ---
+
+Build SQL in Python from filter_json. The SLM never touches SQL.
+Never use string interpolation for user values — always use parameterized 
+approach or escape via BigQuery SDK.
+
+Metric → SQL mapping:
+
+  'yield': 
+    SELECT batch_id, material_type, vendor_id,
+      ROUND((output_weight / input_weight) * 100, 2) as yield_pct,
+      output_weight, input_weight
+    FROM circulens_db.process_events pe
+    JOIN circulens_db.batches b USING(batch_id)
+    WHERE event_type = 'PROCESSING'
+
+  'carbon':
+    SELECT material_type, vendor_id,
+      SUM(carbon_saved_kg) as total_carbon_saved,
+      COUNT(*) as batch_count
+    FROM circulens_db.batches
+
+  'anomalies':
+    SELECT batch_id, event_type, anomaly_reason, 
+      input_weight, output_weight, loss_pct
+    FROM circulens_db.process_events
+    WHERE anomaly_flag = TRUE
+
+  'batch_count':
+    SELECT status, material_type, COUNT(*) as count
+    FROM circulens_db.batches
+
+  'vendor_score':
+    SELECT vendor_id,
+      AVG((output_weight/input_weight)*100) as avg_yield_pct,
+      AVG(contamination_pct) as avg_contamination,
+      COUNT(*) as batch_count
+    FROM circulens_db.process_events pe
+    JOIN circulens_db.batches b USING(batch_id)
+
+Apply filters dynamically:
+  - If material_type: add WHERE b.material_type = '{material_type}'
+  - If vendor_id: add AND b.vendor_id = '{vendor_id}'
+  - If date_from/date_to: add AND timestamp BETWEEN date_from AND date_to
+  - If group_by: add GROUP BY {group_by}
+  - Always add: ORDER BY 1 DESC LIMIT {limit or 10}
+
+Enforce role-based table restrictions:
+  Check that all tables in query are in role's allowed_tables.
+  If not, set error and route to error_node.
+
+Set state.generated_sql.
+
+--- NODE 10: validate_sql_guardrails_node ---
+
+Use sqlglot to parse and validate:
+
+  import sqlglot
+
+  parsed = sqlglot.parse_one(generated_sql)
+
+  # Hard blocks regardless of role
+  if parsed.find(sqlglot.exp.Drop):
+      error: "DROP operations are never permitted"
+  if parsed.find(sqlglot.exp.Delete):
+      error: "DELETE operations are never permitted"
+  if parsed.find(sqlglot.exp.Alter):
+      error: "ALTER operations are never permitted"
+
+  # Role-based blocks
+  if parsed.find(sqlglot.exp.Update) and role not in ['admin']:
+      error: "UPDATE requires admin role"
+  if parsed.find(sqlglot.exp.Insert) and not role_permissions[role]['can_write']:
+      error: "Your role cannot write data"
+
+  # Table access check
+  tables = [t.name for t in parsed.find_all(sqlglot.exp.Table)]
+  for table in tables:
+      if table not in role_permissions[role]['allowed_tables'] 
+         and role_permissions[role]['allowed_tables'] != ['all']:
+          error: f"Role {role} cannot access table {table}"
+
+If any error: set state.error, route to error_node.
+If valid: continue to execute_query_node.
+
+--- NODE 11: execute_query_node ---
+
+Run state.generated_sql against BigQuery using the Python SDK.
+Use service account credentials from environment variable 
+GOOGLE_APPLICATION_CREDENTIALS.
+
+  from google.cloud import bigquery
+  client = bigquery.Client()
+  query_job = client.query(generated_sql)
+  results = [dict(row) for row in query_job.result()]
+
+Set state.query_results.
+If results empty: set state.query_results = [] and continue 
+  (narrate_results_node handles empty case).
+
+--- NODE 12: narrate_results_node ---
+
+Call Vertex AI Gemma 2B with temperature=0.3.
+
+System prompt:
+  "You are a recycling operations analyst for CIRCULENS. 
+   Write 2-3 sentences in plain English summarizing the query results.
+   Include: the key number, whether it is good or bad compared to 
+   typical benchmarks, and one actionable observation.
+   No jargon. Write for a non-technical factory manager."
+
+User prompt:
+  "User asked: {raw_input}
+   
+   Query returned these results:
+   {json.dumps(query_results, indent=2, default=str)}
+   
+   Benchmarks for context:
+   - Good yield: >85% for PET/HDPE, >75% for MIXED
+   - Acceptable loss: <15%
+   - Good trust score: >80
+   - Carbon saved benchmark: 1.8 kg CO2 per kg PET recycled
+   
+   If results are empty, say no data was found for the specified filters 
+   and suggest broadening the date range."
+
+Set state.narrative as state.response_to_user.
+
+--- NODE 13: log_trace_node ---
+
+Always runs. Writes to agent_traces table in BigQuery:
+
+  INSERT INTO circulens_db.agent_traces (
+    trace_id, user_id, role, raw_input, intent,
+    extracted_json, generated_sql, retry_count, confirmed, created_at
+  ) VALUES (
+    {uuid4()}, {user_id}, {role}, {raw_input}, {intent},
+    {json.dumps(extracted_entity_json or filter_json)},
+    {generated_sql or null}, {retry_count}, {confirmed}, CURRENT_TIMESTAMP()
+  )
+
+Never let this node fail silently — wrap in try/except and log to 
+console if BigQuery write fails, but do not raise.
+
+--- NODE 14: error_node ---
+
+Set a clean, user-facing response_to_user string based on state.error.
+Route to log_trace_node.
+
+=======================================================================
+FASTAPI ENDPOINTS
+=======================================================================
+
+Build these two endpoints in routers/nlp.py:
+
+  POST /api/nlp/process
+  Request body:
+    {
+      "raw_input": str,
+      "user_id": str,
+      "role": str,           // field_worker | plant_manager | admin
+      "channel": str,
+      "confirmed": bool,     // false on first call, true on confirmation
+      "state_token": str     // null on first call, returned token on second call
+    }
+  
+  Response:
+    {
+      "response": str,          // message to display to user
+      "confirmation_pending": bool,
+      "state_token": str,       // opaque token to resume graph on second call
+      "intent": str,
+      "trace_id": str
+    }
+
+  GET /api/nlp/history/{user_id}
+  Returns last 20 traces from agent_traces for this user.
+
+State persistence between the two calls (confirmation flow):
+  Use a simple in-memory dict keyed by state_token (uuid).
+  state_token = str(uuid4())
+  pending_states[state_token] = serialized_graph_state
+  
+  On second call: deserialize state, set confirmed=True, resume graph.
+  Clean up after 5 minutes using a background task.
+
+=======================================================================
+VERTEX AI CALL WRAPPER
+=======================================================================
+
+Build utils/vertex.py:
+
+  async def call_gemma(
+      prompt: str,
+      system_prompt: str,
+      temperature: float = 0.1,
+      max_tokens: int = 512
+  ) -> str:
+      """
+      Calls the Vertex AI Gemma 2B endpoint.
+      Endpoint URL from env: VERTEX_ENDPOINT_URL
+      Auth: uses GOOGLE_APPLICATION_CREDENTIALS service account.
+      
+      Retries up to 2 times on HTTP 429 or 503 with exponential backoff.
+      Raises VertexCallError on persistent failure.
+      """
+
+  Payload format for Vertex AI online prediction:
+    {
+      "instances": [{
+        "prompt": f"<start_of_turn>system\n{system_prompt}<end_of_turn>\n
+                    <start_of_turn>user\n{prompt}<end_of_turn>\n
+                    <start_of_turn>model\n"
+      }],
+      "parameters": {
+        "temperature": temperature,
+        "maxOutputTokens": max_tokens
+      }
+    }
+
+=======================================================================
+FILE STRUCTURE TO CREATE
+=======================================================================
+
+  circulens/
+  ├── main.py                        # FastAPI app, mounts routers
+  ├── routers/
+  │   └── nlp.py                     # /api/nlp/process and /api/nlp/history
+  ├── agents/
+  │   ├── graph.py                   # LangGraph StatefulGraph definition
+  │   ├── state.py                   # CirkulensState TypedDict
+  │   ├── nodes/
+  │   │   ├── __init__.py
+  │   │   ├── classify_intent.py
+  │   │   ├── check_permissions.py
+  │   │   ├── extract_entities.py
+  │   │   ├── validate_entities.py
+  │   │   ├── self_correct.py
+  │   │   ├── confirmation_gate.py
+  │   │   ├── write_bigquery.py
+  │   │   ├── extract_query_filter.py
+  │   │   ├── build_sql.py
+  │   │   ├── validate_sql.py
+  │   │   ├── execute_query.py
+  │   │   ├── narrate_results.py
+  │   │   ├── log_trace.py
+  │   │   └── error_node.py
+  │   └── permissions.py             # ROLE_PERMISSIONS dict
+  ├── models/
+  │   └── schemas.py                 # EntitySchema, FilterSchema, all Pydantic models
+  ├── utils/
+  │   ├── bigquery.py                # BQ client wrapper
+  │   ├── vertex.py                  # call_gemma wrapper
+  │   └── carbon.py                  # EMISSION_FACTORS + carbon calc
+  └── requirements.txt
+
+requirements.txt must include:
+  fastapi
+  uvicorn
+  langgraph
+  langchain-core
+  pydantic>=2.0
+  google-cloud-bigquery
+  google-auth
+  sqlglot
+  httpx
+  python-dotenv
+
+=======================================================================
+ENVIRONMENT VARIABLES (load via python-dotenv)
+=======================================================================
+
+  GOOGLE_APPLICATION_CREDENTIALS=./circulens-sa.json
+  VERTEX_ENDPOINT_URL=https://us-central1-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/us-central1/endpoints/{ENDPOINT_ID}:predict
+  GCP_PROJECT_ID=circulens-hack
+  BQ_DATASET=circulens_db
+  BQ_REGION=asia-south1
+
+=======================================================================
+RULES FOR THE AGENT — DO NOT VIOLATE
+=======================================================================
+
+1. The SLM never writes SQL. Python builds all SQL from JSON.
+2. The SLM never receives raw DB results — always summarize row count 
+   first to avoid context overflow.
+3. Every BigQuery write goes through Pydantic validation first.
+4. passport_locked = TRUE batches are immutable — hard block all writes.
+5. sqlglot validates every generated SQL before execution.
+6. All SLM calls are wrapped in try/except — never let an SLM timeout 
+   crash the graph. Return a graceful error_node response.
+7. agent_traces must be written for every request including failed ones.
+8. Never log raw_input into any field other than agent_traces.raw_input 
+   and batches.raw_input — do not echo it back into SQL queries.
+9. The LangGraph graph is compiled once at startup and reused across requests.
+10. Confirmation gate is the only human-in-the-loop step — all other 
+    nodes are fully automated.
+
+Build the complete working code for all files listed above.

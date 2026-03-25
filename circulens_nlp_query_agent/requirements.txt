@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+langgraph
+langchain-core
+pydantic>=2.0
+google-generativeai
+sqlalchemy
+asyncpg
+psycopg2-binary
+tenacity
+sqlglot
+httpx
+python-dotenv
