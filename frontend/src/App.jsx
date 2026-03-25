@@ -16,6 +16,9 @@ import Scan      from './pages/Scan.jsx'
 import Tasks     from './pages/Tasks.jsx'
 import Verify    from './pages/Verify.jsx'
 import Network   from './pages/Network.jsx'
+import Community from './pages/Community.jsx'
+import Marketplace from './pages/Marketplace.jsx'
+
 
 /**
  * Router structure:
@@ -53,7 +56,7 @@ const router = createBrowserRouter([
       {
         path: '/dashboard',
         element: (
-          <RoleGuard allowedRoles={['manager']}>
+          <RoleGuard allowedRoles={['manager', 'partner']}>
             <Dashboard />
           </RoleGuard>
         ),
@@ -85,11 +88,28 @@ const router = createBrowserRouter([
       {
         path: '/network',
         element: (
-          <RoleGuard allowedRoles={['manager']}>
+          <RoleGuard allowedRoles={['manager', 'partner']}>
             <Network />
           </RoleGuard>
         ),
       },
+      {
+        path: '/community',
+        element: (
+          <RoleGuard allowedRoles={['manager', 'partner']}>
+            <Community />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/marketplace',
+        element: (
+          <RoleGuard allowedRoles={['manager', 'partner', 'brand']}>
+            <Marketplace />
+          </RoleGuard>
+        ),
+      },
+
 
       // Manager + Brand
       {

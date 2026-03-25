@@ -3,8 +3,9 @@ import { motion } from 'framer-motion'
 import {
   LayoutDashboard, Package, AlertTriangle, Leaf, FileText,
   LogOut, ClipboardList, QrCode, ShieldCheck,
-  ChevronLeft, ChevronRight, Sun, Moon, Truck,
+  ChevronLeft, ChevronRight, Sun, Moon, Truck, Users, ShoppingBag
 } from 'lucide-react'
+
 import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useTheme } from '../../context/ThemeContext.jsx'
@@ -16,17 +17,12 @@ const ROLE_BADGE = {
   manager: { bg: 'var(--teal-dim)', color: 'var(--teal-light)', label: 'Plant Manager' },
   worker:  { bg: 'var(--amber-dim)', color: 'var(--amber)', label: 'Field Worker' },
   brand:   { bg: 'rgba(99, 102, 241, 0.10)', color: '#818CF8', label: 'Brand / Regulator' },
+  partner: { bg: 'rgba(16, 185, 129, 0.10)', color: '#10B981', label: 'Verified Partner' },
 }
 
 const MANAGER_NAV = [
-  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { to: '/network',   label: 'Network',  icon: Truck },
-  { to: '/batches',   label: 'Batches', icon: Package },
-  { to: '/anomalies', label: 'Anomalies', icon: AlertTriangle, hasRedDot: true },
-  { to: '/carbon',    label: 'Carbon', icon: Leaf },
-  { to: '/epr',       label: 'EPR Export', icon: FileText },
-  { divider: true },
-  { to: '/passport/DEMO-001', label: 'Passports', icon: QrCode, external: true },
+  { to: '/community', label: 'Community', icon: Users },
+  { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
 ]
 
 const WORKER_NAV = [
@@ -37,9 +33,15 @@ const WORKER_NAV = [
 const BRAND_NAV = [
   { to: '/verify', label: 'Verification', icon: ShieldCheck },
   { to: '/epr',    label: 'EPR Report',   icon: FileText },
+  { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
 ]
 
-const NAV_BY_ROLE = { manager: MANAGER_NAV, worker: WORKER_NAV, brand: BRAND_NAV }
+const PARTNER_NAV = [
+  { to: '/community', label: 'Community', icon: Users },
+  { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
+]
+
+const NAV_BY_ROLE = { manager: MANAGER_NAV, worker: WORKER_NAV, brand: BRAND_NAV, partner: PARTNER_NAV }
 
 export default function Sidebar({ collapsed, onToggle }) {
   const { user, role, logout } = useAuth()
