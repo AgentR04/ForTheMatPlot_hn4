@@ -340,7 +340,13 @@ export default function Topbar() {
             style={{ background: 'var(--card)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-lg)' }}
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
+            <div
+              className="flex items-center justify-between px-4 py-3"
+              style={{
+                borderBottom: '1px solid var(--border)',
+                background: 'linear-gradient(135deg, var(--teal-dim) 0%, transparent 55%)',
+              }}
+            >
               <h2 id="profile-modal-title" style={{ color: 'var(--text-primary)', fontSize: 15, fontWeight: 700, margin: 0 }}>
                 {role === 'worker' ? fw.profileModalTitle : 'My profile'}
               </h2>
@@ -355,50 +361,104 @@ export default function Topbar() {
               </button>
             </div>
             <div className="px-4 py-4 flex flex-col gap-4">
-              <div className="flex items-center gap-3">
+              <div className="flex items-start gap-3">
                 <div
                   className="flex items-center justify-center rounded-full shrink-0"
-                  style={{ width: 48, height: 48, background: 'var(--teal-dim)', border: '1px solid var(--border)' }}
+                  style={{
+                    width: 52,
+                    height: 52,
+                    background: 'var(--teal-dim)',
+                    border: '1px solid var(--border)',
+                    boxShadow: 'var(--shadow-sm)',
+                  }}
                 >
-                  <span style={{ color: 'var(--teal-light)', fontSize: 16, fontWeight: 800, fontFamily: 'var(--font-mono)' }}>
+                  <span style={{ color: 'var(--teal-light)', fontSize: 17, fontWeight: 800, fontFamily: 'var(--font-mono)' }}>
                     {user?.avatar ?? '?'}
                   </span>
                 </div>
-                <div className="min-w-0">
-                  <p className="truncate" style={{ color: 'var(--text-primary)', fontSize: 15, fontWeight: 700 }}>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate" style={{ color: 'var(--text-primary)', fontSize: 16, fontWeight: 700, letterSpacing: '-0.02em' }}>
                     {displayName}
                   </p>
-                  <p className="truncate" style={{ color: 'var(--text-muted)', fontSize: 12 }}>{user?.email}</p>
+                  <p className="truncate" style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 2 }}>{user?.email}</p>
+                  {role === 'worker' && (
+                    <span
+                      className="inline-flex mt-2 rounded-full px-2.5 py-0.5"
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 600,
+                        fontFamily: 'var(--font-mono)',
+                        letterSpacing: '0.04em',
+                        textTransform: 'uppercase',
+                        background: 'var(--amber-dim)',
+                        color: 'var(--amber)',
+                        border: '1px solid rgba(245, 158, 11, 0.35)',
+                      }}
+                    >
+                      {fw.workerZoneBadge}
+                    </span>
+                  )}
                 </div>
               </div>
-              <dl className="space-y-3 m-0">
-                <div>
-                  <dt style={{ color: 'var(--text-muted)', fontSize: 10, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                    {role === 'worker' ? fw.profileRoleLabel : 'Role'}
-                  </dt>
-                  <dd className="m-0 mt-1" style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
-                    {ROLE_LABELS[role] ?? role}
-                  </dd>
-                </div>
-                <div>
-                  <dt style={{ color: 'var(--text-muted)', fontSize: 10, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                    {role === 'worker' ? fw.profileEmailLabel : 'Email'}
-                  </dt>
-                  <dd className="m-0 mt-1 break-all" style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
-                    {user?.email}
-                  </dd>
-                </div>
-                {role === 'worker' && user?.worker_id && (
-                  <div>
-                    <dt style={{ color: 'var(--text-muted)', fontSize: 10, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                      {fw.profileWorkerIdLabel}
-                    </dt>
-                    <dd className="m-0 mt-1" style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'var(--font-mono)' }}>
-                      {user.worker_id}
-                    </dd>
-                  </div>
-                )}
-              </dl>
+
+              <div>
+                <p
+                  style={{
+                    color: 'var(--text-muted)',
+                    fontSize: 10,
+                    fontFamily: 'var(--font-mono)',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.08em',
+                    margin: '0 0 8px',
+                  }}
+                >
+                  {role === 'worker' ? fw.profileDetailsHeading : 'Account details'}
+                </p>
+                <dl
+                  className="m-0 rounded-xl overflow-hidden"
+                  style={{ border: '1px solid var(--border)', background: 'var(--surface)' }}
+                >
+                  {[
+                    {
+                      k: role === 'worker' ? fw.profileRoleLabel : 'Role',
+                      v: role === 'worker' ? fw.workerRoleBadgeLabel : (ROLE_LABELS[role] ?? role),
+                    },
+                    {
+                      k: role === 'worker' ? fw.profileEmailLabel : 'Email',
+                      v: user?.email,
+                      breakAll: true,
+                    },
+                    ...(role === 'worker' && user?.worker_id
+                      ? [{ k: fw.profileWorkerIdLabel, v: user.worker_id, mono: true }]
+                      : []),
+                  ].map((row, i, arr) => (
+                    <div
+                      key={row.k}
+                      className="flex items-center justify-between gap-3 px-3 py-2.5"
+                      style={{
+                        borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : undefined,
+                      }}
+                    >
+                      <dt className="m-0 shrink-0" style={{ color: 'var(--text-muted)', fontSize: 11, fontWeight: 500 }}>
+                        {row.k}
+                      </dt>
+                      <dd
+                        className={`m-0 text-right${row.breakAll ? '' : ' truncate'}`}
+                        style={{
+                          color: 'var(--text-secondary)',
+                          fontSize: 13,
+                          fontFamily: row.mono ? 'var(--font-mono)' : undefined,
+                          ...(row.breakAll ? { wordBreak: 'break-all' } : {}),
+                        }}
+                        title={typeof row.v === 'string' ? row.v : undefined}
+                      >
+                        {row.v}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+
               <button
                 type="button"
                 onClick={() => setProfileOpen(false)}

@@ -76,6 +76,11 @@ export default function AppLayout() {
             <NavLink
               key={to}
               to={to}
+              title={
+                role === 'worker'
+                  ? (to === '/tasks' ? fw.tasksNavTooltip : fw.scanNavTooltip)
+                  : undefined
+              }
               className="flex-1 flex flex-col items-center justify-center py-2.5 gap-1 transition-colors"
               style={({ isActive }) => ({
                 color: isActive ? 'var(--teal-light)' : 'var(--text-muted)',

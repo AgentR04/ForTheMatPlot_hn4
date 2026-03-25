@@ -167,6 +167,9 @@ export default function Tasks() {
           {c.dateLine}
         </p>
         <Badge variant="default">{c.workerZoneBadge}</Badge>
+        <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 10 }}>
+          {c.tasksSectionOneLiner ?? c.tasksScreenHelp}
+        </p>
       </div>
 
       {/* All done congratulations */}

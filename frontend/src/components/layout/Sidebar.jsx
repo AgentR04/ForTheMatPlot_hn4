@@ -170,11 +170,11 @@ export default function Sidebar({ collapsed, onToggle }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 title={
-                  collapsed
-                    ? role === 'worker'
-                      ? (to === '/tasks' ? c.tasksTabLabelLong : c.scanTabLabelLong)
-                      : label
-                    : undefined
+                  role === 'worker'
+                    ? (to === '/tasks' ? c.tasksNavTooltip : c.scanNavTooltip)
+                    : collapsed
+                      ? label
+                      : undefined
                 }
                 className={clsx(
                   'flex items-center rounded-xl mb-0.5 transition-all',
@@ -199,11 +199,11 @@ export default function Sidebar({ collapsed, onToggle }) {
               key={to}
               to={to}
               title={
-                collapsed
-                  ? role === 'worker'
-                    ? (to === '/tasks' ? c.tasksTabLabelLong : c.scanTabLabelLong)
-                    : label
-                  : undefined
+                role === 'worker'
+                  ? (to === '/tasks' ? c.tasksNavTooltip : c.scanNavTooltip)
+                  : collapsed
+                    ? label
+                    : undefined
               }
               className={({ isActive }) =>
                 clsx(

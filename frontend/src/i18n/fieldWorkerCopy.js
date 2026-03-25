@@ -13,6 +13,7 @@ export const fieldWorkerCopy = {
     profileEmailLabel: 'Email',
     profileWorkerIdLabel: 'Worker ID',
     profileCloseLabel: 'Close',
+    profileDetailsHeading: 'Account details',
     myProfileLabel: 'My Profile',
     // Topbar / headings
     myTasksTitle: 'My Tasks',
@@ -22,6 +23,16 @@ export const fieldWorkerCopy = {
     scanTabLabelShort: 'Scan',
     tasksTabLabelLong: 'My Tasks',
     scanTabLabelLong: 'Scan Bin',
+
+    /** Explains queue vs quick-scan entry points (Tasks page, Scan page, nav tooltips). */
+    tasksScreenHelp:
+      'My Tasks is your assigned route for today—use Navigate and Log Pickup for each stop. Scan Bin is for logging a pickup at a specific bin (for example after scanning a QR) when that bin is not on your task list.',
+    scanScreenHelp:
+      'You are logging a collection for this bin ID. For stops your supervisor assigned for today, use My Tasks instead so pickups stay linked to your route.',
+    tasksSectionOneLiner: 'My Tasks shows your assigned pickups for today and lets you navigate and log each stop.',
+    scanSectionOneLiner: 'Scan Bin quickly logs one specific bin pickup, usually after scanning a QR code.',
+    tasksNavTooltip: 'Assigned pickups for today (your route)',
+    scanNavTooltip: 'Quick log for one bin / after QR scan',
 
     // Sidebar role badge + common controls
     workerRoleBadgeLabel: 'Field Worker',
@@ -118,6 +129,7 @@ export const fieldWorkerCopy = {
     profileEmailLabel: 'ईमेल',
     profileWorkerIdLabel: 'वर्कर ID',
     profileCloseLabel: 'बंद करें',
+    profileDetailsHeading: 'खाता विवरण',
     myProfileLabel: 'मेरा प्रोफ़ाइल',
     myTasksTitle: 'मेरे कार्य',
     scanTitle: 'कलेक्शन पॉइंट स्कैन करें',
@@ -125,6 +137,15 @@ export const fieldWorkerCopy = {
     scanTabLabelShort: 'स्कैन',
     tasksTabLabelLong: 'मेरे कार्य',
     scanTabLabelLong: 'स्कैन बिन',
+
+    tasksScreenHelp:
+      'मेरे कार्य आज की आपकी निर्धारित मार्ग सूची है—हर स्टॉप के लिए नेविगेट और पिकअप लॉग करें। स्कैन बिन तब उपयोग करें जब आप किसी ऐसे बिन पर हों जो सूची में न हो (जैसे QR स्कैन के बाद)।',
+    scanScreenHelp:
+      'आप इस बिन ID के लिए कलेक्शन लॉग कर रहे हैं। आज के सुपरवाइज़र द्वारा निर्धारित स्टॉप्स के लिए मेरे कार्य खोलें ताकि पिकअप आपके मार्ग से जुड़े रहें।',
+    tasksSectionOneLiner: 'मेरे कार्य में आज के निर्धारित पिकअप दिखते हैं, जहां से आप नेविगेट और लॉग कर सकते हैं।',
+    scanSectionOneLiner: 'स्कैन बिन से एक खास बिन का पिकअप जल्दी लॉग करें, आमतौर पर QR स्कैन के बाद।',
+    tasksNavTooltip: 'आज के निर्धारित पिकअप (आपकी मार्ग सूची)',
+    scanNavTooltip: 'एक बिन के लिए त्वरित लॉग / QR के बाद',
 
     workerRoleBadgeLabel: 'फ़ील्ड वर्कर',
     signOutLabel: 'साइन आउट',
@@ -218,6 +239,7 @@ export const fieldWorkerCopy = {
     profileEmailLabel: 'ईमेल',
     profileWorkerIdLabel: 'वर्कर ID',
     profileCloseLabel: 'बंद करा',
+    profileDetailsHeading: 'खाते तपशील',
     myProfileLabel: 'माझे प्रोफाइल',
     myTasksTitle: 'माझी कामे',
     scanTitle: 'कलेक्शन पॉइंट स्कॅन करा',
@@ -225,6 +247,15 @@ export const fieldWorkerCopy = {
     scanTabLabelShort: 'स्कॅन',
     tasksTabLabelLong: 'माझी कामे',
     scanTabLabelLong: 'स्कॅन बिन',
+
+    tasksScreenHelp:
+      'माझी कामे म्हणजे आजची तुमची नियोजित मार्ग यादी—प्रत्येक थांब्यासाठी नेव्हिगेट आणि पिकअप लॉग करा. स्कॅन बिन तेव्हा वापरा जेव्हा तुम्ही अशा बिनवर असाल जी यादीत नसेल (उदा. QR स्कॅन नंतर).',
+    scanScreenHelp:
+      'तुम्ही या बिन ID साठी कलेक्शन लॉग करत आहात. आज सुपरवायझरने दिलेल्या थांब्यांसाठी माझी कामे वापरा जेणेकरून पिकअप्स तुमच्या मार्गाशी जोडले राहतील.',
+    tasksSectionOneLiner: 'माझी कामे आजचे नियुक्त पिकअप दाखवते आणि प्रत्येक थांबा नेव्हिगेट व लॉग करता येतो.',
+    scanSectionOneLiner: 'स्कॅन बिनने एक विशिष्ट बिन पिकअप पटकन लॉग करा, बहुतेकदा QR स्कॅननंतर.',
+    tasksNavTooltip: 'आजचे नियोजित पिकअप्स (मार्ग यादी)',
+    scanNavTooltip: 'एका बिनसाठी झटपट लॉग / QR नंतर',
 
     workerRoleBadgeLabel: 'फील्ड वर्कर',
     signOutLabel: 'साइन आउट',

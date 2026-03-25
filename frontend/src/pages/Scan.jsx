@@ -144,6 +144,16 @@ export default function Scan() {
         </div>
       </div>
 
+      <p
+        style={{
+          margin: '0 0 16px',
+          fontSize: 12,
+          color: 'var(--text-muted)',
+        }}
+      >
+        {c.scanSectionOneLiner ?? c.scanScreenHelp}
+      </p>
+
       <AnimatePresence mode="wait">
         {!submitted ? (
           <motion.div
