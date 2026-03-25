@@ -59,7 +59,7 @@ export default function AppLayout() {
 
   // Auth guard at the layout level — redirects before rendering any shell chrome
   if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />
+    return <Navigate to="/login" replace />
   }
 
   const tabs = BOTTOM_TABS[role] ?? []

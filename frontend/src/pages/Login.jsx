@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   AlertCircle, Eye, EyeOff, HardHat, BarChart2, ShieldCheck,
@@ -104,8 +104,6 @@ function CreateField({ label, type = 'text', value, onChange, placeholder, error
 export default function Login() {
   const { login } = useAuth()
   const navigate  = useNavigate()
-  const location  = useLocation()
-  const from      = location.state?.from?.pathname
 
   // Left-panel carousel index
   const [carouselIdx, setCarouselIdx] = useState(0)
@@ -155,7 +153,7 @@ export default function Login() {
     const result = login(email, password)
     setLoading(false)
     if (result.success) {
-      navigate(from ?? ROLE_HOME[result.role] ?? '/dashboard', { replace: true })
+      navigate(ROLE_HOME[result.role] ?? '/dashboard', { replace: true })
     } else {
       setGlobalError(result.error ?? 'Invalid credentials. Try a demo account.')
     }
@@ -172,7 +170,7 @@ export default function Login() {
     const result = login(demoEmail, 'demo')
     setLoading(false)
     if (result.success) {
-      navigate(from ?? ROLE_HOME[result.role] ?? '/dashboard', { replace: true })
+      navigate(ROLE_HOME[result.role] ?? '/dashboard', { replace: true })
     }
   }
 

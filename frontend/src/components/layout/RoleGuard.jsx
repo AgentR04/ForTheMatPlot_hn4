@@ -1,4 +1,4 @@
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext.jsx'
 
@@ -36,12 +36,11 @@ const ROLE_HOME = {
  */
 export default function RoleGuard({ children, allowedRoles }) {
   const { user, role } = useAuth()
-  const location = useLocation()
   const navigate = useNavigate()
 
   // Case 1 — not logged in
   if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />
+    return <Navigate to="/login" replace />
   }
 
   // Case 2 — logged in but insufficient role
