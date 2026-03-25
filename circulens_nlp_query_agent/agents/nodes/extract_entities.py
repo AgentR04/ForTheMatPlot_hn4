@@ -6,7 +6,7 @@ from circulens_nlp_query_agent.utils.gemini import call_gemini
 
 logger = logging.getLogger("circulens.nodes.extract_entities")
 
-VALID_EVENT_TYPES = {"SEGREGATION", "PROCESSING", "QC", "DISPATCH"}
+VALID_EVENT_TYPES = {"SEGREGATION", "RECYCLING", "PROCESSING", "DISPATCH"}
 
 
 ENTITY_SYSTEM_PROMPT = """You are a data extraction assistant for a recycling facility.
@@ -19,6 +19,7 @@ Return this exact structure:
   \"material_type\": string or null,
   \"quantity_kg\": float or null,
   \"vendor_id\": string or null,
+    \"buyer_id\": string or null,
   \"date\": string or null,
   \"quality_grade\": string or null,
   \"contamination_pct\": float or null,

@@ -6,10 +6,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class EntitySchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    event_type: Optional[Literal["SEGREGATION", "PROCESSING", "QC", "DISPATCH"]] = None
+    event_type: Optional[Literal["SEGREGATION", "RECYCLING", "PROCESSING", "DISPATCH"]] = None
     material_type: Optional[Literal["PET", "HDPE", "MIXED", "EWASTE", "OIL", "CARDBOARD"]] = None
     quantity_kg: Optional[float] = Field(default=None, gt=0, lt=100000)
     vendor_id: Optional[str] = None
+    buyer_id: Optional[str] = None
     date: Optional[str] = None
     quality_grade: Optional[str] = None
     contamination_pct: Optional[float] = Field(default=None, ge=0, le=100)

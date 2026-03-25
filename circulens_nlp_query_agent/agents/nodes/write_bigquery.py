@@ -251,6 +251,7 @@ async def write_to_bigquery_node(state: CirkulensState) -> CirkulensState:
     entity = EntitySchema.model_validate(state.get("extracted_entity_json", {})).model_dump()
     intent = state.get("intent", "OTHER")
     vendor_id = entity.get("vendor_id")
+    buyer_id = entity.get("buyer_id")
     logger.info(f"[WRITE] intent={state.get('intent')} | material={state.get('extracted_entity_json', {}).get('material_type')}")
 
     explicit_batch_id = _extract_batch_id_from_input(state.get("raw_input", ""))
@@ -323,7 +324,9 @@ async def write_to_bigquery_node(state: CirkulensState) -> CirkulensState:
             logger.info("[WRITE] DB write successful")
             return state
 
-        event_type = entity.get("event_type") or ("PROCESSING" if intent == "PROCESSING" else "DISPATCH")
+        event_type = entity.get("event_type") or ("RECYCLING" if intent == "PROCESSING" else "DISPATCH")
+        if event_type == "PROCESSING":
+            event_type = "RECYCLING"
         yield_pct = await _vendor_yield(state.get("role", ""), vendor_id)
         output_weight, loss_pct = compute_output_and_loss(quantity, yield_pct)
 
@@ -334,6 +337,7 @@ async def write_to_bigquery_node(state: CirkulensState) -> CirkulensState:
                 "event_id": str(uuid4()),
                 "batch_id": batch_id,
                 "event_type": event_type,
+                "buyer_id": buyer_id if event_type == "DISPATCH" else None,
                 "input_weight": quantity,
                 "output_weight": output_weight,
                 "loss_pct": loss_pct,

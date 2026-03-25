@@ -21,6 +21,7 @@
         "event_id": "text NOT NULL PRIMARY KEY",
         "batch_id": "text",
         "event_type": "text",
+        "buyer_id": "text",
         "input_weight": "double precision",
         "output_weight": "double precision",
         "loss_pct": "double precision",
@@ -173,8 +174,8 @@
     ],
     "event_type": [
       "SEGREGATION",
+      "RECYCLING",
       "PROCESSING",
-      "QC",
       "DISPATCH"
     ],
     "channel": [
