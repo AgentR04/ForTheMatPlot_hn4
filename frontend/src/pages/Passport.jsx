@@ -454,6 +454,71 @@ export default function Passport() {
                   </div>
                 )}
               </div>
+
+              {/* Trust + batch facts — tight grid under mass balance */}
+              <div className="grid md:grid-cols-2 gap-4">
+                <div
+                  className="p-5 rounded-xl h-full"
+                  style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
+                >
+                  <h2 style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
+                    Why trust this passport
+                  </h2>
+                  <p style={{ color: 'var(--text-muted)', fontSize: 11, marginBottom: 14, lineHeight: 1.45 }}>
+                    Trust score {trustScore}/100 — checks below explain how we reached that number.
+                  </p>
+                  <div className="flex flex-col gap-3">
+                    {trustChecks.map((check, i) => (
+                      <div key={i} className="flex items-start gap-2.5">
+                        {check.pass ? (
+                          <CheckCircle size={14} style={{ color: 'var(--success)', marginTop: 2, flexShrink: 0 }} />
+                        ) : (
+                          <AlertTriangle size={14} style={{ color: 'var(--amber)', marginTop: 2, flexShrink: 0 }} />
+                        )}
+                        <span style={{ color: check.pass ? 'var(--text-secondary)' : 'var(--amber)', fontSize: 13, lineHeight: 1.4 }}>
+                          {check.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <p style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 12, lineHeight: 1.4 }}>
+                    85 or above means every critical check passed; lower scores always show which item needs attention.
+                  </p>
+                </div>
+
+                <div
+                  className="p-5 rounded-xl h-full"
+                  style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
+                >
+                  <h2 style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
+                    Batch details
+                  </h2>
+                  <p style={{ color: 'var(--text-muted)', fontSize: 11, marginBottom: 14, lineHeight: 1.45 }}>
+                    Key fields auditors and buyers see on this record.
+                  </p>
+                  <div className="flex flex-col gap-0">
+                    {[
+                      ['Batch ID', batch.batch_id],
+                      ['Material', batch.material_type],
+                      ['Vendor', `${vendor?.name ?? '—'} (${batch.vendor_id})`],
+                      ['Collection Point', vendor?.location ?? '—'],
+                      ['Intake Weight', fmtKg(batch.intake_weight)],
+                      ['Final Output', fmtKg(batch.current_weight)],
+                      ['Quality Grade', batch.yield_actual ? 'A' : 'Pending'],
+                      ['Buyer', batch.dispatch_to ?? 'Pending'],
+                      ['Passport Sealed', batch.updated_at],
+                      ['Immutable', 'YES'],
+                    ].map(([k, v]) => (
+                      <div key={k} className="flex justify-between gap-3 py-2" style={{ borderBottom: '1px solid var(--border-dim)' }}>
+                        <span style={{ color: 'var(--text-muted)', fontSize: 12, flexShrink: 0 }}>{k}</span>
+                        <span style={{ color: 'var(--text-primary)', fontSize: 12, fontFamily: 'var(--font-mono)', textAlign: 'right', wordBreak: 'break-word' }}>
+                          {v}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* RIGHT COLUMN (2/5) */}
@@ -498,64 +563,6 @@ export default function Passport() {
                 <p style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>
                   {fmtKg(batch.current_weight)} {batch.material_type} × {factor} kg CO₂e/kg = {fmtNumber(carbonKg)} kg
                 </p>
-              </div>
-
-              {/* Trust Breakdown */}
-              <div
-                className="p-5 rounded-xl"
-                style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-              >
-                <h2 style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, marginBottom: 16 }}>
-                  Why Trust Score: {trustScore}/100
-                </h2>
-                <div className="flex flex-col gap-3">
-                  {trustChecks.map((check, i) => (
-                    <div key={i} className="flex items-start gap-2.5">
-                      {check.pass ? (
-                        <CheckCircle size={14} style={{ color: 'var(--success)', marginTop: 2, flexShrink: 0 }} />
-                      ) : (
-                        <AlertTriangle size={14} style={{ color: 'var(--amber)', marginTop: 2, flexShrink: 0 }} />
-                      )}
-                      <span style={{ color: check.pass ? 'var(--text-secondary)' : 'var(--amber)', fontSize: 13 }}>
-                        {check.label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <p style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 12 }}>
-                  Score above 85 = all critical checks passed
-                </p>
-              </div>
-
-              {/* Batch Details */}
-              <div
-                className="p-5 rounded-xl"
-                style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-              >
-                <h2 style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, marginBottom: 16 }}>
-                  Batch Details
-                </h2>
-                <div className="flex flex-col gap-2.5">
-                  {[
-                    ['Batch ID', batch.batch_id],
-                    ['Material', batch.material_type],
-                    ['Vendor', `${vendor?.name ?? '—'} (${batch.vendor_id})`],
-                    ['Collection Point', vendor?.location ?? '—'],
-                    ['Intake Weight', fmtKg(batch.intake_weight)],
-                    ['Final Output', fmtKg(batch.current_weight)],
-                    ['Quality Grade', batch.yield_actual ? 'A' : 'Pending'],
-                    ['Buyer', batch.dispatch_to ?? 'Pending'],
-                    ['Passport Sealed', batch.updated_at],
-                    ['Immutable', 'YES'],
-                  ].map(([k, v]) => (
-                    <div key={k} className="flex justify-between py-1.5" style={{ borderBottom: '1px solid var(--border-dim)' }}>
-                      <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>{k}</span>
-                      <span style={{ color: 'var(--text-primary)', fontSize: 12, fontFamily: 'var(--font-mono)', textAlign: 'right' }}>
-                        {v}
-                      </span>
-                    </div>
-                  ))}
-                </div>
               </div>
 
               {/* QR Code */}
