@@ -1,135 +1,148 @@
-import { useState, useEffect } from 'react'
+import { useState, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  AlertCircle, Eye, EyeOff, HardHat, BarChart2, ShieldCheck,
-  Leaf, Package, Shield, CheckCircle, Loader2, ArrowRight, ChevronRight,
-} from 'lucide-react'
+import Spline from '@splinetool/react-spline'
 import { useAuth } from '../context/AuthContext.jsx'
-import { useTheme } from '../context/ThemeContext.jsx'
+import { HardHat, BarChart2, ShieldCheck, ChevronRight } from 'lucide-react'
+
+/* ─── Google Fonts: Inter (scoped to right panel only) ─── */
+const INTER_LINK = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap'
 
 const ROLE_HOME = { manager: '/dashboard', worker: '/tasks', brand: '/verify' }
 
-const STATS = [
-  { id: 0, Icon: Leaf,    number: '2,347 kg', label: 'CO₂ avoided this month',             color: 'var(--success)' },
-  { id: 1, Icon: Package, number: '12',        label: 'active batches across 5 vendors',    color: 'var(--teal-light)' },
-  { id: 2, Icon: Shield,  number: '8',         label: 'material passports sealed & verified', color: 'var(--teal-light)' },
-]
-
-const ROLE_PILLS = [
-  { label: 'Field Worker',      color: '#3B82F6' },
-  { label: 'Plant Manager',     color: 'var(--teal-light)' },
-  { label: 'Brand / Regulator', color: 'var(--amber)' },
-]
-
 const DEMO_ACCOUNTS = [
-  { role: 'Field Worker',      email: 'worker@circulens.app',  Icon: HardHat,    color: '#3B82F6' },
-  { role: 'Plant Manager',     email: 'manager@circulens.app', Icon: BarChart2,   color: 'var(--teal-light)' },
-  { role: 'Brand / Regulator', email: 'brand@circulens.app',   Icon: ShieldCheck, color: 'var(--amber)' },
+  { role: 'Field Worker',      email: 'worker@circulens.app',  Icon: HardHat,    hint: 'worker tasks & scanning' },
+  { role: 'Plant Manager',     email: 'manager@circulens.app', Icon: BarChart2,   hint: 'dashboard & batches' },
+  { role: 'Brand / Regulator', email: 'brand@circulens.app',   Icon: ShieldCheck, hint: 'passport verification' },
 ]
 
-const ROLE_OPTIONS = ['Field Worker', 'Plant Manager', 'Brand / Regulator']
-
-function inputStyle(hasError = false) {
-  return {
-    width: '100%',
-    padding: '11px 14px',
-    borderRadius: 12,
-    background: 'var(--surface)',
-    border: `1px solid ${hasError ? 'var(--danger)' : 'var(--border)'}`,
-    color: 'var(--text-primary)',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 13,
-    outline: 'none',
-    boxSizing: 'border-box',
-    transition: 'border-color 0.2s, box-shadow 0.2s',
-  }
+/* ─── Leaf SVG icon ─── */
+function LeafIcon() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        d="M14 3C14 3 5 7 5 15C5 20.523 9.477 25 15 25C15 25 15 18 22 12C22 12 18 22 15 25C20.523 25 25 20.523 25 15C25 8 19 3 14 3Z"
+        fill="#2D6A4F"
+      />
+      <path
+        d="M14 3C14 3 15 14 9 20"
+        stroke="#52B788"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
 }
 
-function FieldError({ children }) {
+/* ─── Animated spinner for Spline loading ─── */
+function SplineLoader({ visible }) {
   return (
-    <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--danger)', marginTop: 4 }}>
-      {children}
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        background: '#0F1A12',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 10,
+        opacity: visible ? 1 : 0,
+        transition: 'opacity 0.6s ease',
+        pointerEvents: visible ? 'auto' : 'none',
+      }}
+    >
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <circle
+          cx="16"
+          cy="16"
+          r="13"
+          stroke="#2D6A4F"
+          strokeWidth="2"
+          strokeDasharray="60 22"
+          strokeLinecap="round"
+        >
+          <animateTransform
+            attributeName="transform"
+            type="rotate"
+            from="0 16 16"
+            to="360 16 16"
+            dur="1.1s"
+            repeatCount="indefinite"
+          />
+        </circle>
+      </svg>
     </div>
   )
 }
 
-function CreateField({ label, type = 'text', value, onChange, placeholder, error }) {
+/* ─── Dot pulse loading indicator for submit button ─── */
+function LoadingDots() {
   return (
-    <div>
-      <label style={{
-        display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11,
-        color: 'var(--text-muted)', marginBottom: 6, letterSpacing: '0.08em',
-      }}>
-        {label}
-      </label>
-      <input
-        type={type}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        placeholder={placeholder}
-        style={inputStyle(!!error)}
-        onFocus={e => { e.target.style.borderColor = 'var(--teal)'; e.target.style.boxShadow = 'var(--shadow-teal)' }}
-        onBlur={e => { e.target.style.borderColor = error ? 'var(--danger)' : 'var(--border)'; e.target.style.boxShadow = 'none' }}
-      />
-      {error && <FieldError>{error}</FieldError>}
-    </div>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+      {[0, 1, 2].map(i => (
+        <span
+          key={i}
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: '50%',
+            background: '#fff',
+            display: 'inline-block',
+            animation: 'circulensDotPulse 0.9s ease-in-out infinite',
+            animationDelay: `${i * 0.15}s`,
+          }}
+        />
+      ))}
+    </span>
   )
 }
 
 export default function Login() {
   const { login } = useAuth()
-  const { isDark } = useTheme()
-  const navigate  = useNavigate()
+  const navigate   = useNavigate()
 
-  const [carouselIdx, setCarouselIdx] = useState(0)
-  const [activeTab, setActiveTab] = useState('signin')
+  const [email, setEmail]             = useState('')
+  const [password, setPassword]       = useState('')
+  const [loading, setLoading]         = useState(false)
+  const [error, setError]             = useState('')
+  const [splineLoaded, setSplineLoaded] = useState(false)
+  const splineFallbackRef             = useRef(null)
 
-  const [email, setEmail]               = useState('')
-  const [password, setPassword]         = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [loading, setLoading]           = useState(false)
-  const [globalError, setGlobalError]   = useState('')
-  const [fieldErrors, setFieldErrors]   = useState({})
-
-  const [createForm, setCreateForm] = useState({
-    name: '', email: '', org: '', role: 'Field Worker', password: '', confirmPassword: '',
-  })
-  const [createErrors, setCreateErrors]   = useState({})
-  const [createLoading, setCreateLoading] = useState(false)
-  const [createSuccess, setCreateSuccess] = useState(false)
-
-  useEffect(() => {
-    const t = setInterval(() => setCarouselIdx(i => (i + 1) % STATS.length), 4000)
-    return () => clearInterval(t)
+  /* Spline onLoad — clear the loader, with a 2.5 s setTimeout as fallback */
+  const handleSplineLoad = useCallback(() => {
+    setSplineLoaded(true)
+    if (splineFallbackRef.current) {
+      clearTimeout(splineFallbackRef.current)
+    }
   }, [])
 
-  function validateSignIn() {
-    const errs = {}
-    if (!email.includes('@'))    errs.email    = 'Enter a valid email address.'
-    if (password.length === 0)   errs.password = 'Password is required.'
-    setFieldErrors(errs)
-    return Object.keys(errs).length === 0
-  }
+  /* Start the fallback timer once the Spline component mounts */
+  const handleSplineRef = useCallback((node) => {
+    if (node && !splineFallbackRef.current) {
+      splineFallbackRef.current = setTimeout(() => setSplineLoaded(true), 2500)
+    }
+  }, [])
 
   async function handleSignIn(e) {
     e.preventDefault()
-    setGlobalError('')
-    if (!validateSignIn()) return
+    setError('')
+
+    if (!email.includes('@')) { setError('Enter a valid email address.'); return }
+    if (!password)            { setError('Password is required.'); return }
+
     setLoading(true)
-    await new Promise(r => setTimeout(r, 800))
+    await new Promise(r => setTimeout(r, 900))
     const result = login(email, password)
     setLoading(false)
+
     if (result.success) {
       navigate(ROLE_HOME[result.role] ?? '/dashboard', { replace: true })
     } else {
-      setGlobalError(result.error ?? 'Invalid credentials. Try a demo account.')
+      setError(result.error ?? 'Invalid credentials. Try a demo account below.')
     }
   }
 
   async function handleDemoLogin(demoEmail) {
-    setGlobalError('')
-    setFieldErrors({})
+    setError('')
     setEmail(demoEmail)
     setPassword('demo')
     setLoading(true)
@@ -141,444 +154,382 @@ export default function Login() {
     }
   }
 
-  function validateCreate() {
-    const errs = {}
-    if (!createForm.name.trim())                              errs.name            = 'Name is required.'
-    if (!createForm.email.includes('@'))                      errs.email           = 'Enter a valid email address.'
-    if (!createForm.org.trim())                               errs.org             = 'Organisation is required.'
-    if (createForm.password.length === 0)                     errs.password        = 'Password is required.'
-    if (createForm.confirmPassword !== createForm.password)   errs.confirmPassword = 'Passwords do not match.'
-    setCreateErrors(errs)
-    return Object.keys(errs).length === 0
-  }
-
-  async function handleCreate(e) {
-    e.preventDefault()
-    if (!validateCreate()) return
-    setCreateLoading(true)
-    await new Promise(r => setTimeout(r, 1000))
-    setCreateLoading(false)
-    setCreateSuccess(true)
-  }
-
-  function updateCreateField(field, value) {
-    setCreateForm(f => ({ ...f, [field]: value }))
-    if (createErrors[field]) setCreateErrors(prev => ({ ...prev, [field]: undefined }))
-  }
-
-  function switchTab(tab) {
-    setActiveTab(tab)
-    setGlobalError('')
-    setFieldErrors({})
-  }
-
-  const currentStat = STATS[carouselIdx]
-  const { Icon: StatIcon } = currentStat
-
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.4, ease: 'easeOut' }}
-      style={{ minHeight: '100vh', display: 'flex', background: 'var(--bg)' }}
-    >
-      {/* ═══ LEFT PANEL — visual / brand ═══ */}
+    <>
+      {/* ── Google Fonts: Inter (right panel only) ── */}
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      <link href={INTER_LINK} rel="stylesheet" />
+
+      {/* ── Global keyframes for dot pulse ── */}
+      <style>{`
+        @keyframes circulensDotPulse {
+          0%, 100% { transform: scale(0.6); opacity: 0.5; }
+          50%       { transform: scale(1);   opacity: 1;   }
+        }
+        @keyframes circulensErrorFade {
+          from { opacity: 0; transform: translateY(-4px); }
+          to   { opacity: 1; transform: translateY(0);    }
+        }
+      `}</style>
+
       <div
+        className="login-page-wrapper"
         style={{
-          width: '55%', minHeight: '100vh',
-          background: isDark
-            ? 'linear-gradient(135deg, #0D2B45 0%, #0B1120 50%, #0A1628 100%)'
-            : 'linear-gradient(135deg, #F0FDFA 0%, #CCFBF1 50%, #99F6E4 100%)',
-          display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-          padding: '52px 56px', position: 'relative', overflow: 'hidden',
+          display: 'flex',
+          width: '100vw',
+          height: '100vh',
+          overflow: 'hidden',
+          flexDirection: 'row',
         }}
-        className="hidden lg:flex"
       >
-        {/* Animated orbs */}
-        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
-          <div className="orb-float-1" style={{
-            position: 'absolute', top: '-15%', left: '-15%', width: '65%', height: '65%', borderRadius: '50%',
-            background: isDark
-              ? 'radial-gradient(ellipse, rgba(10,126,110,0.38) 0%, transparent 68%)'
-              : 'radial-gradient(ellipse, rgba(10,126,110,0.15) 0%, transparent 68%)',
-          }} />
-          <div className="orb-float-2" style={{
-            position: 'absolute', bottom: '-10%', right: '-10%', width: '60%', height: '60%', borderRadius: '50%',
-            background: isDark
-              ? 'radial-gradient(ellipse, rgba(10,126,110,0.28) 0%, transparent 68%)'
-              : 'radial-gradient(ellipse, rgba(10,126,110,0.12) 0%, transparent 68%)',
-          }} />
-          <div className="orb-float-3" style={{
-            position: 'absolute', top: '38%', left: '38%', width: '42%', height: '42%', borderRadius: '50%',
-            background: isDark
-              ? 'radial-gradient(ellipse, rgba(15,185,159,0.16) 0%, transparent 68%)'
-              : 'radial-gradient(ellipse, rgba(15,185,159,0.08) 0%, transparent 68%)',
-          }} />
-          <div style={{
-            position: 'absolute', inset: 0,
-            backgroundImage: isDark
-              ? 'radial-gradient(rgba(10,126,110,0.18) 1px, transparent 1px)'
-              : 'radial-gradient(rgba(10,126,110,0.08) 1px, transparent 1px)',
-            backgroundSize: '32px 32px', opacity: 0.5,
-          }} />
-        </div>
 
-        {/* Logo */}
-        <div style={{ position: 'relative', zIndex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-            <div style={{
-              width: 38, height: 38, borderRadius: 12,
-              background: 'var(--teal)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: 'var(--shadow-teal)',
-            }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2L2 7l10 5 10-5-10-5z" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M2 17l10 5 10-5" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M2 12l10 5 10-5" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </div>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '0.12em' }}>
-              CIRCULENS
-            </span>
-          </div>
-          <p style={{ fontFamily: 'var(--font-serif)', fontSize: 13, fontStyle: 'italic', color: 'var(--teal-light)', margin: 0 }}>
-            Every kilogram provable.
-          </p>
-        </div>
-
-        {/* Stat carousel */}
-        <div style={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={carouselIdx}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.6 }}
-              style={{ textAlign: 'center', width: '100%' }}
-            >
-              <div style={{
-                width: 72, height: 72, borderRadius: '50%',
-                background: 'var(--teal-dim)', border: '1px solid var(--border)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 28px',
-              }}>
-                <StatIcon size={30} style={{ color: 'var(--teal-light)' }} />
-              </div>
-
-              <div style={{
-                fontFamily: 'var(--font-serif)', fontSize: 58, fontWeight: 900,
-                color: 'var(--text-primary)', lineHeight: 1, marginBottom: 16,
-              }}>
-                {currentStat.number}
-              </div>
-
-              <div style={{
-                fontFamily: 'var(--font-sans)', fontSize: 16,
-                color: 'var(--text-secondary)', maxWidth: 260, margin: '0 auto', lineHeight: 1.5,
-              }}>
-                {currentStat.label}
-              </div>
-            </motion.div>
-          </AnimatePresence>
-
-          <div style={{ display: 'flex', gap: 8, marginTop: 40 }}>
-            {STATS.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setCarouselIdx(i)}
-                aria-label={`Go to slide ${i + 1}`}
-                style={{
-                  width: i === carouselIdx ? 22 : 6, height: 6,
-                  borderRadius: 3, border: 'none', padding: 0,
-                  background: i === carouselIdx ? 'var(--teal-light)' : 'var(--text-muted)',
-                  opacity: i === carouselIdx ? 1 : 0.4,
-                  cursor: 'pointer', transition: 'all 0.3s ease',
-                }}
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* Role pills */}
-        <div style={{ position: 'relative', zIndex: 1, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          {ROLE_PILLS.map(pill => (
-            <div key={pill.label} style={{
-              padding: '6px 16px', borderRadius: 20,
-              border: '1px solid var(--border)',
-              background: 'var(--teal-dim)',
-              fontFamily: 'var(--font-mono)', fontSize: 11,
-              color: 'var(--text-secondary)', letterSpacing: '0.05em',
-            }}>
-              {pill.label}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ═══ RIGHT PANEL ═══ */}
-      <div style={{
-        flex: 1, display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center',
-        padding: '48px 32px', background: 'var(--bg)', overflowY: 'auto',
-        position: 'relative',
-      }}>
-        <a
-          href="/"
+        {/* ════════════════════════════════════════
+            LEFT PANEL — Spline 3D scene
+        ════════════════════════════════════════ */}
+        <div
           style={{
-            position: 'absolute', top: 24, left: 24,
-            fontFamily: 'var(--font-mono)', fontSize: 12,
-            color: 'var(--text-muted)', textDecoration: 'none',
+            position: 'relative',
+            width: '50%',
+            height: '100vh',
+            overflow: 'hidden',
+            flexShrink: 0,
+            borderRight: '1px solid rgba(82,183,136,0.15)',
+            /* Mobile: full-width 40vh banner */
           }}
-          className="lg:hidden"
+          className="login-left-panel"
         >
-          ← CIRCULENS
-        </a>
-
-        <div style={{ width: '100%', maxWidth: 380 }}>
-          {/* Tabs */}
-          <div style={{ display: 'flex', marginBottom: 32, borderBottom: '1px solid var(--border)' }}>
-            {[['signin', 'Sign In'], ['create', 'Create Account']].map(([id, label]) => (
-              <button
-                key={id}
-                onClick={() => switchTab(id)}
-                style={{
-                  flex: 1, padding: '12px 0',
-                  fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 500,
-                  color: activeTab === id ? 'var(--text-primary)' : 'var(--text-muted)',
-                  background: 'none', border: 'none',
-                  borderBottom: activeTab === id ? '2px solid var(--teal-light)' : '2px solid transparent',
-                  cursor: 'pointer', transition: 'all 0.2s', marginBottom: -1,
-                }}
-              >
-                {label}
-              </button>
-            ))}
+          {/* Spline scene — full bleed, pointer-events none */}
+          <div
+            ref={handleSplineRef}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              pointerEvents: 'none',
+              /* Recessive, earthy feel without editing the scene file */
+              filter: 'brightness(0.72) saturate(0.82)',
+            }}
+          >
+            <Spline
+              scene="https://prod.spline.design/UzrsMZmXakRWaoH2/scene.splinecode"
+              onLoad={handleSplineLoad}
+              style={{ width: '100%', height: '100%' }}
+            />
           </div>
 
-          <AnimatePresence mode="wait">
-            {/* SIGN IN */}
-            {activeTab === 'signin' && (
-              <motion.div key="signin" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-                <form onSubmit={handleSignIn} noValidate>
-                  <div style={{ marginBottom: 16 }}>
-                    <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, letterSpacing: '0.08em' }}>
-                      EMAIL
-                    </label>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={e => { setEmail(e.target.value); if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: undefined })) }}
-                      placeholder="your@email.com"
-                      style={inputStyle(!!fieldErrors.email)}
-                      onFocus={e => { e.target.style.borderColor = 'var(--teal)'; e.target.style.boxShadow = 'var(--shadow-teal)' }}
-                      onBlur={e => { e.target.style.borderColor = fieldErrors.email ? 'var(--danger)' : 'var(--border)'; e.target.style.boxShadow = 'none' }}
-                    />
-                    {fieldErrors.email && <FieldError>{fieldErrors.email}</FieldError>}
+          {/* Spline loading ring — fades out once scene is loaded */}
+          <SplineLoader visible={!splineLoaded} />
+
+          {/* Bottom gradient + wordmark overlay */}
+          <div style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(to top, rgba(0,0,0,0.52) 0%, rgba(0,0,0,0.18) 30%, transparent 60%)',
+            pointerEvents: 'none',
+            zIndex: 5,
+          }} />
+
+          <div style={{
+            position: 'absolute',
+            bottom: 32,
+            left: 32,
+            zIndex: 6,
+            pointerEvents: 'none',
+          }}>
+            <div style={{
+              fontFamily: '"Inter", system-ui, sans-serif',
+              fontWeight: 600,
+              fontSize: 14,
+              letterSpacing: '0.18em',
+              color: '#ffffff',
+              textTransform: 'uppercase',
+              lineHeight: 1,
+              marginBottom: 6,
+            }}>
+              CIRCULENS
+            </div>
+            <div style={{
+              fontFamily: '"Inter", system-ui, sans-serif',
+              fontSize: 13,
+              color: 'rgba(255,255,255,0.70)',
+              letterSpacing: '0.02em',
+              lineHeight: 1.4,
+            }}>
+              Every kilogram. Traced forever.
+            </div>
+          </div>
+        </div>
+
+        {/* ════════════════════════════════════════
+            RIGHT PANEL — Login form
+        ════════════════════════════════════════ */}
+        <div
+          style={{
+            width: '50%',
+            height: '100vh',
+            background: '#0F1A12',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            overflowY: 'auto',
+            fontFamily: '"Inter", system-ui, sans-serif',
+          }}
+          className="login-right-panel"
+        >
+          <div style={{ width: '100%', maxWidth: 360, padding: '0 32px' }}>
+
+            {/* ── Brand header ── */}
+            <div style={{ textAlign: 'center', marginBottom: 36 }}>
+              <div style={{ display: 'inline-flex', marginBottom: 10 }}>
+                <LeafIcon />
+              </div>
+              <div style={{
+                fontSize: 20,
+                fontWeight: 500,
+                letterSpacing: '0.2em',
+                color: '#ffffff',
+                marginTop: 8,
+                marginBottom: 4,
+                textTransform: 'uppercase',
+              }}>
+                CIRCULENS
+              </div>
+              <div style={{
+                fontSize: 13,
+                color: '#6B8F71',
+                marginTop: 4,
+              }}>
+                Sign in
+              </div>
+            </div>
+
+            {/* ── Form ── */}
+            <form onSubmit={handleSignIn} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+
+              {/* Email */}
+              <div>
+                <label style={labelStyle}>EMAIL</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={e => { setEmail(e.target.value); setError('') }}
+                  placeholder="your@email.com"
+                  style={inputBaseStyle}
+                  onFocus={e => applyFocus(e.target)}
+                  onBlur={e => removeFocus(e.target)}
+                  autoComplete="email"
+                />
+              </div>
+
+              {/* Password */}
+              <div>
+                <label style={labelStyle}>PASSWORD</label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={e => { setPassword(e.target.value); setError('') }}
+                  placeholder="••••••••"
+                  style={inputBaseStyle}
+                  onFocus={e => applyFocus(e.target)}
+                  onBlur={e => removeFocus(e.target)}
+                  autoComplete="current-password"
+                />
+              </div>
+
+              {/* Submit button */}
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  width: '100%',
+                  height: 44,
+                  borderRadius: 8,
+                  border: 'none',
+                  background: loading ? '#2D6A4F' : '#2D6A4F',
+                  color: '#fff',
+                  fontFamily: '"Inter", system-ui, sans-serif',
+                  fontWeight: 500,
+                  fontSize: 14,
+                  cursor: loading ? 'default' : 'pointer',
+                  transition: 'background 0.2s ease',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginTop: 4,
+                  position: 'relative',
+                  overflow: 'hidden',
+                }}
+                onMouseEnter={e => { if (!loading) e.currentTarget.style.background = '#40916C' }}
+                onMouseLeave={e => { e.currentTarget.style.background = '#2D6A4F' }}
+              >
+                {loading ? (
+                  <LoadingDots />
+                ) : (
+                  <span style={{ transition: 'opacity 0.15s' }}>Sign in</span>
+                )}
+              </button>
+
+              {/* Error message */}
+              {error && (
+                <div style={{
+                  fontSize: 13,
+                  color: '#F28B82',
+                  textAlign: 'center',
+                  animation: 'circulensErrorFade 0.2s ease forwards',
+                  lineHeight: 1.4,
+                }}>
+                  {error}
+                </div>
+              )}
+            </form>
+
+            {/* ── Divider ── */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '28px 0 20px' }}>
+              <div style={{ flex: 1, height: 1, background: '#2D4A30' }} />
+              <span style={{ fontSize: 11, color: '#4A7A4F', letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>
+                or try a demo account
+              </span>
+              <div style={{ flex: 1, height: 1, background: '#2D4A30' }} />
+            </div>
+
+            {/* ── Demo accounts ── */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {DEMO_ACCOUNTS.map(({ role, email: demoEmail, Icon, hint }) => (
+                <button
+                  key={demoEmail}
+                  type="button"
+                  onClick={() => handleDemoLogin(demoEmail)}
+                  disabled={loading}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: '11px 14px',
+                    borderRadius: 8,
+                    border: '1px solid #2D4A30',
+                    background: '#1A2E1D',
+                    cursor: loading ? 'not-allowed' : 'pointer',
+                    textAlign: 'left',
+                    opacity: loading ? 0.5 : 1,
+                    transition: 'border-color 0.2s, background 0.2s',
+                    width: '100%',
+                    fontFamily: '"Inter", system-ui, sans-serif',
+                  }}
+                  onMouseEnter={e => {
+                    if (!loading) {
+                      e.currentTarget.style.borderColor = 'rgba(82,183,136,0.5)'
+                      e.currentTarget.style.background = '#1F3822'
+                    }
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.borderColor = '#2D4A30'
+                    e.currentTarget.style.background = '#1A2E1D'
+                  }}
+                >
+                  <div style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 7,
+                    background: 'rgba(82,183,136,0.12)',
+                    border: '1px solid #2D4A30',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}>
+                    <Icon size={15} style={{ color: '#52B788' }} />
                   </div>
 
-                  <div style={{ marginBottom: 8 }}>
-                    <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, letterSpacing: '0.08em' }}>
-                      PASSWORD
-                    </label>
-                    <div style={{ position: 'relative' }}>
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={e => { setPassword(e.target.value); if (fieldErrors.password) setFieldErrors(prev => ({ ...prev, password: undefined })) }}
-                        placeholder="demo"
-                        style={{ ...inputStyle(!!fieldErrors.password), paddingRight: 42 }}
-                        onFocus={e => { e.target.style.borderColor = 'var(--teal)'; e.target.style.boxShadow = 'var(--shadow-teal)' }}
-                        onBlur={e => { e.target.style.borderColor = fieldErrors.password ? 'var(--danger)' : 'var(--border)'; e.target.style.boxShadow = 'none' }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(v => !v)}
-                        style={{
-                          position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-                          background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 0,
-                        }}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      >
-                        {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                      </button>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 500, color: '#E8F5E9', lineHeight: 1.3 }}>
+                      {role}
                     </div>
-                    {fieldErrors.password && <FieldError>{fieldErrors.password}</FieldError>}
+                    <div style={{ fontSize: 11, color: '#4A7A4F', marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {hint}
+                    </div>
                   </div>
 
-                  <div style={{ textAlign: 'right', marginBottom: 20 }}>
-                    <button type="button" style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)' }}>
-                      Forgot password?
-                    </button>
-                  </div>
-
-                  <AnimatePresence>
-                    {globalError && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, height: 0 }}
-                        style={{
-                          display: 'flex', alignItems: 'center', gap: 8,
-                          padding: '10px 12px', borderRadius: 12, marginBottom: 16,
-                          background: 'var(--danger-dim)', color: 'var(--danger)',
-                          fontFamily: 'var(--font-sans)', fontSize: 13,
-                        }}
-                      >
-                        <AlertCircle size={13} />
-                        {globalError}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
-                  <motion.button
-                    type="submit"
-                    whileTap={{ scale: 0.97 }}
-                    disabled={loading}
-                    style={{
-                      width: '100%', padding: '12px', borderRadius: 12, border: 'none',
-                      background: 'var(--teal)', color: '#fff',
-                      fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 600,
-                      cursor: loading ? 'not-allowed' : 'pointer',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                      opacity: loading ? 0.7 : 1, transition: 'opacity 0.2s',
-                      boxShadow: 'var(--shadow-sm)',
-                    }}
-                  >
-                    {loading ? (
-                      <>
-                        <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} style={{ display: 'inline-flex' }}>
-                          <Loader2 size={16} />
-                        </motion.span>
-                        Signing in…
-                      </>
-                    ) : (
-                      <>Sign In <ArrowRight size={14} /></>
-                    )}
-                  </motion.button>
-                </form>
-
-                {/* Divider */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '24px 0 20px' }}>
-                  <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                    or continue with demo accounts
-                  </span>
-                  <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-                </div>
-
-                {/* Demo accounts */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {DEMO_ACCOUNTS.map(({ role, email: demoEmail, Icon, color }) => (
-                    <motion.button
-                      key={demoEmail}
-                      type="button"
-                      whileTap={{ scale: 0.97 }}
-                      onClick={() => handleDemoLogin(demoEmail)}
-                      disabled={loading}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 12,
-                        padding: '12px 16px', borderRadius: 14,
-                        border: '1px solid var(--border)', background: 'var(--card)',
-                        cursor: loading ? 'not-allowed' : 'pointer',
-                        textAlign: 'left', transition: 'all 0.2s',
-                        opacity: loading ? 0.5 : 1,
-                        boxShadow: 'var(--shadow-xs)',
-                      }}
-                    >
-                      <div style={{
-                        width: 38, height: 38, borderRadius: 12, flexShrink: 0,
-                        background: 'var(--teal-dim)', border: '1px solid var(--border)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      }}>
-                        <Icon size={17} style={{ color: 'var(--teal-light)' }} />
-                      </div>
-
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', marginBottom: 2 }}>
-                          {role} Demo
-                        </div>
-                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {demoEmail}
-                        </div>
-                      </div>
-
-                      <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} />
-                    </motion.button>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-
-            {/* CREATE ACCOUNT */}
-            {activeTab === 'create' && (
-              <motion.div key="create" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-                <AnimatePresence mode="wait">
-                  {createSuccess ? (
-                    <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} style={{ textAlign: 'center', padding: '56px 24px' }}>
-                      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 16, delay: 0.1 }} style={{ display: 'inline-flex', marginBottom: 20 }}>
-                        <CheckCircle size={52} style={{ color: 'var(--success)' }} />
-                      </motion.div>
-                      <div style={{ fontFamily: 'var(--font-serif)', fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 10 }}>
-                        Request received
-                      </div>
-                      <div style={{ fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                        We'll be in touch shortly.
-                      </div>
-                    </motion.div>
-                  ) : (
-                    <motion.form key="form" onSubmit={handleCreate} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                      <CreateField label="FULL NAME" value={createForm.name} onChange={v => updateCreateField('name', v)} placeholder="Your name" error={createErrors.name} />
-                      <CreateField label="EMAIL" type="email" value={createForm.email} onChange={v => updateCreateField('email', v)} placeholder="your@email.com" error={createErrors.email} />
-                      <CreateField label="ORGANISATION" value={createForm.org} onChange={v => updateCreateField('org', v)} placeholder="Company or facility name" error={createErrors.org} />
-
-                      <div>
-                        <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, letterSpacing: '0.08em' }}>
-                          ROLE
-                        </label>
-                        <select
-                          value={createForm.role}
-                          onChange={e => updateCreateField('role', e.target.value)}
-                          style={{ ...inputStyle(false), cursor: 'pointer' }}
-                        >
-                          {ROLE_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
-                        </select>
-                      </div>
-
-                      <CreateField label="PASSWORD" type="password" value={createForm.password} onChange={v => updateCreateField('password', v)} placeholder="Choose a password" error={createErrors.password} />
-                      <CreateField label="CONFIRM PASSWORD" type="password" value={createForm.confirmPassword} onChange={v => updateCreateField('confirmPassword', v)} placeholder="Repeat password" error={createErrors.confirmPassword} />
-
-                      <motion.button
-                        type="submit"
-                        whileTap={{ scale: 0.97 }}
-                        disabled={createLoading}
-                        style={{
-                          marginTop: 8, width: '100%', padding: '12px',
-                          borderRadius: 12, border: 'none',
-                          background: 'var(--teal)', color: '#fff',
-                          fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 600,
-                          cursor: createLoading ? 'not-allowed' : 'pointer',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                          opacity: createLoading ? 0.7 : 1,
-                          boxShadow: 'var(--shadow-sm)',
-                        }}
-                      >
-                        {createLoading ? (
-                          <>
-                            <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} style={{ display: 'inline-flex' }}>
-                              <Loader2 size={16} />
-                            </motion.span>
-                            Submitting…
-                          </>
-                        ) : 'Request Access'}
-                      </motion.button>
-                    </motion.form>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                  <ChevronRight size={13} style={{ color: '#4A7A4F', flexShrink: 0 }} />
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
-    </motion.div>
+
+      {/* ── Responsive + placeholder styles ── */}
+      <style>{`
+        /* Placeholder color for all inputs in the right panel */
+        .login-right-panel input::placeholder {
+          color: #4A7A4F;
+          opacity: 1;
+        }
+        .login-right-panel input::-webkit-input-placeholder { color: #4A7A4F; }
+        .login-right-panel input::-moz-placeholder           { color: #4A7A4F; opacity: 1; }
+
+        /* Mobile: stack panels vertically */
+        @media (max-width: 767px) {
+          .login-page-wrapper {
+            flex-direction: column !important;
+            height: auto !important;
+            min-height: 100vh !important;
+            overflow-y: auto !important;
+          }
+          .login-left-panel {
+            width: 100vw !important;
+            height: 40vh !important;
+            flex-shrink: 0;
+          }
+          .login-right-panel {
+            width: 100vw !important;
+            height: auto !important;
+            min-height: 60vh !important;
+            padding: 36px 0 !important;
+            border-radius: 20px 20px 0 0;
+            position: relative;
+            z-index: 1;
+          }
+        }
+      `}</style>
+    </>
   )
+}
+
+/* ─── Shared input styles (defined outside component to avoid recreation) ─── */
+const labelStyle = {
+  display: 'block',
+  fontFamily: '"Inter", system-ui, sans-serif',
+  fontSize: 11,
+  color: '#6B8F71',
+  letterSpacing: '0.08em',
+  textTransform: 'uppercase',
+  marginBottom: 7,
+}
+
+const inputBaseStyle = {
+  width: '100%',
+  padding: '12px 16px',
+  borderRadius: 8,
+  background: '#1A2E1D',
+  border: '1px solid #2D4A30',
+  color: '#E8F5E9',
+  fontFamily: '"Inter", system-ui, sans-serif',
+  fontSize: 14,
+  outline: 'none',
+  boxSizing: 'border-box',
+  transition: 'border-color 0.2s, box-shadow 0.2s',
+  caretColor: '#52B788',
+}
+
+function applyFocus(el) {
+  el.style.borderColor = '#52B788'
+  el.style.boxShadow   = '0 0 0 2px rgba(82,183,136,0.25)'
+}
+
+function removeFocus(el) {
+  el.style.borderColor = '#2D4A30'
+  el.style.boxShadow   = 'none'
 }
