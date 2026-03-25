@@ -99,8 +99,8 @@ export default function Verify() {
         </p>
       </motion.div>
 
-      {/* Summary stats */}
-      <div className="grid grid-cols-3 gap-4 mb-8">
+      {/* Summary stats — equal-height cards (stretch + shared sub row) */}
+      <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3 items-stretch">
         {[
           { label: 'Verified Recycled Material', value: fmtKg(TOTAL_KG), sub: 'March 2026', color: 'var(--teal-light)' },
           { label: 'Carbon Avoidance Verified', value: `${fmtNumber(totalCarbonSavedKg)} kg CO₂`, sub: '', color: 'var(--success)' },
@@ -108,12 +108,17 @@ export default function Verify() {
         ].map((s, i) => (
           <motion.div
             key={s.label}
+            className="flex h-full min-h-0"
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 + i * 0.08 }}
           >
-            <Card className="p-5 text-center" style={{ borderColor: 'var(--teal)' }}>
+            <Card
+              className="flex h-full min-h-[148px] w-full flex-col p-5 text-center"
+              style={{ borderColor: 'var(--teal)' }}
+            >
               <p
+                className="shrink-0"
                 style={{
                   fontFamily: 'var(--font-serif)',
                   fontSize: 28,
@@ -125,12 +130,18 @@ export default function Verify() {
               >
                 {s.value}
               </p>
-              <p style={{ color: 'var(--text-muted)', fontSize: 11, lineHeight: 1.4 }}>
+              <p
+                className="flex flex-1 items-center justify-center px-0.5 leading-snug"
+                style={{ color: 'var(--text-muted)', fontSize: 11, lineHeight: 1.4, margin: 0 }}
+              >
                 {s.label}
               </p>
-              {s.sub && (
-                <p style={{ color: 'var(--text-muted)', fontSize: 10, marginTop: 2 }}>{s.sub}</p>
-              )}
+              <p
+                className="mt-1 shrink-0"
+                style={{ color: 'var(--text-muted)', fontSize: 10, minHeight: '1.25em', lineHeight: 1.25 }}
+              >
+                {s.sub || '\u00a0'}
+              </p>
             </Card>
           </motion.div>
         ))}
