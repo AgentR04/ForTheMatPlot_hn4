@@ -28,25 +28,31 @@ A complete waste management and recycling traceability system that tracks materi
 
 ```
 CIRCULENS/
-├── backend/                 # FastAPI Python backend
-│   ├── api/v1/             # API endpoints
-│   │   ├── collection.py   # Collection event logging
-│   │   ├── segregation.py  # Segregation operations
-│   │   ├── recycling.py    # Recycling operations
-│   │   └── trace.py        # Sale recording & tracking
-│   ├── db/                 # Database client
-│   ├── utils/              # Utilities (QR generation, validators)
-│   ├── static/qr/          # Generated QR code images
-│   └── main.py             # FastAPI application
+├── backend/                      # FastAPI Python backend
+│   ├── services/                 # API endpoints & services
+│   │   ├── collection.py         # Collection event logging
+│   │   ├── segregation.py        # Segregation operations
+│   │   ├── recycling.py          # Recycling operations
+│   │   ├── trace.py              # Sale recording & tracking
+│   │   ├── database.py           # Database client
+│   │   ├── whatsapp_service.py   # WhatsApp integration
+│   │   └── call_service.py       # Call handling
+│   ├── scripts/                  # Maintenance & utility scripts
+│   │   ├── setup/                # Setup scripts
+│   │   ├── maintenance/          # Maintenance scripts
+│   │   └── dev/                  # Development scripts
+│   ├── utils/                    # Utilities (QR generation, validators)
+│   ├── static/qr/                # Generated QR code images
+│   └── main.py                   # FastAPI application
 │
-└── frontend/               # React + Vite frontend
+└── frontend/                     # React + Vite frontend
     ├── src/
-    │   ├── pages/          # Page components
+    │   ├── pages/                # Page components
     │   │   ├── CollectionPage.jsx
     │   │   ├── SegregationPage.jsx
     │   │   ├── RecyclingPage.jsx
     │   │   └── TracePage.jsx
-    │   └── App.jsx         # Main app with routing
+    │   └── App.jsx               # Main app with routing
     └── package.json
 ```
 
@@ -84,7 +90,7 @@ DATABASE_URL=postgresql://user:password@host/database
 
 5. **Run database migrations**
 ```bash
-python run_migration.py
+python scripts/setup/run_migration.py
 ```
 
 6. **Start backend server**
@@ -278,20 +284,20 @@ Frontend will be available at: http://localhost:5174
 ## 🔧 API Endpoints
 
 ### Collection
-- `POST /api/v1/collection` - Log collection event
+- `POST /api/collection` - Log collection event
 
 ### Segregation
-- `POST /api/v1/segregation/receive` - Acknowledge receipt
-- `POST /api/v1/segregation/process` - Create child batches
+- `POST /api/segregation/receive` - Acknowledge receipt
+- `POST /api/segregation/process` - Create child batches
 
 ### Recycling
-- `POST /api/v1/recycling/receive` - Acknowledge receipt
-- `POST /api/v1/recycling/process` - Create recycled products
+- `POST /api/recycling/receive` - Acknowledge receipt
+- `POST /api/recycling/process` - Create recycled products
 
 ### Trace
-- `POST /api/v1/trace/sale` - Record sale
-- `GET /api/v1/trace/{batch_id}` - Get tracking history
-- `GET /api/v1/trace/list-batches` - List all batches (debug)
+- `POST /api/trace/sale` - Record sale
+- `GET /api/trace/{batch_id}` - Get tracking history
+- `GET /api/trace/list-batches` - List all batches (debug)
 
 ### Health
 - `GET /health` - Health check
@@ -302,7 +308,7 @@ Frontend will be available at: http://localhost:5174
 ### Generate Test QR Code
 ```bash
 cd backend
-python generate_test_qr.py
+python scripts/dev/generate_test_qr.py
 ```
 
 This creates `backend/static/qr/TEST_BIN_QR.png` with bin ID: `BIN-TEST-001`
@@ -313,33 +319,32 @@ This creates `backend/static/qr/TEST_BIN_QR.png` with bin ID: `BIN-TEST-001`
 3. **Recycling**: Receive PET batch, create product (Pellets: 8kg)
 4. **Trace**: Record sale (Buyer: ABC, Price: $100), view tracking
 
-### Database Utilities
-
-**Diagnose database**:
-```bash
-python diagnose_database.py
-```
-
-**Clean up test data**:
-```bash
-python clear_test_data.py
-```
-
-**Verify QR codes**:
-```bash
-python verify_and_fix_qr_data.py
-```
-
 ## 🛠️ Maintenance Scripts
 
-Located in `backend/`:
+### Setup Scripts (`backend/scripts/setup/`)
+- `run_migration.py` - Run database migrations (required for initial setup)
 
-- `run_migration.py` - Run database migrations
-- `diagnose_database.py` - Check database health
-- `cleanup_database.py` - Remove malformed data
-- `verify_and_fix_qr_data.py` - Fix QR-batch mismatches
-- `clear_test_data.py` - Clear test data
-- `generate_test_qr.py` - Generate test QR codes
+### Maintenance Scripts (`backend/scripts/maintenance/`)
+- `diagnose_database.py` - Check database health and integrity
+- `verify_and_fix_qr_data.py` - Fix QR-batch mismatches and missing data
+
+### Development Scripts (`backend/scripts/dev/`)
+- `generate_test_qr.py` - Generate test QR codes for testing
+
+**Usage examples**:
+```bash
+# Run migration (first time setup)
+python scripts/setup/run_migration.py
+
+# Diagnose database issues
+python scripts/maintenance/diagnose_database.py
+
+# Fix QR data problems
+python scripts/maintenance/verify_and_fix_qr_data.py
+
+# Generate test QR
+python scripts/dev/generate_test_qr.py
+```
 
 ## 📊 Material Types
 
@@ -363,7 +368,7 @@ Located in `backend/`:
 ### Backend won't start
 - Check DATABASE_URL in `.env`
 - Verify PostgreSQL is running
-- Run migrations: `python run_migration.py`
+- Run migrations: `python scripts/setup/run_migration.py`
 
 ### Frontend won't start
 - Delete `node_modules` and run `npm install`
@@ -377,24 +382,24 @@ Located in `backend/`:
 
 ### Tracking shows missing stages
 - Verify all steps were completed in order
-- Check database with `python diagnose_database.py`
+- Check database with `python scripts/maintenance/diagnose_database.py`
 - Ensure receipt steps were not skipped
 
 ### Batch not found errors
 - Use exact batch ID from previous step
-- Check batch exists: `GET /api/v1/trace/list-batches`
-- Run `python verify_and_fix_qr_data.py`
+- Check batch exists: `GET /api/trace/list-batches`
+- Run `python scripts/maintenance/verify_and_fix_qr_data.py`
 
 ## 📝 License
 
 This project is proprietary software for waste management and recycling traceability.
 
-## 👥 Support
+## � Support
 
 For issues or questions, please check:
 1. This README
 2. API documentation at http://localhost:8000/docs
-3. Database diagnostic tools in `backend/`
+3. Database diagnostic tools in `backend/scripts/`
 
 ---
 
