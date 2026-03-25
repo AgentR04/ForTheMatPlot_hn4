@@ -16,7 +16,13 @@ logger = logging.getLogger("circulens.nodes.write")
 
 
 def _params_list_to_dict(params: list[dict]) -> dict:
-    return {str(item.get("name")): item.get("value") for item in params}
+    normalized: dict = {}
+    for item in params:
+        raw_name = str(item.get("name") or "")
+        name = raw_name[1:] if raw_name.startswith(":") else raw_name
+        if name:
+            normalized[name] = item.get("value")
+    return normalized
 
 
 def _extract_batch_id_from_input(raw_input: str) -> str | None:
@@ -102,6 +108,7 @@ async def write_to_bigquery_node(state: CirkulensState) -> CirkulensState:
 
     if batch_id and await _check_passport_locked(state.get("role", ""), batch_id):
         state["error"] = "This batch is passport-locked and cannot be modified."
+        state["response_to_user"] = state["error"]
         logger.warning(f"[WRITE] BLOCKED — passport_locked=TRUE for batch {batch_id}")
         return state
 
@@ -118,7 +125,7 @@ async def write_to_bigquery_node(state: CirkulensState) -> CirkulensState:
                 "values": {
                     "batch_id": batch_id,
                     "worker_id": state.get("user_id"),
-                    "event_date": event_date,
+                    "timestamp": event_date,
                     "material_type": entity.get("material_type"),
                     "estimated_weight": quantity,
                     "vendor_id": vendor_id,
@@ -138,6 +145,7 @@ async def write_to_bigquery_node(state: CirkulensState) -> CirkulensState:
             err = await _validate_sql(state.get("role", ""), insert_sql, insert_params)
             if err:
                 state["error"] = err
+                state["response_to_user"] = err
                 return state
             state["generated_sql"] = insert_sql
             execute_write(insert_sql, _params_list_to_dict(insert_params))
@@ -183,6 +191,7 @@ async def write_to_bigquery_node(state: CirkulensState) -> CirkulensState:
         err = await _validate_sql(state.get("role", ""), insert_sql, insert_params)
         if err:
             state["error"] = err
+            state["response_to_user"] = err
             return state
         state["generated_sql"] = insert_sql
         execute_write(insert_sql, _params_list_to_dict(insert_params))
@@ -201,6 +210,7 @@ async def write_to_bigquery_node(state: CirkulensState) -> CirkulensState:
         logger.info("[WRITE] DB write successful")
     except Exception as exc:
         state["error"] = f"Failed to write data to database: {exc}"
+        state["response_to_user"] = state["error"]
         logger.error(f"[WRITE] DB write failed: {exc}", exc_info=True)
 
     return state

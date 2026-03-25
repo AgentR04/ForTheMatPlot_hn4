@@ -102,5 +102,9 @@ async def get_history(user_id: str) -> dict[str, Any]:
     ORDER BY created_at DESC
     LIMIT 20
     """
-    rows = execute_query(sql, {"user_id": user_id})
-    return {"user_id": user_id, "history": rows}
+    try:
+        rows = execute_query(sql, {"user_id": user_id})
+        return {"user_id": user_id, "history": rows}
+    except Exception as exc:
+        logger.error(f"[ROUTER] history fetch failed for user={user_id}: {exc}", exc_info=True)
+        return {"user_id": user_id, "history": [], "error": "history_unavailable"}
