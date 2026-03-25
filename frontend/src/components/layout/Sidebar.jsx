@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import {
   LayoutDashboard, Package, AlertTriangle, Leaf, FileText,
   LogOut, ClipboardList, QrCode, ShieldCheck,
-  ChevronLeft, ChevronRight, Sun, Moon,
+  ChevronLeft, ChevronRight, Sun, Moon, Truck,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -19,10 +19,11 @@ const ROLE_BADGE = {
 }
 
 const MANAGER_NAV = [
-  { to: '/dashboard', label: 'Overview',   icon: LayoutDashboard },
-  { to: '/batches',   label: 'Batches',    icon: Package },
-  { to: '/anomalies', label: 'Anomalies',  icon: AlertTriangle, hasRedDot: true },
-  { to: '/carbon',    label: 'Carbon',     icon: Leaf },
+  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/network',   label: 'Network',  icon: Truck },
+  { to: '/batches',   label: 'Batches', icon: Package },
+  { to: '/anomalies', label: 'Anomalies', icon: AlertTriangle, hasRedDot: true },
+  { to: '/carbon',    label: 'Carbon', icon: Leaf },
   { to: '/epr',       label: 'EPR Export', icon: FileText },
   { divider: true },
   { to: '/passport/DEMO-001', label: 'Passports', icon: QrCode, external: true },

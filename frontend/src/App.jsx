@@ -15,6 +15,7 @@ import Passport  from './pages/Passport.jsx'
 import Scan      from './pages/Scan.jsx'
 import Tasks     from './pages/Tasks.jsx'
 import Verify    from './pages/Verify.jsx'
+import Network   from './pages/Network.jsx'
 
 /**
  * Router structure:
@@ -78,6 +79,14 @@ const router = createBrowserRouter([
         element: (
           <RoleGuard allowedRoles={['manager']}>
             <Carbon />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/network',
+        element: (
+          <RoleGuard allowedRoles={['manager']}>
+            <Network />
           </RoleGuard>
         ),
       },

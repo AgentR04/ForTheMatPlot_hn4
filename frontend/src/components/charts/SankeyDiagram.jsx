@@ -110,7 +110,7 @@ export default function SankeyDiagram() {
           <div>
             <div className="flex items-center gap-2">
               <h3 style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, margin: 0 }}>
-                Material Flow · Live
+                Material Flow Overview
               </h3>
               {/* Live indicator pulse */}
               <span className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--success)', fontFamily: 'var(--font-mono)' }}>
@@ -125,10 +125,10 @@ export default function SankeyDiagram() {
 
           {/* Node-group legend */}
           <div className="flex items-center gap-4 flex-wrap">
-            <LegendDot color="var(--teal-light)"  label="Vendor" />
-            <LegendDot color="var(--navy)"       label="Processing" />
-            <LegendDot color="var(--success)"     label="Output" />
-            <LegendDot color="var(--danger)"      label="Waste" />
+            <LegendDot color="#CBD5E1"  label="Vendor" />
+            <LegendDot color="#6366F1"  label="Processing" />
+            <LegendDot color="#10B981"  label="Output" />
+            <LegendDot color="#EF4444"  label="Waste" />
           </div>
         </div>
       </div>
