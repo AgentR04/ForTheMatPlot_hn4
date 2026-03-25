@@ -1,121 +1,134 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
+import { AuthProvider } from './context/AuthContext.jsx'
+import AppLayout  from './components/layout/AppLayout.jsx'
+import RoleGuard  from './components/layout/RoleGuard.jsx'
 
-function App() {
-  const [count, setCount] = useState(0)
+import Landing   from './pages/Landing.jsx'
+import Login     from './pages/Login.jsx'
+import Dashboard from './pages/Dashboard.jsx'
+import Batches   from './pages/Batches.jsx'
+import Anomalies from './pages/Anomalies.jsx'
+import Carbon    from './pages/Carbon.jsx'
+import EPR       from './pages/EPR.jsx'
+import Passport  from './pages/Passport.jsx'
+import Scan      from './pages/Scan.jsx'
+import Tasks     from './pages/Tasks.jsx'
+import Verify    from './pages/Verify.jsx'
 
+/**
+ * Router structure:
+ *
+ *   Public routes (no shell):
+ *     /          → Landing page
+ *     /login     → Login / role selector
+ *     /passport/:id → Public material passport (no auth required)
+ *
+ *   Authenticated layout route (AppLayout as parent):
+ *     AppLayout renders <Outlet> — all children share the sidebar + topbar.
+ *     Each child is wrapped in <RoleGuard allowedRoles={[...]}>  which either
+ *     renders the page or shows an "Access Restricted" screen within the shell.
+ *
+ *     /dashboard     → manager only
+ *     /batches       → manager only
+ *     /anomalies     → manager only
+ *     /carbon        → manager only
+ *     /epr           → manager + brand
+ *     /tasks         → worker only
+ *     /scan/:bin_id  → worker only
+ *     /verify        → brand only
+ */
+const router = createBrowserRouter([
+  // ── Public (no shell) ──────────────────────────────────────────
+  { path: '/',             element: <Landing /> },
+  { path: '/login',        element: <Login /> },
+  { path: '/passport/:id', element: <Passport /> },
+
+  // ── Authenticated — AppLayout provides sidebar + topbar ────────
+  {
+    element: <AppLayout />,
+    children: [
+      // Manager only
+      {
+        path: '/dashboard',
+        element: (
+          <RoleGuard allowedRoles={['manager']}>
+            <Dashboard />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/batches',
+        element: (
+          <RoleGuard allowedRoles={['manager']}>
+            <Batches />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/anomalies',
+        element: (
+          <RoleGuard allowedRoles={['manager']}>
+            <Anomalies />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/carbon',
+        element: (
+          <RoleGuard allowedRoles={['manager']}>
+            <Carbon />
+          </RoleGuard>
+        ),
+      },
+
+      // Manager + Brand
+      {
+        path: '/epr',
+        element: (
+          <RoleGuard allowedRoles={['manager', 'brand']}>
+            <EPR />
+          </RoleGuard>
+        ),
+      },
+
+      // Worker only
+      {
+        path: '/tasks',
+        element: (
+          <RoleGuard allowedRoles={['worker']}>
+            <Tasks />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/scan/:bin_id',
+        element: (
+          <RoleGuard allowedRoles={['worker']}>
+            <Scan />
+          </RoleGuard>
+        ),
+      },
+
+      // Brand only
+      {
+        path: '/verify',
+        element: (
+          <RoleGuard allowedRoles={['brand']}>
+            <Verify />
+          </RoleGuard>
+        ),
+      },
+    ],
+  },
+
+  // Fallback
+  { path: '*', element: <Navigate to="/" replace /> },
+])
+
+export default function App() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   )
 }
-
-export default App
