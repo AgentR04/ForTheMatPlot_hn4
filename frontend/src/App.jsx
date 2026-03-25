@@ -1,6 +1,7 @@
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.jsx'
-import RoleGuard from './components/layout/RoleGuard.jsx'
+import AppLayout  from './components/layout/AppLayout.jsx'
+import RoleGuard  from './components/layout/RoleGuard.jsx'
 
 import Landing   from './pages/Landing.jsx'
 import Login     from './pages/Login.jsx'
@@ -14,82 +15,110 @@ import Scan      from './pages/Scan.jsx'
 import Tasks     from './pages/Tasks.jsx'
 import Verify    from './pages/Verify.jsx'
 
+/**
+ * Router structure:
+ *
+ *   Public routes (no shell):
+ *     /          → Landing page
+ *     /login     → Login / role selector
+ *     /passport/:id → Public material passport (no auth required)
+ *
+ *   Authenticated layout route (AppLayout as parent):
+ *     AppLayout renders <Outlet> — all children share the sidebar + topbar.
+ *     Each child is wrapped in <RoleGuard allowedRoles={[...]}>  which either
+ *     renders the page or shows an "Access Restricted" screen within the shell.
+ *
+ *     /dashboard     → manager only
+ *     /batches       → manager only
+ *     /anomalies     → manager only
+ *     /carbon        → manager only
+ *     /epr           → manager + brand
+ *     /tasks         → worker only
+ *     /scan/:bin_id  → worker only
+ *     /verify        → brand only
+ */
 const router = createBrowserRouter([
-  // Public routes
-  { path: '/',              element: <Landing /> },
-  { path: '/login',         element: <Login /> },
-  { path: '/passport/:id',  element: <Passport /> },
+  // ── Public (no shell) ──────────────────────────────────────────
+  { path: '/',             element: <Landing /> },
+  { path: '/login',        element: <Login /> },
+  { path: '/passport/:id', element: <Passport /> },
 
-  // Manager-only
+  // ── Authenticated — AppLayout provides sidebar + topbar ────────
   {
-    path: '/dashboard',
-    element: (
-      <RoleGuard allowedRoles={['manager']}>
-        <Dashboard />
-      </RoleGuard>
-    ),
-  },
-  {
-    path: '/batches',
-    element: (
-      <RoleGuard allowedRoles={['manager']}>
-        <Batches />
-      </RoleGuard>
-    ),
-  },
-  {
-    path: '/anomalies',
-    element: (
-      <RoleGuard allowedRoles={['manager']}>
-        <Anomalies />
-      </RoleGuard>
-    ),
-  },
-  {
-    path: '/carbon',
-    element: (
-      <RoleGuard allowedRoles={['manager']}>
-        <Carbon />
-      </RoleGuard>
-    ),
-  },
+    element: <AppLayout />,
+    children: [
+      // Manager only
+      {
+        path: '/dashboard',
+        element: (
+          <RoleGuard allowedRoles={['manager']}>
+            <Dashboard />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/batches',
+        element: (
+          <RoleGuard allowedRoles={['manager']}>
+            <Batches />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/anomalies',
+        element: (
+          <RoleGuard allowedRoles={['manager']}>
+            <Anomalies />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/carbon',
+        element: (
+          <RoleGuard allowedRoles={['manager']}>
+            <Carbon />
+          </RoleGuard>
+        ),
+      },
 
-  // Manager + Brand
-  {
-    path: '/epr',
-    element: (
-      <RoleGuard allowedRoles={['manager', 'brand']}>
-        <EPR />
-      </RoleGuard>
-    ),
-  },
+      // Manager + Brand
+      {
+        path: '/epr',
+        element: (
+          <RoleGuard allowedRoles={['manager', 'brand']}>
+            <EPR />
+          </RoleGuard>
+        ),
+      },
 
-  // Worker-only
-  {
-    path: '/tasks',
-    element: (
-      <RoleGuard allowedRoles={['worker']}>
-        <Tasks />
-      </RoleGuard>
-    ),
-  },
-  {
-    path: '/scan/:bin_id',
-    element: (
-      <RoleGuard allowedRoles={['worker']}>
-        <Scan />
-      </RoleGuard>
-    ),
-  },
+      // Worker only
+      {
+        path: '/tasks',
+        element: (
+          <RoleGuard allowedRoles={['worker']}>
+            <Tasks />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/scan/:bin_id',
+        element: (
+          <RoleGuard allowedRoles={['worker']}>
+            <Scan />
+          </RoleGuard>
+        ),
+      },
 
-  // Brand-only
-  {
-    path: '/verify',
-    element: (
-      <RoleGuard allowedRoles={['brand']}>
-        <Verify />
-      </RoleGuard>
-    ),
+      // Brand only
+      {
+        path: '/verify',
+        element: (
+          <RoleGuard allowedRoles={['brand']}>
+            <Verify />
+          </RoleGuard>
+        ),
+      },
+    ],
   },
 
   // Fallback

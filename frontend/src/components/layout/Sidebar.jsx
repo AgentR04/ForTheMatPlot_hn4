@@ -2,42 +2,86 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   LayoutDashboard,
-  Layers,
+  Package,
   AlertTriangle,
   Leaf,
-  FileCheck,
+  FileText,
   LogOut,
-  CheckSquare,
-  ScanLine,
+  ClipboardList,
+  QrCode,
   ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { flaggedBatches } from '../../data/batches.js'
 
-const managerNav = [
-  { to: '/dashboard', label: 'Dashboard',  icon: LayoutDashboard },
-  { to: '/batches',   label: 'Batches',    icon: Layers },
-  { to: '/anomalies', label: 'Anomalies',  icon: AlertTriangle },
-  { to: '/carbon',    label: 'Carbon',     icon: Leaf },
-  { to: '/epr',       label: 'EPR',        icon: FileCheck },
+/**
+ * Role badge: visual pill showing the user's access tier.
+ * Amber = Field Worker, Teal = Plant Manager, Indigo = Brand / Regulator.
+ * Intentionally different from the nav active state so they don't compete.
+ */
+const ROLE_BADGE = {
+  manager: {
+    bg: 'var(--teal-dim)',
+    color: 'var(--teal-light)',
+    label: 'Plant Manager',
+  },
+  worker: {
+    bg: 'var(--amber-dim)',
+    color: 'var(--amber)',
+    label: 'Field Worker',
+  },
+  brand: {
+    bg: 'rgba(99, 102, 241, 0.15)',
+    color: '#818CF8',
+    label: 'Brand / Regulator',
+  },
+}
+
+/**
+ * Nav item definition:
+ *   { to, label, icon, hasRedDot?, external? }
+ *   { divider: true } — renders a horizontal rule
+ *
+ * hasRedDot = true shows an anomaly count badge on the item.
+ * external = true opens the link in a new tab (used for passport demo link).
+ */
+const MANAGER_NAV = [
+  { to: '/dashboard', label: 'Overview',    icon: LayoutDashboard },
+  { to: '/batches',   label: 'Batches',     icon: Package },
+  { to: '/anomalies', label: 'Anomalies',   icon: AlertTriangle, hasRedDot: true },
+  { to: '/carbon',    label: 'Carbon',      icon: Leaf },
+  { to: '/epr',       label: 'EPR Export',  icon: FileText },
+  { divider: true },
+  { to: '/passport/DEMO-001', label: 'Passports', icon: QrCode, external: true },
 ]
 
-const workerNav = [
-  { to: '/tasks',     label: 'My Tasks',   icon: CheckSquare },
-  { to: '/scan/demo', label: 'Scan QR',    icon: ScanLine },
+const WORKER_NAV = [
+  { to: '/tasks',        label: 'My Tasks', icon: ClipboardList },
+  { to: '/scan/BIN-001', label: 'Scan Bin', icon: QrCode },
 ]
 
-const brandNav = [
-  { to: '/verify',    label: 'Verify',     icon: ShieldCheck },
-  { to: '/epr',       label: 'EPR Report', icon: FileCheck },
+const BRAND_NAV = [
+  { to: '/verify', label: 'Verification', icon: ShieldCheck },
+  { to: '/epr',    label: 'EPR Report',   icon: FileText },
 ]
 
-const navByRole = { manager: managerNav, worker: workerNav, brand: brandNav }
+const NAV_BY_ROLE = { manager: MANAGER_NAV, worker: WORKER_NAV, brand: BRAND_NAV }
 
-export default function Sidebar() {
+/**
+ * Sidebar width: 240px expanded, 64px collapsed (icons only).
+ * Receives `collapsed` + `onToggle` from AppLayout so the outer shell can
+ * offset the main content correctly without an extra context layer.
+ */
+export default function Sidebar({ collapsed, onToggle }) {
   const { user, role, logout } = useAuth()
   const navigate = useNavigate()
-  const nav = navByRole[role] ?? []
+
+  const nav = NAV_BY_ROLE[role] ?? []
+  const badge = ROLE_BADGE[role]
+  const anomalyCount = flaggedBatches.length
 
   const handleLogout = () => {
     logout()
@@ -49,64 +93,273 @@ export default function Sidebar() {
       initial={{ x: -20, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
       transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-      style={{ background: 'var(--surface)', borderRight: '1px solid var(--border)' }}
-      className="fixed top-0 left-0 h-screen w-56 flex flex-col z-30 select-none"
+      className="fixed top-0 left-0 h-screen flex flex-col z-30 select-none overflow-hidden"
+      style={{
+        width: collapsed ? 64 : 240,
+        background: 'var(--surface)',
+        borderRight: '1px solid var(--border)',
+        transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+      }}
     >
-      {/* Logo */}
-      <div className="px-5 pt-6 pb-4" style={{ borderBottom: '1px solid var(--border-dim)' }}>
-        <span style={{ fontFamily: 'var(--font-serif)', color: 'var(--teal-light)', fontSize: 20, fontWeight: 900, letterSpacing: '-0.5px' }}>
-          CIRCULENS
-        </span>
-        <p style={{ color: 'var(--text-muted)', fontSize: 10, marginTop: 2, fontFamily: 'var(--font-mono)' }}>
-          TRACEABILITY SYSTEM
-        </p>
-      </div>
-
-      {/* Role badge */}
-      <div className="px-5 py-3">
-        <div style={{ background: 'var(--teal-dim)', borderRadius: 6, padding: '6px 10px', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ color: 'var(--teal-light)', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', fontFamily: 'var(--font-mono)' }}>
-            {role}
-          </span>
-        </div>
-        <p style={{ color: 'var(--text-secondary)', fontSize: 12, marginTop: 6 }}>{user?.name}</p>
-      </div>
-
-      {/* Navigation */}
-      <nav className="flex-1 px-3 py-2 overflow-y-auto">
-        {nav.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              clsx(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg mb-0.5 text-sm transition-all',
-                isActive
-                  ? 'font-medium'
-                  : 'hover:bg-white/5'
-              )
-            }
-            style={({ isActive }) => ({
-              color: isActive ? 'var(--teal-light)' : 'var(--text-secondary)',
-              background: isActive ? 'var(--teal-dim)' : undefined,
-            })}
+      {/* ── Logo ─────────────────────────────────────────────────── */}
+      <div
+        className={clsx(
+          'flex items-center shrink-0',
+          collapsed ? 'justify-center py-5' : 'px-5 pt-6 pb-4',
+        )}
+        style={{ borderBottom: '1px solid var(--border-dim)' }}
+      >
+        {collapsed ? (
+          <span
+            style={{
+              fontFamily: 'var(--font-mono)',
+              color: 'var(--teal-light)',
+              fontSize: 20,
+              fontWeight: 900,
+              letterSpacing: '-1px',
+            }}
           >
-            <Icon size={16} strokeWidth={1.8} />
-            {label}
-          </NavLink>
-        ))}
+            C
+          </span>
+        ) : (
+          <div>
+            <span
+              style={{
+                fontFamily: 'var(--font-mono)',
+                color: 'var(--teal-light)',
+                fontSize: 16,
+                fontWeight: 900,
+                letterSpacing: '-0.5px',
+              }}
+            >
+              CIRCULENS
+            </span>
+            <p
+              style={{
+                color: 'var(--text-muted)',
+                fontSize: 9,
+                marginTop: 2,
+                fontFamily: 'var(--font-mono)',
+                letterSpacing: '0.12em',
+                textTransform: 'uppercase',
+              }}
+            >
+              Traceability System
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* ── Role badge (hidden when collapsed) ───────────────────── */}
+      {!collapsed && badge && (
+        <div className="px-5 pt-4 pb-2">
+          <div
+            className="inline-flex items-center rounded-md px-2.5 py-1"
+            style={{ background: badge.bg }}
+          >
+            <span
+              style={{
+                color: badge.color,
+                fontSize: 10,
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                fontFamily: 'var(--font-mono)',
+              }}
+            >
+              {badge.label}
+            </span>
+          </div>
+          {user?.name && (
+            <p
+              className="mt-1.5 truncate"
+              style={{ color: 'var(--text-secondary)', fontSize: 12 }}
+            >
+              {user.name}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* ── Navigation ───────────────────────────────────────────── */}
+      <nav className="flex-1 px-2 py-2 overflow-y-auto">
+        {nav.map((item, i) => {
+          /* Section divider */
+          if (item.divider) {
+            return (
+              <div
+                key={`divider-${i}`}
+                className={clsx('my-2', collapsed ? 'mx-2' : 'mx-3')}
+                style={{ height: 1, background: 'var(--border-dim)' }}
+              />
+            )
+          }
+
+          const { to, label, icon: Icon, hasRedDot, external } = item
+          const showDot = hasRedDot && anomalyCount > 0
+
+          const iconEl = (
+            <span className="relative shrink-0">
+              <Icon size={16} strokeWidth={1.8} />
+              {/* Collapsed red dot — small indicator on the icon itself */}
+              {showDot && (
+                <span
+                  className="absolute -top-1 -right-1 rounded-full"
+                  style={{ width: 6, height: 6, background: 'var(--danger)' }}
+                />
+              )}
+            </span>
+          )
+
+          /* External link (passport — new tab) */
+          if (external) {
+            return (
+              <a
+                key={to}
+                href={to}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={collapsed ? label : undefined}
+                className={clsx(
+                  'flex items-center rounded-lg mb-0.5 transition-all hover:bg-white/5',
+                  collapsed
+                    ? 'justify-center w-10 h-10 mx-auto'
+                    : 'gap-3 px-3 py-2.5',
+                )}
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                {iconEl}
+                {!collapsed && <span className="text-sm">{label}</span>}
+              </a>
+            )
+          }
+
+          /* Standard nav link */
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              title={collapsed ? label : undefined}
+              className={({ isActive }) =>
+                clsx(
+                  'flex items-center rounded-lg mb-0.5 transition-all relative',
+                  collapsed
+                    ? 'justify-center w-10 h-10 mx-auto'
+                    : 'gap-3 px-3 py-2.5',
+                  !isActive && 'hover:bg-white/5',
+                )
+              }
+              style={({ isActive }) => ({
+                color: isActive ? 'var(--teal-light)' : 'var(--text-secondary)',
+                background: isActive ? 'var(--teal-dim)' : undefined,
+                /* Left border accent on active — only visible when expanded */
+                borderLeft: isActive && !collapsed ? '3px solid var(--teal-light)' : '3px solid transparent',
+              })}
+            >
+              {iconEl}
+              {!collapsed && <span className="text-sm">{label}</span>}
+              {/* Expanded: show count badge next to label */}
+              {!collapsed && showDot && (
+                <span
+                  className="ml-auto px-1.5 py-0.5 rounded text-xs font-semibold"
+                  style={{
+                    background: 'var(--danger-dim)',
+                    color: 'var(--danger)',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 10,
+                  }}
+                >
+                  {anomalyCount}
+                </span>
+              )}
+            </NavLink>
+          )
+        })}
       </nav>
 
-      {/* Logout */}
-      <div className="px-3 pb-4" style={{ borderTop: '1px solid var(--border-dim)' }}>
-        <button
-          onClick={handleLogout}
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg w-full text-sm mt-3 hover:bg-white/5 transition-all"
-          style={{ color: 'var(--text-muted)' }}
-        >
-          <LogOut size={16} strokeWidth={1.8} />
-          Sign out
-        </button>
+      {/* ── Bottom: user info + logout + collapse toggle ─────────── */}
+      <div className="shrink-0" style={{ borderTop: '1px solid var(--border-dim)' }}>
+        {/* User section (hidden when collapsed) */}
+        {!collapsed && user && (
+          <div className="flex items-center gap-3 px-4 py-3">
+            <div
+              className="shrink-0 flex items-center justify-center rounded-full"
+              style={{
+                width: 32,
+                height: 32,
+                background: 'var(--teal-dim)',
+                border: '1px solid var(--border)',
+              }}
+            >
+              <span
+                style={{
+                  color: 'var(--teal-light)',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  fontFamily: 'var(--font-mono)',
+                }}
+              >
+                {user.avatar}
+              </span>
+            </div>
+            <div className="min-w-0">
+              <p
+                className="truncate"
+                style={{ color: 'var(--text-primary)', fontSize: 12, fontWeight: 600 }}
+              >
+                {user.name}
+              </p>
+              <p
+                className="truncate"
+                style={{ color: 'var(--text-muted)', fontSize: 11 }}
+              >
+                {user.email}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Logout */}
+        <div className={clsx('px-2 pb-1', collapsed && 'flex justify-center')}>
+          <button
+            onClick={handleLogout}
+            title={collapsed ? 'Sign out' : undefined}
+            className={clsx(
+              'flex items-center rounded-lg transition-all hover:bg-red-500/10',
+              collapsed
+                ? 'justify-center w-10 h-10'
+                : 'gap-3 px-3 py-2.5 w-full',
+            )}
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <LogOut size={15} strokeWidth={1.8} />
+            {!collapsed && <span className="text-sm">Sign out</span>}
+          </button>
+        </div>
+
+        {/* Collapse / expand toggle — chevron */}
+        <div className={clsx('px-2 pb-4', collapsed && 'flex justify-center')}>
+          <button
+            onClick={onToggle}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className={clsx(
+              'flex items-center rounded-lg transition-all hover:bg-white/5',
+              collapsed
+                ? 'justify-center w-10 h-10'
+                : 'gap-2 px-3 py-2 w-full',
+            )}
+            style={{ color: 'var(--text-muted)' }}
+          >
+            {collapsed ? (
+              <ChevronRight size={15} strokeWidth={1.8} />
+            ) : (
+              <>
+                <ChevronLeft size={15} strokeWidth={1.8} />
+                <span className="text-xs">Collapse</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </motion.aside>
   )
