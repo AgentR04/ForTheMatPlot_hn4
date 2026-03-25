@@ -2,9 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import CollectionPage from './pages/CollectionPage';
 import SegregationPage from './pages/SegregationPage';
 import RecyclingPage from './pages/RecyclingPage';
-import ProductPage from './pages/ProductPage';
 import TracePage from './pages/TracePage';
-import PassportPage from './pages/PassportPage';
 import './App.css';
 
 function App() {
@@ -18,7 +16,6 @@ function App() {
               <Link to="/collection">Collection</Link>
               <Link to="/segregation">Segregation</Link>
               <Link to="/recycling">Recycling</Link>
-              <Link to="/product">Product</Link>
               <Link to="/trace">Trace</Link>
             </div>
           </div>
@@ -29,9 +26,7 @@ function App() {
           <Route path="/collection" element={<CollectionPage />} />
           <Route path="/segregation" element={<SegregationPage />} />
           <Route path="/recycling" element={<RecyclingPage />} />
-          <Route path="/product" element={<ProductPage />} />
           <Route path="/trace" element={<TracePage />} />
-          <Route path="/passport/:batchId" element={<PassportPage />} />
         </Routes>
       </div>
     </Router>
@@ -74,17 +69,7 @@ function HomePage() {
             </svg>
           </div>
           <h3>Recycling</h3>
-          <p>Complete recycling process and mark batches as QC passed</p>
-        </Link>
-
-        <Link to="/product" className="card">
-          <div className="card-icon icon-orange">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-            </svg>
-          </div>
-          <h3>Product</h3>
-          <p>Create products from recycled materials and generate QR-D</p>
+          <p>Complete recycling, create product, and sell to buyer</p>
         </Link>
 
         <Link to="/trace" className="card">
@@ -120,21 +105,13 @@ function HomePage() {
           <div className="step">
             <div className="step-number step-3">3</div>
             <div className="step-content">
-              <h4>Recycling</h4>
-              <p>Material-specific batches are processed at dedicated recycling facilities.</p>
+              <h4>Recycling & Product</h4>
+              <p>Material is recycled, product is created with QR-D, and sold to buyer.</p>
             </div>
           </div>
 
           <div className="step">
-            <div className="step-number step-4">4</div>
-            <div className="step-content">
-              <h4>Product Creation</h4>
-              <p>Recycled materials are combined into products. QR-D is generated for tracking to buyer.</p>
-            </div>
-          </div>
-
-          <div className="step">
-            <div className="step-number step-1">5</div>
+            <div className="step-number step-1">4</div>
             <div className="step-content">
               <h4>Traceability</h4>
               <p>Every QR code links to a complete Material Passport showing the full journey from vendor to product.</p>

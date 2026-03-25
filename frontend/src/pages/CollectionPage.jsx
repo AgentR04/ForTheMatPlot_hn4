@@ -1,376 +1,450 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Html5Qrcode } from 'html5-qrcode';
 
 const CollectionPage = () => {
-  const [mode, setMode] = useState('ai'); // 'ai' or 'manual'
-  const [aiInput, setAiInput] = useState('');
   const [photo, setPhoto] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
-  
-  const [formData, setFormData] = useState({
-    source_id: '',
-    worker_id: 'W-001',
-    facility_id: 'F-COL-001',
-    material_type: 'MIXED',
-    estimated_weight_kg: '',
-    gps_lat: '',
-    gps_lng: '',
-    channel: 'WHATSAPP',
-    agent_id: 'AI-FRONTEND-001'
-  });
-
+  const [cameraStream, setCameraStream] = useState(null);
+  const [showCamera, setShowCamera] = useState(false);
+  const [inputMode, setInputMode] = useState('camera');
+  const [binId, setBinId] = useState('');
+  const [workerId, setWorkerId] = useState('');
+  const [gpsLat, setGpsLat] = useState('');
+  const [gpsLng, setGpsLng] = useState('');
+  const [processing, setProcessing] = useState(false);
   const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handlePhotoCapture = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setPhoto(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPhotoPreview(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const getCurrentLocation = () => {
+  useEffect(() => {
+    // Get GPS location automatically
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          setFormData({
-            ...formData,
-            gps_lat: position.coords.latitude,
-            gps_lng: position.coords.longitude
-          });
+          setGpsLat(position.coords.latitude.toString());
+          setGpsLng(position.coords.longitude.toString());
         },
         (error) => {
-          console.error('Error getting location:', error);
-          alert('Could not get location. Please enter manually.');
+          console.error('GPS error:', error);
         }
       );
     }
+
+    // Cleanup camera on unmount
+    return () => {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, [cameraStream]);
+
+  const openCamera = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: 'environment' } // Use back camera on mobile
+      });
+      setCameraStream(stream);
+      setShowCamera(true);
+    } catch (err) {
+      setError('Camera access denied: ' + err.message);
+    }
   };
 
-  const handleAISubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
+  const capturePhoto = () => {
+    const video = document.getElementById('camera-video');
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    
+    canvas.toBlob(async (blob) => {
+      const file = new File([blob], 'capture.jpg', { type: 'image/jpeg' });
+      
+      // Stop camera
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+      }
+      setShowCamera(false);
+      
+      // Process the captured photo with QR scanner
+      await processPhoto(file, canvas.toDataURL('image/jpeg'));
+    }, 'image/jpeg');
+  };
+
+  const processPhoto = async (file, dataUrl) => {
+    setPhoto(file);
+    setPhotoPreview(dataUrl);
+
+    // Start processing
+    setProcessing(true);
     setError('');
 
     try {
-      // In real implementation, this would:
-      // 1. Send photo + text to AI agent
-      // 2. AI extracts QR code from photo
-      // 3. AI parses unstructured input to structured data
-      // 4. AI calls backend API
+      // Use html5-qrcode to scan the uploaded image
+      const html5QrCode = new Html5Qrcode("reader");
       
-      // For now, simulating AI processing
-      alert('AI Agent Processing:\n\n' +
-        '1. Extracting QR code from photo...\n' +
-        '2. Parsing your message: "' + aiInput + '"\n' +
-        '3. Extracting: material type, weight, location\n' +
-        '4. Calling backend API...\n\n' +
-        'In production, this would be handled by Gemini AI agent');
+      const decodedText = await html5QrCode.scanFile(file, false);
       
-      // Simulate structured data extraction
-      const aiExtractedData = {
-        source_id: 'DB-001', // Extracted from photo
-        worker_id: 'W-001',
-        facility_id: 'F-COL-001',
-        material_type: 'MIXED',
-        estimated_weight_kg: 15.0, // Parsed from text
-        gps_lat: formData.gps_lat || 19.0422,
-        gps_lng: formData.gps_lng || 72.8553,
-        channel: 'WHATSAPP',
-        agent_id: 'AI-FRONTEND-001'
+      console.log('QR Code decoded:', decodedText);
+      
+      // Parse the QR code data
+      // Assuming QR contains bin_id in format: "BIN-001" or JSON like {"bin_id": "BIN-001"}
+      let extractedBinId;
+      try {
+        const parsed = JSON.parse(decodedText);
+        extractedBinId = parsed.bin_id || decodedText;
+      } catch {
+        // If not JSON, use the raw text as bin_id
+        extractedBinId = decodedText;
+      }
+
+      const extractedData = {
+        bin_id: extractedBinId,
+        worker_id: '+919876543210', // From WhatsApp/phone - will be dynamic later
+      };
+
+      // Auto-fill form
+      setBinId(extractedData.bin_id);
+      setWorkerId(extractedData.worker_id);
+
+      // Auto-submit after extraction
+      await submitCollection(extractedData);
+
+    } catch (err) {
+      setError('Failed to scan QR code: ' + err.message);
+      setProcessing(false);
+    }
+  };
+
+  const submitCollection = async (data) => {
+    try {
+      const payload = {
+        bin_id: data.bin_id,
+        worker_id: data.worker_id,
+        gps_lat: parseFloat(gpsLat),
+        gps_lng: parseFloat(gpsLng),
+        vendor_id: data.worker_id,
+        channel: 'MANUAL',
+        raw_input: `Photo scan - Bin: ${data.bin_id}`,
       };
 
       const response = await fetch('http://localhost:8000/api/v1/collection', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(aiExtractedData)
+        body: JSON.stringify(payload)
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to create collection');
+        throw new Error(errorData.detail || 'Failed to log collection');
       }
 
       const responseData = await response.json();
-      setResult(responseData);
+      console.log('Collection response:', responseData);
+      setResult({
+        ...responseData,
+        details: {
+          bin_id: data.bin_id,
+          location: `${gpsLat}, ${gpsLng}`
+        }
+      });
+      setProcessing(false);
+
     } catch (err) {
-      setError(err.message || 'Failed to create collection');
-    } finally {
-      setLoading(false);
+      setError(err.message);
+      setProcessing(false);
     }
+  };
+
+  const resetForm = () => {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+    }
+    setPhoto(null);
+    setPhotoPreview(null);
+    setShowCamera(false);
+    setInputMode('camera');
+    setBinId('');
+    setWorkerId('');
+    setResult(null);
+    setError('');
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      processPhoto(file, reader.result);
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleManualSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    setProcessing(true);
     setError('');
 
     try {
-      const data = {
-        ...formData,
-        estimated_weight_kg: parseFloat(formData.estimated_weight_kg),
-        gps_lat: parseFloat(formData.gps_lat),
-        gps_lng: parseFloat(formData.gps_lng)
+      const payload = {
+        bin_id: binId,
+        worker_id: workerId,
+        gps_lat: parseFloat(gpsLat),
+        gps_lng: parseFloat(gpsLng),
+        vendor_id: workerId,
+        channel: 'MANUAL',
+        raw_input: `Manual entry - Bin: ${binId}`,
+        confidence_score: 1.0
       };
-      
+
       const response = await fetch('http://localhost:8000/api/v1/collection', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
+        body: JSON.stringify(payload)
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to create collection');
+        throw new Error(errorData.detail || 'Failed to log collection');
       }
 
       const responseData = await response.json();
-      setResult(responseData);
+      console.log('Manual collection response:', responseData);
+      setResult({
+        ...responseData,
+        details: {
+          bin_id: binId,
+          location: `${gpsLat}, ${gpsLng}`
+        }
+      });
+      setProcessing(false);
+
     } catch (err) {
-      setError(err.message || 'Failed to create collection');
-    } finally {
-      setLoading(false);
+      setError(err.message);
+      setProcessing(false);
     }
   };
 
   return (
     <div className="container p-6">
+      {/* Hidden div for QR scanner */}
+      <div id="reader" style={{display: 'none'}}></div>
+      
       <h1 style={{fontSize: '2rem', fontWeight: 'bold', marginBottom: '1.5rem'}}>
-        Collection - Scan Dustbin QR
+        Collection - Scan Bin QR
       </h1>
 
       {!result ? (
-        <>
-          <div style={{marginBottom: '1.5rem', display: 'flex', gap: '1rem'}}>
+        <div className="card" style={{maxWidth: '700px'}}>
+          <div style={{
+            backgroundColor: '#dcfce7',
+            border: '2px solid #86efac',
+            borderRadius: '0.5rem',
+            padding: '1rem',
+            marginBottom: '1.5rem'
+          }}>
+            <h4 style={{fontWeight: '600', color: '#166534', marginBottom: '0.5rem'}}>
+              📸 Scan Bin QR Code
+            </h4>
+            <p style={{fontSize: '0.875rem', color: '#15803d', lineHeight: '1.5'}}>
+              Take a photo of the bin QR. AI will extract details and log automatically.
+            </p>
+          </div>
+
+          {error && (
+            <div style={{
+              backgroundColor: '#fee2e2',
+              color: '#dc2626',
+              padding: '0.75rem',
+              borderRadius: '0.5rem',
+              marginBottom: '1rem'
+            }}>
+              {error}
+            </div>
+          )}
+
+          {/* Input Mode Selector */}
+          <div style={{
+            display: 'flex',
+            gap: '0.5rem',
+            marginBottom: '1.5rem',
+            borderBottom: '2px solid #e5e7eb',
+            paddingBottom: '0.5rem'
+          }}>
             <button
-              onClick={() => setMode('ai')}
+              onClick={() => setInputMode('camera')}
               style={{
                 flex: 1,
-                padding: '0.75rem',
-                backgroundColor: mode === 'ai' ? '#2563eb' : '#e5e7eb',
-                color: mode === 'ai' ? 'white' : '#374151',
+                padding: '0.5rem',
+                backgroundColor: inputMode === 'camera' ? '#16a34a' : 'transparent',
+                color: inputMode === 'camera' ? 'white' : '#6b7280',
                 border: 'none',
-                borderRadius: '0.5rem',
+                borderRadius: '0.375rem',
+                fontSize: '0.875rem',
                 fontWeight: '600',
                 cursor: 'pointer'
               }}
             >
-              🤖 AI Agent Mode (Photo + Text)
+              📷 Camera
             </button>
             <button
-              onClick={() => setMode('manual')}
+              onClick={() => setInputMode('upload')}
               style={{
                 flex: 1,
-                padding: '0.75rem',
-                backgroundColor: mode === 'manual' ? '#2563eb' : '#e5e7eb',
-                color: mode === 'manual' ? 'white' : '#374151',
+                padding: '0.5rem',
+                backgroundColor: inputMode === 'upload' ? '#16a34a' : 'transparent',
+                color: inputMode === 'upload' ? 'white' : '#6b7280',
                 border: 'none',
-                borderRadius: '0.5rem',
+                borderRadius: '0.375rem',
+                fontSize: '0.875rem',
                 fontWeight: '600',
                 cursor: 'pointer'
               }}
             >
-              📝 Manual Entry
+              📁 Upload
+            </button>
+            <button
+              onClick={() => setInputMode('manual')}
+              style={{
+                flex: 1,
+                padding: '0.5rem',
+                backgroundColor: inputMode === 'manual' ? '#16a34a' : 'transparent',
+                color: inputMode === 'manual' ? 'white' : '#6b7280',
+                border: 'none',
+                borderRadius: '0.375rem',
+                fontSize: '0.875rem',
+                fontWeight: '600',
+                cursor: 'pointer'
+              }}
+            >
+              ✍️ Manual
             </button>
           </div>
 
-          {mode === 'ai' ? (
-            <form onSubmit={handleAISubmit} className="card" style={{maxWidth: '800px'}}>
-              <div style={{
-                backgroundColor: '#dbeafe',
-                border: '2px solid #93c5fd',
-                borderRadius: '0.5rem',
-                padding: '1rem',
-                marginBottom: '1.5rem'
-              }}>
-                <h4 style={{fontWeight: '600', color: '#1e40af', marginBottom: '0.5rem'}}>
-                  🤖 AI Agent Workflow
-                </h4>
-                <ul style={{fontSize: '0.875rem', color: '#1e3a8a', lineHeight: '1.5'}}>
-                  <li>1. Take photo of dustbin QR code</li>
-                  <li>2. Tell AI in natural language: "Collected 15kg mixed waste from Dharavi"</li>
-                  <li>3. AI extracts QR, parses data, gets location</li>
-                  <li>4. System creates batch and generates tracking QR</li>
-                </ul>
-              </div>
-
-              {error && (
-                <div style={{
-                  backgroundColor: '#fee2e2',
-                  color: '#dc2626',
-                  padding: '0.75rem',
+          {/* Camera Mode - Open Camera Button */}
+          {inputMode === 'camera' && !photoPreview && !showCamera && !processing ? (
+            <div style={{textAlign: 'center', padding: '3rem 1rem'}}>
+              <button
+                onClick={openCamera}
+                style={{
+                  backgroundColor: '#16a34a',
+                  color: 'white',
+                  padding: '1rem 2rem',
                   borderRadius: '0.5rem',
-                  marginBottom: '1rem'
-                }}>
-                  {error}
-                </div>
-              )}
+                  fontSize: '1.125rem',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  border: 'none'
+                }}
+              >
+                📷 Open Camera
+              </button>
+              <p style={{fontSize: '0.875rem', color: '#6b7280', marginTop: '1rem'}}>
+                Camera will open to scan bin QR code
+              </p>
+            </div>
+          ) : null}
 
-              <div style={{marginBottom: '1rem'}}>
-                <label style={{display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem'}}>
-                  📸 Take Photo of Dustbin QR
-                </label>
+          {/* Camera Mode - Video Stream */}
+          {showCamera ? (
+            <div style={{textAlign: 'center', padding: '1rem'}}>
+              <video
+                id="camera-video"
+                autoPlay
+                playsInline
+                ref={(video) => {
+                  if (video && cameraStream) {
+                    video.srcObject = cameraStream;
+                  }
+                }}
+                style={{
+                  width: '100%',
+                  maxWidth: '500px',
+                  borderRadius: '0.5rem',
+                  border: '2px solid #16a34a',
+                  marginBottom: '1rem'
+                }}
+              />
+              <div style={{display: 'flex', gap: '0.5rem', justifyContent: 'center'}}>
+                <button
+                  onClick={capturePhoto}
+                  style={{
+                    backgroundColor: '#16a34a',
+                    color: 'white',
+                    padding: '0.75rem 1.5rem',
+                    borderRadius: '0.5rem',
+                    fontSize: '1rem',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    border: 'none'
+                  }}
+                >
+                  📸 Capture
+                </button>
+                <button
+                  onClick={() => {
+                    if (cameraStream) {
+                      cameraStream.getTracks().forEach(track => track.stop());
+                    }
+                    setShowCamera(false);
+                  }}
+                  style={{
+                    backgroundColor: '#6b7280',
+                    color: 'white',
+                    padding: '0.75rem 1.5rem',
+                    borderRadius: '0.5rem',
+                    fontSize: '1rem',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    border: 'none'
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Upload Mode - Choose File Button */}
+          {inputMode === 'upload' && !photoPreview && !processing ? (
+            <div style={{textAlign: 'center', padding: '3rem 1rem'}}>
+              <label style={{
+                display: 'inline-block',
+                backgroundColor: '#16a34a',
+                color: 'white',
+                padding: '1rem 2rem',
+                borderRadius: '0.5rem',
+                fontSize: '1.125rem',
+                fontWeight: '600',
+                cursor: 'pointer',
+                border: 'none'
+              }}>
+                📁 Choose Photo
                 <input
                   type="file"
                   accept="image/*"
-                  capture="environment"
-                  onChange={handlePhotoCapture}
-                  style={{
-                    width: '100%',
-                    padding: '0.5rem',
-                    border: '1px solid #d1d5db',
-                    borderRadius: '0.5rem'
-                  }}
-                  required
+                  onChange={handleFileUpload}
+                  style={{display: 'none'}}
                 />
-                {photoPreview && (
-                  <div style={{marginTop: '1rem', textAlign: 'center'}}>
-                    <img src={photoPreview} alt="QR Preview" style={{maxWidth: '300px', borderRadius: '0.5rem'}} />
-                  </div>
-                )}
-              </div>
+              </label>
+              <p style={{fontSize: '0.875rem', color: '#6b7280', marginTop: '1rem'}}>
+                Upload a photo of the bin QR code
+              </p>
+            </div>
+          ) : null}
 
+          {/* Manual Mode - Form */}
+          {inputMode === 'manual' && !processing ? (
+            <form onSubmit={handleManualSubmit} style={{padding: '1rem'}}>
               <div style={{marginBottom: '1rem'}}>
                 <label style={{display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem'}}>
-                  💬 Tell AI What You Collected (Natural Language)
-                </label>
-                <textarea
-                  value={aiInput}
-                  onChange={(e) => setAiInput(e.target.value)}
-                  placeholder="Example: 'Collected 15kg of mixed plastic waste from Dharavi bin. Mostly bottles and bags.'"
-                  rows="4"
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid #d1d5db',
-                    borderRadius: '0.5rem',
-                    fontSize: '1rem',
-                    fontFamily: 'inherit'
-                  }}
-                  required
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={getCurrentLocation}
-                style={{
-                  width: '100%',
-                  backgroundColor: '#10b981',
-                  color: 'white',
-                  padding: '0.5rem',
-                  borderRadius: '0.5rem',
-                  border: 'none',
-                  fontSize: '0.875rem',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  marginBottom: '1rem'
-                }}
-              >
-                📍 Get Current Location
-              </button>
-
-              {formData.gps_lat && (
-                <div style={{fontSize: '0.75rem', color: '#6b7280', marginBottom: '1rem'}}>
-                  Location: {formData.gps_lat.toFixed(4)}, {formData.gps_lng.toFixed(4)}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading}
-                style={{
-                  width: '100%',
-                  backgroundColor: loading ? '#9ca3af' : '#2563eb',
-                  color: 'white',
-                  padding: '0.75rem 1rem',
-                  borderRadius: '0.5rem',
-                  border: 'none',
-                  fontSize: '1rem',
-                  fontWeight: '600',
-                  cursor: loading ? 'not-allowed' : 'pointer'
-                }}
-              >
-                {loading ? '🤖 AI Processing...' : '🤖 Process with AI Agent'}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleManualSubmit} className="card" style={{maxWidth: '800px'}}>
-              {error && (
-                <div style={{
-                  backgroundColor: '#fee2e2',
-                  color: '#dc2626',
-                  padding: '0.75rem',
-                  borderRadius: '0.5rem',
-                  marginBottom: '1rem'
-                }}>
-                  {error}
-                </div>
-              )}
-
-              <div style={{marginBottom: '1rem'}}>
-                <label style={{display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem'}}>
-                  Source (Dustbin QR)
-                </label>
-                <select
-                  name="source_id"
-                  value={formData.source_id}
-                  onChange={(e) => setFormData({...formData, source_id: e.target.value})}
-                  style={{
-                    width: '100%',
-                    padding: '0.5rem 1rem',
-                    border: '1px solid #d1d5db',
-                    borderRadius: '0.5rem',
-                    fontSize: '1rem'
-                  }}
-                  required
-                >
-                  <option value="">Select Dustbin</option>
-                  <option value="DB-001">Dharavi Bin 12 (DB-001)</option>
-                  <option value="DB-002">Kurla Market Bin (DB-002)</option>
-                  <option value="DB-003">Andheri Residential Bin 5 (DB-003)</option>
-                </select>
-              </div>
-
-              <div style={{marginBottom: '1rem'}}>
-                <label style={{display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem'}}>
-                  Material Type
-                </label>
-                <select
-                  value={formData.material_type}
-                  onChange={(e) => setFormData({...formData, material_type: e.target.value})}
-                  style={{
-                    width: '100%',
-                    padding: '0.5rem 1rem',
-                    border: '1px solid #d1d5db',
-                    borderRadius: '0.5rem',
-                    fontSize: '1rem'
-                  }}
-                  required
-                >
-                  <option value="MIXED">MIXED</option>
-                  <option value="PET">PET</option>
-                  <option value="HDPE">HDPE</option>
-                  <option value="EWASTE">E-WASTE</option>
-                  <option value="CARDBOARD">CARDBOARD</option>
-                </select>
-              </div>
-
-              <div style={{marginBottom: '1rem'}}>
-                <label style={{display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem'}}>
-                  Estimated Weight (kg)
+                  Bin ID
                 </label>
                 <input
-                  type="number"
-                  value={formData.estimated_weight_kg}
-                  onChange={(e) => setFormData({...formData, estimated_weight_kg: e.target.value})}
-                  step="0.1"
-                  min="0"
+                  type="text"
+                  value={binId}
+                  onChange={(e) => setBinId(e.target.value)}
+                  placeholder="e.g., BIN-001"
                   style={{
                     width: '100%',
                     padding: '0.5rem 1rem',
@@ -382,127 +456,128 @@ const CollectionPage = () => {
                 />
               </div>
 
-              <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem'}}>
-                <div>
-                  <label style={{display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem'}}>
-                    GPS Latitude
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.gps_lat}
-                    onChange={(e) => setFormData({...formData, gps_lat: e.target.value})}
-                    step="0.0001"
-                    style={{
-                      width: '100%',
-                      padding: '0.5rem',
-                      border: '1px solid #d1d5db',
-                      borderRadius: '0.5rem'
-                    }}
-                    required
-                  />
-                </div>
-                <div>
-                  <label style={{display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem'}}>
-                    GPS Longitude
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.gps_lng}
-                    onChange={(e) => setFormData({...formData, gps_lng: e.target.value})}
-                    step="0.0001"
-                    style={{
-                      width: '100%',
-                      padding: '0.5rem',
-                      border: '1px solid #d1d5db',
-                      borderRadius: '0.5rem'
-                    }}
-                    required
-                  />
-                </div>
+              <div style={{marginBottom: '1rem'}}>
+                <label style={{display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem'}}>
+                  Worker ID (Phone Number)
+                </label>
+                <input
+                  type="text"
+                  value={workerId}
+                  onChange={(e) => setWorkerId(e.target.value)}
+                  placeholder="e.g., +919876543210"
+                  style={{
+                    width: '100%',
+                    padding: '0.5rem 1rem',
+                    border: '1px solid #d1d5db',
+                    borderRadius: '0.5rem',
+                    fontSize: '1rem'
+                  }}
+                  required
+                />
               </div>
 
               <button
-                type="button"
-                onClick={getCurrentLocation}
-                style={{
-                  width: '100%',
-                  backgroundColor: '#10b981',
-                  color: 'white',
-                  padding: '0.5rem',
-                  borderRadius: '0.5rem',
-                  border: 'none',
-                  fontSize: '0.875rem',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  marginBottom: '1rem'
-                }}
-              >
-                📍 Get Current Location
-              </button>
-
-              <button
                 type="submit"
-                disabled={loading}
+                disabled={processing}
                 style={{
                   width: '100%',
-                  backgroundColor: loading ? '#9ca3af' : '#2563eb',
+                  backgroundColor: processing ? '#9ca3af' : '#16a34a',
                   color: 'white',
                   padding: '0.75rem 1rem',
                   borderRadius: '0.5rem',
                   border: 'none',
                   fontSize: '1rem',
                   fontWeight: '600',
-                  cursor: loading ? 'not-allowed' : 'pointer'
+                  cursor: processing ? 'not-allowed' : 'pointer'
                 }}
               >
-                {loading ? 'Creating...' : 'Create Collection Batch'}
+                {processing ? 'Logging...' : '✓ Log Collection'}
               </button>
             </form>
-          )}
-        </>
+          ) : null}
+
+          {/* Processing State - Show for Camera and Upload modes */}
+          {(inputMode === 'camera' || inputMode === 'upload') && processing && photoPreview ? (
+            <div style={{textAlign: 'center', padding: '2rem'}}>
+              <div style={{marginBottom: '1rem'}}>
+                <img 
+                  src={photoPreview} 
+                  alt="Scanned QR" 
+                  style={{
+                    maxWidth: '300px', 
+                    borderRadius: '0.5rem', 
+                    border: '2px solid #16a34a',
+                    opacity: 0.7
+                  }} 
+                />
+              </div>
+              <div style={{
+                fontSize: '1.125rem',
+                fontWeight: '600',
+                color: '#16a34a',
+                marginBottom: '0.5rem'
+              }}>
+                📷 Scanning QR Code...
+              </div>
+              <p style={{fontSize: '0.875rem', color: '#6b7280'}}>
+                Reading bin ID from QR code
+              </p>
+              
+              {/* Show extracted data as it fills in */}
+              {binId && (
+                <div style={{
+                  marginTop: '1.5rem',
+                  padding: '1rem',
+                  backgroundColor: '#f0fdf4',
+                  borderRadius: '0.5rem',
+                  textAlign: 'left'
+                }}>
+                  <p style={{fontSize: '0.875rem', marginBottom: '0.5rem'}}>
+                    <strong>Bin ID:</strong> {binId}
+                  </p>
+                  <p style={{fontSize: '0.875rem'}}>
+                    <strong>Worker:</strong> {workerId}
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : null}
+        </div>
       ) : (
-        <div style={{maxWidth: '800px'}}>
+        <div style={{maxWidth: '700px'}}>
           <div style={{
             backgroundColor: '#d1fae5',
             color: '#065f46',
-            padding: '1rem',
+            padding: '1.5rem',
             borderRadius: '0.5rem',
-            marginBottom: '1.5rem'
+            marginBottom: '1.5rem',
+            textAlign: 'center'
           }}>
-            ✓ Collection batch created successfully! QR-A generated for tracking.
+            <div style={{fontSize: '2rem', marginBottom: '0.5rem'}}>✓</div>
+            <div style={{fontSize: '1.25rem', fontWeight: '600', marginBottom: '0.5rem'}}>
+              Collected!
+            </div>
+            <p style={{fontSize: '0.875rem'}}>
+              Collection logged successfully
+            </p>
           </div>
 
-          <div className="card">
-            <h3 style={{fontSize: '1.25rem', fontWeight: '600', marginBottom: '1rem'}}>
-              Tracking QR Code (QR-A)
+          <div className="card" style={{backgroundColor: '#f9fafb'}}>
+            <h3 style={{fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem'}}>
+              Log Details
             </h3>
-            <div style={{textAlign: 'center', marginBottom: '1rem'}}>
-              <img 
-                src={`data:image/png;base64,${result.qr_image_base64}`}
-                alt="QR Code"
-                style={{maxWidth: '300px', margin: '0 auto'}}
-              />
-            </div>
-            <div style={{fontSize: '0.875rem', color: '#6b7280'}}>
-              <p><strong>Batch ID:</strong> {result.batch_id}</p>
-              <p><strong>QR ID:</strong> {result.qr_id}</p>
-              <p><strong>Status:</strong> {result.status}</p>
-              <p style={{marginTop: '1rem', color: '#2563eb'}}>
-                📱 This QR will be scanned at segregation center
-              </p>
+            <div style={{fontSize: '0.875rem', color: '#374151', lineHeight: '1.75'}}>
+              <p><strong>Bin ID:</strong> {result.details.bin_id}</p>
+              <p><strong>Location:</strong> {result.details.location}</p>
+              <p><strong>Timestamp:</strong> {new Date(result.timestamp).toLocaleString()}</p>
             </div>
           </div>
 
           <button
-            onClick={() => {
-              setResult(null);
-              setPhoto(null);
-              setPhotoPreview(null);
-              setAiInput('');
-            }}
+            onClick={resetForm}
             style={{
               width: '100%',
-              backgroundColor: '#4b5563',
+              backgroundColor: '#16a34a',
               color: 'white',
               padding: '0.75rem 1rem',
               borderRadius: '0.5rem',
@@ -513,7 +588,7 @@ const CollectionPage = () => {
               marginTop: '1rem'
             }}
           >
-            Collect Another Batch
+            📷 Scan Another Bin
           </button>
         </div>
       )}

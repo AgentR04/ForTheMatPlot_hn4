@@ -1,240 +1,401 @@
-# CIRCULENS - Feature 1: End-to-End Traceability
+# CIRCULENS - End-to-End Traceability System for Recycled Materials
 
-Intelligent end-to-end traceability system for recycled materials. Every kilogram of waste is tracked from vendor handover through segregation and recycling to final sale, with a publicly accessible Material Passport.
+A complete waste management and recycling traceability system that tracks materials from collection through segregation, recycling, and final sale. Built with FastAPI (Python) backend and React (Vite) frontend.
 
-## Stack
+## 🌟 Features
 
-- **Frontend**: React (Vite) + Tailwind CSS
-- **Backend**: FastAPI (Python)
-- **Database**: Neo4j (Graph Database)
-- **QR Generation**: qrcode[pil]
+### Complete Material Journey Tracking
+- **Collection**: Log bin collections with GPS coordinates and worker information
+- **Segregation**: Receive garbage at segregation sites and create child batches by material type
+- **Recycling**: Receive child batches and create recycled products
+- **Sale**: Record product sales with buyer information
+- **Traceability**: View complete end-to-end journey from collection to sale
 
-## Project Structure
+### QR Code System
+- Automatic QR code generation for each batch
+- QR types: 'S' (Segregation), 'R' (Recycling)
+- Multiple input modes: Camera, Upload, Manual entry
+- Real-time QR scanning using html5-qrcode library
+
+### Database Features
+- PostgreSQL (Neon) database with complete schema
+- Batch lineage tracking (parent-child relationships)
+- Event logging for all major actions
+- GPS location tracking
+- Material type classification (PET, HDPE, MIXED, EWASTE, OIL, CARDBOARD)
+
+## 🏗️ Architecture
 
 ```
-circulens/
-├── backend/
-│   ├── main.py                 # FastAPI app with lifespan, CORS, routers
-│   ├── .env                    # Neo4j connection config
-│   ├── requirements.txt
-│   ├── db/
-│   │   ├── neo4j_client.py    # Async Neo4j driver
-│   │   ├── init_db.py         # Constraints, indexes, seed data
-│   │   └── queries.py         # Named Cypher queries
-│   ├── api/v1/
-│   │   ├── collection.py      # POST /collection
-│   │   ├── scan.py            # POST /scan (universal)
-│   │   ├── segregation.py     # POST /segregate
-│   │   ├── recycling.py       # POST /recycling/complete
-│   │   ├── product.py         # POST /product/ready
-│   │   ├── dispatch.py        # POST /dispatch, POST /sale
-│   │   └── trace.py           # GET /trace/{qr_id}, GET /passport/{batch_id}
-│   ├── models/
-│   │   └── schemas.py         # Pydantic v2 models
-│   ├── utils/
-│   │   ├── qr_generator.py    # QR PNG generation
-│   │   ├── sequence.py        # Neo4j counter-based IDs
-│   │   ├── geo_validator.py   # Haversine geo-fence check
-│   │   ├── qr_validator.py    # QR status/zone validation
-│   │   └── weight_validator.py # Loss % + anomaly detection
-│   └── static/qr/             # Generated QR images
+CIRCULENS/
+├── backend/                 # FastAPI Python backend
+│   ├── api/v1/             # API endpoints
+│   │   ├── collection.py   # Collection event logging
+│   │   ├── segregation.py  # Segregation operations
+│   │   ├── recycling.py    # Recycling operations
+│   │   └── trace.py        # Sale recording & tracking
+│   ├── db/                 # Database client
+│   ├── utils/              # Utilities (QR generation, validators)
+│   ├── static/qr/          # Generated QR code images
+│   └── main.py             # FastAPI application
 │
-└── frontend/
+└── frontend/               # React + Vite frontend
     ├── src/
-    │   ├── components/
-    │   │   ├── Scanner.jsx           # Camera QR scanner
-    │   │   ├── BatchTimeline.jsx     # Journey visualization
-    │   │   ├── QRCard.jsx            # QR display with download
-    │   │   └── AnomalyBadge.jsx      # Anomaly indicator
-    │   ├── pages/
-    │   │   ├── CollectionPage.jsx    # Create collection batch
-    │   │   ├── SegregationPage.jsx   # Split batch by material
-    │   │   ├── RecyclingPage.jsx     # Complete recycling
-    │   │   ├── TracePage.jsx         # Scan & trace journey
-    │   │   └── PassportPage.jsx      # Public passport view
-    │   ├── api/
-    │   │   ├── client.js             # Axios instance
-    │   │   ├── collection.js
-    │   │   ├── scan.js
-    │   │   └── trace.js
-    │   └── utils/
-    │       ├── offlineQueue.js       # Offline scan queue
-    │       └── qrDecoder.js          # QR payload decoder
-    └── .env                          # API base URL
-
+    │   ├── pages/          # Page components
+    │   │   ├── CollectionPage.jsx
+    │   │   ├── SegregationPage.jsx
+    │   │   ├── RecyclingPage.jsx
+    │   │   └── TracePage.jsx
+    │   └── App.jsx         # Main app with routing
+    └── package.json
 ```
 
-## QR Lifecycle
+## 🚀 Quick Start
 
-### Source QR (Physical Dustbin)
-- Pre-printed on physical dustbins
-- Permanent identifier (never retired)
-- NOT a (:QR) node - it's a (:Source) entity
-- Only valid at collection endpoint
-- Format: `DB-XXX` (e.g., DB-001, DB-002)
+### Prerequisites
+- Python 3.11+
+- Node.js 18+
+- PostgreSQL database (Neon recommended)
 
-### QR-A (Collection Zone)
-- Born when Source QR is scanned at collection
-- System-generated to track material lifecycle
-- Travels with mixed batch through intake and segregation
-- Stays ACTIVE through entire recycling process
-- Retires when all child batches complete recycling
-- Format: `QR-COLLECTION-YYYYMMDD-XXXX`
+### Backend Setup
 
-### QR-B/C (Segregated Zone)
-- Born at segregation (one per material type)
-- Links back to QR-A via `[:TRANSITIONS_TO]`
-- Travels with specific material to recycling facility
-- Retires when material batch completes recycling
-- Format: `QR-SEGREGATED-YYYYMMDD-XXXX`
-
-### QR-D (Recycled Product Zone)
-- Born when recycled product is ready for dispatch
-- Links back to segregated batch chain
-- Travels through dispatch to manufacturing partner
-- Retires when product is sold and passport is locked
-- Format: `QR-PRODUCT-YYYYMMDD-XXXX`
-
-## Graph Model
-
-```cypher
-(:Source) ← Physical dustbin QR (permanent)
-(:Batch)-[:COLLECTED_FROM]->(:Source)
-(:Source)-[:OWNED_BY]->(:Vendor)  # Optional
-(:Batch)-[:HAS_QR]->(:QR)
-(:Batch)-[:SPLIT_FROM]->(:Batch)
-(:Batch)-[:ORIGINATES_FROM]->(:Batch)  # Always points to root
-(:Batch)-[:HAS_EVENT]->(:ProcessEvent)
-(:Batch)-[:PROCESSED_AT]->(:Facility)
-(:QR)-[:TRANSITIONS_TO]->(:QR)
-(:ProcessEvent)-[:SCANNED_WITH]->(:QR)
-(:ProcessEvent)-[:PERFORMED_BY]->(:Worker)
-(:ProcessEvent)-[:OCCURRED_AT]->(:Facility)
+1. **Navigate to backend directory**
+```bash
+cd backend
 ```
 
-## Setup Instructions
-
-### Backend
-
-1. Install Neo4j and start the database
-2. Navigate to `backend/` directory
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-4. Configure `.env` with Neo4j credentials
-5. Run the server:
-   ```bash
-   uvicorn main:app --reload
-   ```
-6. Access API docs: http://localhost:8000/docs
-
-### Frontend
-
-1. Navigate to `frontend/` directory
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Configure `.env` with API base URL
-4. Run development server:
-   ```bash
-   npm run dev
-   ```
-5. Access app: http://localhost:5173
-
-## Testing the Flow
-
-### 1. Create Collection Batch (Scan Dustbin QR)
-- Go to Collection page
-- Select source (dustbin) from dropdown or scan physical QR
-- Fill in material type, weight
-- System generates QR-A for tracking
-
-### 2. Segregate Batch
-- Go to Segregation page
-- Scan QR-A
-- Split by material types (PET, HDPE, etc.)
-- Assign recycling facilities
-- Generate QR-B/C for each material
-
-### 3. Complete Recycling
-- Go to Recycling page
-- Scan QR-B or QR-C
-- Enter output weight after processing
-- System marks as QC complete
-- QR-A auto-retires when all siblings done
-
-### 4. Trace Journey
-- Go to Trace page
-- Scan any QR from any zone
-- View complete journey with timeline
-- See carbon savings, anomalies, QR chain
-
-### 5. View Material Passport
-- Public URL: `/passport/{batch_id}`
-- No authentication required
-- Print-friendly format
-- Shows complete verified journey
-
-## Key Features
-
-- **Source QR System**: Physical dustbin QRs as permanent origin identifiers
-- **Dual QR Model**: Source QRs for origin, System QRs for lifecycle tracking
-- **Universal QR Scanning**: Any system QR from any zone works
-- **Source QR Protection**: Dustbin QRs only valid at collection, rejected elsewhere
-- **Automatic QR Retirement**: QR-A retires when all children complete
-- **Geo-Fence Validation**: Anomaly flagging for out-of-bounds scans
-- **Weight Loss Tracking**: Automatic loss % calculation with thresholds
-- **Offline Queue**: Scans saved locally when offline, auto-sync on reconnect
-- **Carbon Impact**: Automatic CO₂ savings calculation
-- **Material Passport**: Public, verifiable journey documentation
-- **Duplicate Prevention**: Same source can't create multiple batches per day
-
-## Business Rules
-
-- Source QRs (dustbin QRs) ONLY valid at `/collection` endpoint
-- Source QRs are NOT (:QR) nodes - they're (:Source) entities
-- Every batch MUST have `[:COLLECTED_FROM]->(:Source)`
-- `passport_locked = true` → Reject any writes (423 Locked)
-- QR `status = RETIRED` → Reject scans (410 Gone)
-- `[:ORIGINATES_FROM]` must exist on every batch
-- Loss % computed server-side only
-- Total split weight ≤ parent weight at segregation
-- Geo-fence violations flag anomalies but don't reject
-- QR-A auto-retires when all children recycled
-
-## API Endpoints
-
-- `POST /api/v1/collection` - Create collection batch
-- `POST /api/v1/scan` - Universal scan handler
-- `POST /api/v1/segregate` - Split batch by material
-- `POST /api/v1/recycling/complete` - Complete recycling
-- `POST /api/v1/product/ready` - Create product batch
-- `POST /api/v1/dispatch` - Dispatch product
-- `POST /api/v1/sale` - Record sale and lock passport
-- `GET /api/v1/trace/{qr_id}` - Trace complete journey
-- `GET /api/v1/passport/{batch_id}` - Public passport
-
-## Verification
-
-After each operation, verify the graph in Neo4j Browser:
-
-```cypher
-# View complete traceability chain
-MATCH (b:Batch)-[*1..3]-(n) RETURN b,n
-
-# View source to batch relationships
-MATCH (s:Source)<-[:COLLECTED_FROM]-(b:Batch)-[:HAS_QR]->(q:QR)
-RETURN s, b, q
-
-# View vendor ownership of sources
-MATCH (v:Vendor)<-[:OWNED_BY]-(s:Source)
-RETURN v, s
+2. **Create virtual environment**
+```bash
+python -m venv venv
+venv\Scripts\activate  # Windows
+source venv/bin/activate  # Linux/Mac
 ```
 
-This visualizes the complete traceability chain from dustbin to product.
+3. **Install dependencies**
+```bash
+pip install -r requirements.txt
+```
 
-## License
+4. **Configure environment**
+Create `.env` file:
+```env
+DATABASE_URL=postgresql://user:password@host/database
+```
 
-Proprietary - CIRCULENS Project
+5. **Run database migrations**
+```bash
+python run_migration.py
+```
+
+6. **Start backend server**
+```bash
+uvicorn main:app --reload --port 8000
+```
+
+Backend will be available at: http://localhost:8000
+
+### Frontend Setup
+
+1. **Navigate to frontend directory**
+```bash
+cd frontend
+```
+
+2. **Install dependencies**
+```bash
+npm install
+```
+
+3. **Start development server**
+```bash
+npm run dev
+```
+
+Frontend will be available at: http://localhost:5174
+
+## 📖 User Guide
+
+### 1. Collection Page
+**Purpose**: Log bin collections from vendors
+
+**Steps**:
+1. Go to Collection page
+2. Choose input mode: Camera / Upload / Manual
+3. Scan or enter bin ID (e.g., `BIN-TEST-001`)
+4. Enter worker ID and vendor ID
+5. GPS coordinates are captured automatically
+6. Click "Log Collection Event"
+
+**Output**: Collection event logged in database
+
+---
+
+### 2. Segregation Page
+
+#### Feature 1: Receive Garbage at Segregation Site
+**Purpose**: Acknowledge receipt of collected bins
+
+**Steps**:
+1. Go to Segregation page → "Receive Garbage" tab
+2. Scan or enter bin ID
+3. Enter employee ID
+4. Click "Acknowledge Receipt"
+
+**Output**: Receipt logged with timestamp and employee info
+
+#### Feature 2: Create Child Batches
+**Purpose**: Split mixed waste into material-specific batches
+
+**Steps**:
+1. Go to "Create Child Batches" tab
+2. Enter parent batch ID (can be bin ID)
+3. Add materials with weights:
+   - PET, HDPE, MIXED, EWASTE, OIL, CARDBOARD
+4. Click "Complete Segregation & Generate QR Codes"
+
+**Output**: 
+- New child batch created for each material
+- QR codes generated (Type: 'S')
+- Batch lineage recorded
+- QR images displayed (200x200px)
+
+---
+
+### 3. Recycling Page
+
+#### Feature 1: Receive Child Batches at Recycling Site
+**Purpose**: Acknowledge receipt of segregated batches
+
+**Steps**:
+1. Go to Recycling page → "Receive Child Batches" tab
+2. Scan or enter child batch ID (from segregation)
+3. Enter employee ID
+4. Click "Acknowledge Receipt"
+
+**Output**: Receipt logged at recycling site
+
+#### Feature 2: Create Recycled Products
+**Purpose**: Convert child batches into recycled products
+
+**Steps**:
+1. Go to "Create Recycled Products" tab
+2. Enter parent batch ID (child batch from segregation)
+3. Add products with:
+   - Product name (e.g., "Recycled Pellets")
+   - Product type (material)
+   - Weight in kg
+4. Click "Complete Recycling & Generate QR Codes"
+
+**Output**:
+- New recycled product batches created
+- QR codes generated (Type: 'R')
+- Product lineage recorded
+- QR images displayed
+
+---
+
+### 4. Trace Page
+
+#### Feature 1: Record Sale
+**Purpose**: Record sale of recycled products
+
+**Steps**:
+1. Go to Trace page → "Record Sale" tab
+2. Scan or enter recycled product batch ID
+3. Enter:
+   - Buyer name
+   - Weight (kg)
+   - Price ($)
+   - Employee ID
+4. Click "Record Sale"
+
+**Output**: Sale information stored in database
+
+#### Feature 2: View End-to-End Tracking
+**Purpose**: View complete material journey
+
+**Steps**:
+1. Go to "View Tracking" tab
+2. Enter any batch ID (bin, child batch, or recycled product)
+3. Click "View Tracking"
+
+**Output**: Complete journey flowchart showing:
+1. **Collection** - Bin scan with GPS location
+2. **Segregation Receipt** - Received at segregation site
+3. **Child Batch Created** - Material-specific batch
+4. **Recycling Receipt** - Received at recycling site
+5. **Recycled Product Created** - Final product
+6. **Sale** - Sold to buyer with price
+
+---
+
+## 🗄️ Database Schema
+
+### Core Tables
+
+**batches**
+- `batch_id` (PK): Unique batch identifier
+- `parent_batch_id`: Parent batch reference
+- `material_type`: PET, HDPE, MIXED, etc.
+- `status`: COLLECTED, SEGREGATED, RECYCLED
+- `intake_weight`: Weight in kg
+- `created_at`: Timestamp
+
+**qr_registry**
+- `qr_id` (PK): UUID for QR code
+- `batch_id`: Associated batch
+- `qr_type`: 'S' (Segregation) or 'R' (Recycling)
+- `status`: ACTIVE, INACTIVE
+- `received_at_segregation`: Receipt timestamp
+- `received_at_recycling`: Receipt timestamp
+- `sold_at`: Sale timestamp
+- `sold_to_buyer`: Buyer name
+- `sold_weight_kg`: Sale weight
+- `sold_price`: Sale price
+
+**batch_lineage**
+- `parent_batch_id`: Parent batch
+- `child_batch_id`: Child batch
+- `split_reason`: Reason for split
+- `split_weight_kg`: Weight of child
+- `created_at`: Timestamp
+
+**collection_events**
+- `bin_id`: Bin identifier
+- `worker_id`: Worker who collected
+- `vendor_id`: Vendor information
+- `gps_lat`, `gps_lng`: GPS coordinates
+- `timestamp`: Collection time
+- `channel`: Collection method
+
+**batch_events**
+- `event_id` (PK): Event identifier
+- `batch_id`: Associated batch
+- `event_type`: SEGREGATION, RECYCLING, SALE
+- `metadata`: JSON event details
+- `created_at`: Timestamp
+
+## 🔧 API Endpoints
+
+### Collection
+- `POST /api/v1/collection` - Log collection event
+
+### Segregation
+- `POST /api/v1/segregation/receive` - Acknowledge receipt
+- `POST /api/v1/segregation/process` - Create child batches
+
+### Recycling
+- `POST /api/v1/recycling/receive` - Acknowledge receipt
+- `POST /api/v1/recycling/process` - Create recycled products
+
+### Trace
+- `POST /api/v1/trace/sale` - Record sale
+- `GET /api/v1/trace/{batch_id}` - Get tracking history
+- `GET /api/v1/trace/list-batches` - List all batches (debug)
+
+### Health
+- `GET /health` - Health check
+- `GET /` - API information
+
+## 🧪 Testing
+
+### Generate Test QR Code
+```bash
+cd backend
+python generate_test_qr.py
+```
+
+This creates `backend/static/qr/TEST_BIN_QR.png` with bin ID: `BIN-TEST-001`
+
+### Complete Test Flow
+1. **Collection**: Upload TEST_BIN_QR.png or enter `BIN-TEST-001`
+2. **Segregation**: Receive bin, then create child batches (PET: 10kg)
+3. **Recycling**: Receive PET batch, create product (Pellets: 8kg)
+4. **Trace**: Record sale (Buyer: ABC, Price: $100), view tracking
+
+### Database Utilities
+
+**Diagnose database**:
+```bash
+python diagnose_database.py
+```
+
+**Clean up test data**:
+```bash
+python clear_test_data.py
+```
+
+**Verify QR codes**:
+```bash
+python verify_and_fix_qr_data.py
+```
+
+## 🛠️ Maintenance Scripts
+
+Located in `backend/`:
+
+- `run_migration.py` - Run database migrations
+- `diagnose_database.py` - Check database health
+- `cleanup_database.py` - Remove malformed data
+- `verify_and_fix_qr_data.py` - Fix QR-batch mismatches
+- `clear_test_data.py` - Clear test data
+- `generate_test_qr.py` - Generate test QR codes
+
+## 📊 Material Types
+
+- **PET** - Polyethylene Terephthalate (plastic bottles)
+- **HDPE** - High-Density Polyethylene (milk jugs, detergent bottles)
+- **MIXED** - Mixed recyclables
+- **EWASTE** - Electronic waste
+- **OIL** - Used oil
+- **CARDBOARD** - Cardboard and paper
+
+## 🔐 Security Notes
+
+- All GPS coordinates are captured automatically
+- Employee IDs track all actions
+- Timestamps recorded for all events
+- QR codes use UUID for uniqueness
+- Database uses PostgreSQL with proper constraints
+
+## 🐛 Troubleshooting
+
+### Backend won't start
+- Check DATABASE_URL in `.env`
+- Verify PostgreSQL is running
+- Run migrations: `python run_migration.py`
+
+### Frontend won't start
+- Delete `node_modules` and run `npm install`
+- Check if port 5174 is available
+- Clear browser cache
+
+### QR codes not scanning
+- Ensure html5-qrcode library is installed
+- Check camera permissions in browser
+- Try manual entry mode
+
+### Tracking shows missing stages
+- Verify all steps were completed in order
+- Check database with `python diagnose_database.py`
+- Ensure receipt steps were not skipped
+
+### Batch not found errors
+- Use exact batch ID from previous step
+- Check batch exists: `GET /api/v1/trace/list-batches`
+- Run `python verify_and_fix_qr_data.py`
+
+## 📝 License
+
+This project is proprietary software for waste management and recycling traceability.
+
+## 👥 Support
+
+For issues or questions, please check:
+1. This README
+2. API documentation at http://localhost:8000/docs
+3. Database diagnostic tools in `backend/`
+
+---
+
+**Built with ❤️ for sustainable waste management**
