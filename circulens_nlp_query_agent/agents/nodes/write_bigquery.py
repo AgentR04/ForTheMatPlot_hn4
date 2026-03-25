@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timedelta
+import json
 import logging
 import re
 from uuid import uuid4
@@ -10,9 +11,160 @@ from circulens_nlp_query_agent.agents.state import CirkulensState
 from circulens_nlp_query_agent.models.schemas import EntitySchema
 from circulens_nlp_query_agent.utils.carbon import compute_carbon_saved, compute_output_and_loss
 from circulens_nlp_query_agent.utils.db import execute_query, execute_write
-from circulens_nlp_query_agent.utils.dynamic_sql import generate_dynamic_sql
+from circulens_nlp_query_agent.utils.dynamic_sql import generate_dynamic_sql, load_db_schema
 
 logger = logging.getLogger("circulens.nodes.write")
+
+
+def _table_columns(table: str) -> dict:
+    schema = load_db_schema()
+    tables = schema.get("tables", {}) if isinstance(schema, dict) else {}
+    node = tables.get(table, {}) if isinstance(tables, dict) else {}
+    cols = node.get("columns", {}) if isinstance(node, dict) else {}
+    return cols if isinstance(cols, dict) else {}
+
+
+def _pk_columns(table: str) -> list[str]:
+    cols = _table_columns(table)
+    out: list[str] = []
+    for name, spec in cols.items():
+        if "primary key" in str(spec).lower():
+            out.append(str(name))
+    return out
+
+
+def _normalize_for_compare(value):
+    if value is None:
+        return None
+    if isinstance(value, (int, float, bool)):
+        return value
+    s = str(value).strip()
+    # Normalize timestamps for fuzzy equality checks.
+    return s.replace("T", " ")
+
+
+def _same_row(existing: dict, incoming: dict) -> bool:
+    for key, new_value in incoming.items():
+        if new_value is None:
+            continue
+        old_value = existing.get(key)
+        a = _normalize_for_compare(old_value)
+        b = _normalize_for_compare(new_value)
+
+        if isinstance(a, str) and isinstance(b, str):
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", b) and a.startswith(b):
+                continue
+
+        if a != b:
+            return False
+    return True
+
+
+def _fetch_pk_conflict_row(table: str, values: dict) -> dict | None:
+    pk_cols = _pk_columns(table)
+    if not pk_cols:
+        return None
+    if any(values.get(c) is None for c in pk_cols):
+        return None
+
+    where = " AND ".join([f"{c} = :{c}" for c in pk_cols])
+    sql = f"SELECT * FROM {table} WHERE {where} LIMIT 1"
+    rows = execute_query(sql, {c: values.get(c) for c in pk_cols})
+    return rows[0] if rows else None
+
+
+def _pick_existing_time_col(table: str) -> str | None:
+    cols = _table_columns(table)
+    for candidate in ["timestamp", "created_at", "event_date", "event_time"]:
+        if candidate in cols:
+            return candidate
+    return None
+
+
+def _fetch_natural_key_conflict_row(table: str, values: dict, event_date: str) -> dict | None:
+    time_col = _pick_existing_time_col(table)
+
+    if table == "process_events":
+        batch_id = values.get("batch_id")
+        event_type = values.get("event_type")
+        if not batch_id or not event_type:
+            return None
+
+        params = {"batch_id": batch_id, "event_type": event_type}
+        where = ["batch_id = :batch_id", "event_type = :event_type"]
+        if time_col:
+            start = f"{event_date} 00:00:00"
+            end = f"{(datetime.fromisoformat(event_date) + timedelta(days=1)).date().isoformat()} 00:00:00"
+            params.update({"window_start": start, "window_end": end})
+            where.append(f"{time_col} >= :window_start")
+            where.append(f"{time_col} < :window_end")
+
+        sql = f"SELECT * FROM {table} WHERE {' AND '.join(where)} ORDER BY {time_col or 'event_id'} DESC LIMIT 1"
+        rows = execute_query(sql, params)
+        return rows[0] if rows else None
+
+    if table == "collection_events":
+        batch_id = values.get("batch_id")
+        if not batch_id:
+            return None
+
+        params = {"batch_id": batch_id}
+        where = ["batch_id = :batch_id"]
+        material = values.get("material_type")
+        if material is not None:
+            params["material_type"] = material
+            where.append("material_type = :material_type")
+
+        if time_col:
+            start = f"{event_date} 00:00:00"
+            end = f"{(datetime.fromisoformat(event_date) + timedelta(days=1)).date().isoformat()} 00:00:00"
+            params.update({"window_start": start, "window_end": end})
+            where.append(f"{time_col} >= :window_start")
+            where.append(f"{time_col} < :window_end")
+
+        sql = f"SELECT * FROM {table} WHERE {' AND '.join(where)} ORDER BY {time_col or 'batch_id'} DESC LIMIT 1"
+        rows = execute_query(sql, params)
+        return rows[0] if rows else None
+
+    return None
+
+
+def _truncate_json(obj: dict, max_len: int = 350) -> str:
+    text = json.dumps(obj, default=str, ensure_ascii=True)
+    if len(text) <= max_len:
+        return text
+    return text[: max_len - 3] + "..."
+
+
+def _precheck_insert_conflict(table: str, values: dict, event_date: str) -> str | None:
+    try:
+        pk_row = _fetch_pk_conflict_row(table, values)
+        if pk_row:
+            if _same_row(pk_row, values):
+                return "This entry already exists in the database. No new row was written."
+
+            return (
+                "A row with the same primary key already exists. "
+                "This entry might already exist with different details. "
+                f"Existing entry: {_truncate_json(pk_row)} | New entry: {_truncate_json(values)}. "
+                "Please provide a new primary key value and retry."
+            )
+
+        natural_row = _fetch_natural_key_conflict_row(table, values, event_date)
+        if natural_row and _same_row(natural_row, values):
+            return "This entry already exists in the database (natural-key match). No new row was written."
+
+        if natural_row:
+            return (
+                "A similar entry already exists in the same batch/event window. "
+                "This entry might already exist. "
+                f"Existing entry: {_truncate_json(natural_row)} | New entry: {_truncate_json(values)}. "
+                "Please confirm a new identifier/PK and retry if you want a separate record."
+            )
+    except Exception as exc:
+        logger.warning(f"[WRITE] precheck skipped due to error on table {table}: {exc}")
+
+    return None
 
 
 def _params_list_to_dict(params: list[dict]) -> dict:
@@ -134,6 +286,16 @@ async def write_to_bigquery_node(state: CirkulensState) -> CirkulensState:
                     "confidence_score": float(state.get("confidence_score", 0.8)),
                 },
             }
+            precheck_msg = _precheck_insert_conflict(
+                table=write_payload["table"],
+                values=write_payload["values"],
+                event_date=event_date,
+            )
+            if precheck_msg:
+                state["error"] = precheck_msg
+                state["response_to_user"] = precheck_msg
+                return state
+
             insert_sql, insert_params = await generate_dynamic_sql(
                 mode="write",
                 role=state.get("role", ""),
@@ -180,6 +342,16 @@ async def write_to_bigquery_node(state: CirkulensState) -> CirkulensState:
                 "anomaly_reason": None,
             },
         }
+        precheck_msg = _precheck_insert_conflict(
+            table=write_payload["table"],
+            values=write_payload["values"],
+            event_date=event_date,
+        )
+        if precheck_msg:
+            state["error"] = precheck_msg
+            state["response_to_user"] = precheck_msg
+            return state
+
         insert_sql, insert_params = await generate_dynamic_sql(
             mode="write",
             role=state.get("role", ""),
