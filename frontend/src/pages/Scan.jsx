@@ -27,6 +27,24 @@ export default function Scan() {
   const c = fieldWorkerCopy[lang] ?? fieldWorkerCopy.en
   const navigate = useNavigate()
 
+  const displayName = user?.email === 'worker@circulens.app'
+    ? (c.demoWorkerName ?? user?.name)
+    : user?.name
+
+  const displayLocation = (binId, fallback) => {
+    if (binId === 'BIN-042') return c.locationAndheriEast ?? fallback
+    if (binId === 'BIN-017') return c.locationJogeshwari ?? fallback
+    if (binId === 'BIN-091') return c.locationGoregaon ?? fallback
+    return fallback
+  }
+
+  const displayAddress = (binId, fallback) => {
+    if (binId === 'BIN-042') return c.addressBIN042 ?? fallback
+    if (binId === 'BIN-017') return c.addressBIN017 ?? fallback
+    if (binId === 'BIN-091') return c.addressBIN091 ?? fallback
+    return fallback
+  }
+
   const bin = BIN_DATA[bin_id] ?? {
     location: 'Unknown Bin',
     address: bin_id,
@@ -81,7 +99,7 @@ export default function Scan() {
     setTimeout(() => {
       setSubmitted({
         batch_id: `B-20260325-${String(Math.floor(Math.random() * 9000) + 1000)}`,
-        worker: user?.name ?? c.workerLabel,
+        worker: displayName ?? c.workerLabel,
         timestamp: new Date().toISOString(),
         material,
         weight_range: weightRange,
@@ -143,9 +161,9 @@ export default function Scan() {
                 </div>
                 <div>
                   <p style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600 }}>
-                    {bin.location}
+                    {displayLocation(bin_id, bin.location)}
                   </p>
-                  <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>{bin.address}</p>
+                  <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>{displayAddress(bin_id, bin.address)}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">

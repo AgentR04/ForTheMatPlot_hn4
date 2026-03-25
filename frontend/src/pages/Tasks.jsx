@@ -60,6 +60,25 @@ export default function Tasks() {
   const [sheetTask, setSheetTask] = useState(null)
   const [toast, setToast] = useState(null)
 
+  // Demo requirement: show worker identity/location in selected language when possible.
+  const displayName = user?.email === 'worker@circulens.app'
+    ? (c.demoWorkerName ?? user?.name)
+    : user?.name
+
+  const displayLocation = (binId, fallback) => {
+    if (binId === 'BIN-042') return c.locationAndheriEast ?? fallback
+    if (binId === 'BIN-017') return c.locationJogeshwari ?? fallback
+    if (binId === 'BIN-091') return c.locationGoregaon ?? fallback
+    return fallback
+  }
+
+  const displayAddress = (binId, fallback) => {
+    if (binId === 'BIN-042') return c.addressBIN042 ?? fallback
+    if (binId === 'BIN-017') return c.addressBIN017 ?? fallback
+    if (binId === 'BIN-091') return c.addressBIN091 ?? fallback
+    return fallback
+  }
+
   const pending = tasks.filter((t) => t.status === 'PENDING')
   const completed = tasks.filter((t) => t.status === 'COMPLETED')
   const allDone = pending.length === 0
@@ -142,7 +161,7 @@ export default function Tasks() {
             letterSpacing: '-0.5px',
           }}
         >
-          {c.goodMorning(user?.name?.split(' ')[0] ?? 'Worker')}
+          {c.goodMorning((displayName ?? 'Worker').split(' ')[0] ?? 'Worker')}
         </h1>
         <p style={{ color: 'var(--text-muted)', fontSize: 13, fontFamily: 'var(--font-mono)', marginBottom: 4 }}>
           {c.dateLine}
@@ -248,11 +267,11 @@ export default function Tasks() {
                           <div className="flex items-center gap-1.5 mt-1">
                             <MapPin size={12} style={{ color: 'var(--text-muted)' }} />
                             <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
-                              {task.location}
+                              {displayLocation(task.bin_id, task.location)}
                             </span>
                           </div>
                           <p style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 2 }}>
-                            {task.address}
+                            {displayAddress(task.bin_id, task.address)}
                           </p>
                         </div>
                         <Badge variant="warning">{c.pendingLabel}</Badge>

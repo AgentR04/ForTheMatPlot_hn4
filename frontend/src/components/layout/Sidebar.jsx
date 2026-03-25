@@ -50,6 +50,9 @@ export default function Sidebar({ collapsed, onToggle }) {
   const nav = NAV_BY_ROLE[role] ?? []
   const badge = role === 'worker' ? { ...ROLE_BADGE[role], label: c.workerRoleBadgeLabel } : ROLE_BADGE[role]
   const anomalyCount = flaggedBatches.length
+  const displayName = role === 'worker' && user?.email === 'worker@circulens.app'
+    ? (c.demoWorkerName ?? user?.name)
+    : user?.name
 
   const handleLogout = () => {
     logout()
@@ -119,7 +122,7 @@ export default function Sidebar({ collapsed, onToggle }) {
           </div>
           {user?.name && (
             <p className="mt-1.5 truncate" style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
-              {user.name}
+              {displayName}
             </p>
           )}
         </div>
@@ -252,7 +255,7 @@ export default function Sidebar({ collapsed, onToggle }) {
               </span>
             </div>
             <div className="min-w-0">
-              <p className="truncate" style={{ color: 'var(--text-primary)', fontSize: 12, fontWeight: 600 }}>{user.name}</p>
+              <p className="truncate" style={{ color: 'var(--text-primary)', fontSize: 12, fontWeight: 600 }}>{displayName}</p>
               <p className="truncate" style={{ color: 'var(--text-muted)', fontSize: 11 }}>{user.email}</p>
             </div>
           </div>

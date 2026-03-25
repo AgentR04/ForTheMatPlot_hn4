@@ -85,6 +85,15 @@ export const fieldWorkerCopy = {
     weightUnder50Label: 'Under 50 kg',
     weight50To200Label: '50–200 kg',
     weightOver200Label: 'Over 200 kg',
+
+    // Demo identity / places (values stay English elsewhere; these are display-only)
+    demoWorkerName: 'Arvind Singh',
+    locationAndheriEast: 'Andheri East',
+    locationJogeshwari: 'Jogeshwari',
+    locationGoregaon: 'Goregaon',
+    addressBIN042: 'Near Chakala Metro, Bin #42',
+    addressBIN017: 'SV Road, Near Station West',
+    addressBIN091: 'Aarey Colony Gate, West',
   },
 
   hi: {
@@ -169,6 +178,14 @@ export const fieldWorkerCopy = {
     weightUnder50Label: '50 किलो से कम',
     weight50To200Label: '50–200 किलो',
     weightOver200Label: '200 किलो से अधिक',
+
+    demoWorkerName: 'अरविंद सिंह',
+    locationAndheriEast: 'अंधेरी पूर्व',
+    locationJogeshwari: 'जोगेश्वरी',
+    locationGoregaon: 'गोरेगांव',
+    addressBIN042: 'चाकला मेट्रो के पास, बिन #42',
+    addressBIN017: 'एस.वी. रोड, स्टेशन वेस्ट के पास',
+    addressBIN091: 'आरे कॉलनी गेट, पश्चिम',
   },
 
   mr: {
@@ -253,6 +270,14 @@ export const fieldWorkerCopy = {
     weightUnder50Label: '५० किलोपेक्षा कमी',
     weight50To200Label: '५०–२०० किलो',
     weightOver200Label: '२०० किलोपेक्षा जास्त',
+
+    demoWorkerName: 'अरविंद सिंह',
+    locationAndheriEast: 'अंधेरी पूर्व',
+    locationJogeshwari: 'जोगेश्वरी',
+    locationGoregaon: 'गोरेगाव',
+    addressBIN042: 'चाकला मेट्रो जवळ, बिन #42',
+    addressBIN017: 'एस.व्ही. रोड, स्टेशन (पश्चिम) जवळ',
+    addressBIN091: 'आरे कॉलनी गेट, पश्चिम',
   },
 }
 

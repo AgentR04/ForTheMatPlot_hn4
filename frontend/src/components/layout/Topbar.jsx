@@ -24,6 +24,9 @@ export default function Topbar() {
   const navigate = useNavigate()
   const { lang, setLang } = useLanguage()
   const fw = fieldWorkerCopy[lang] ?? fieldWorkerCopy.en
+  const displayName = role === 'worker' && user?.email === 'worker@circulens.app'
+    ? (fw.demoWorkerName ?? user?.name)
+    : user?.name
 
   const [bellOpen, setBellOpen]     = useState(false)
   const [avatarOpen, setAvatarOpen] = useState(false)
@@ -204,7 +207,7 @@ export default function Topbar() {
               style={{ width: 200, background: 'var(--card)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-lg)', zIndex: 50 }}
             >
               <div className="px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
-                <p style={{ color: 'var(--text-primary)', fontSize: 12, fontWeight: 600, marginBottom: 1 }}>{user?.name}</p>
+                <p style={{ color: 'var(--text-primary)', fontSize: 12, fontWeight: 600, marginBottom: 1 }}>{displayName}</p>
                 <p className="truncate" style={{ color: 'var(--text-muted)', fontSize: 11 }}>{user?.email}</p>
               </div>
 
