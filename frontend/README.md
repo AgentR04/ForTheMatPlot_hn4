@@ -1,16 +1,47 @@
-# React + Vite
+# CIRCULENS Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + Vite + Tailwind CSS frontend for the CIRCULENS traceability system
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Install dependencies:
+```bash
+npm install
+```
 
-## React Compiler
+2. Configure API endpoint in `.env`:
+```
+VITE_API_BASE_URL=http://localhost:8000
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+3. Run development server:
+```bash
+npm run dev
+```
 
-## Expanding the ESLint configuration
+4. Access at: http://localhost:5173
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Pages
+
+- **Home** (`/`) - Overview and navigation
+- **Collection** (`/collection`) - Create new collection batches
+- **Segregation** (`/segregation`) - Split batches by material type
+- **Recycling** (`/recycling`) - Complete recycling process
+- **Trace** (`/trace`) - Scan any QR to view journey
+- **Passport** (`/passport/:batchId`) - Public material passport
+
+## Components
+
+- **Scanner** - QR code scanner with camera and manual input
+- **QRCard** - Display QR code with download/copy options
+- **BatchTimeline** - Visual journey timeline
+- **AnomalyBadge** - Anomaly indicator
+- **MaterialPassport** - Public-facing passport view
+
+## Build for Production
+
+```bash
+npm run build
+```
+
+Output will be in `dist/` directory.
