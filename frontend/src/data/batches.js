@@ -478,6 +478,9 @@ export const batches = [
   },
 ]
 
+/** Batch id used for sidebar / landing “open passport” demo links (must exist in `batches`) */
+export const DEMO_PASSPORT_BATCH_ID = 'BCH-2025-D01'
+
 export const activeBatches = batches.filter((b) => b.status !== 'DISPATCHED')
 export const dispatchedBatches = batches.filter((b) => b.status === 'DISPATCHED')
 export const flaggedBatches = batches.filter((b) => b.anomaly_flag)

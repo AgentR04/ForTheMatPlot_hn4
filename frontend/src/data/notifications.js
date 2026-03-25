@@ -87,8 +87,8 @@ export function getNotificationsForRole(role) {
         id: 'brand-passport',
         tag: 'VERIFY',
         title: 'Passport sealed',
-        body: 'BCH-2025-D01 — chain of custody ready to audit',
-        navigateTo: '/verify',
+        body: 'BCH-2025-D01 — open Passports to browse all batch passports',
+        navigateTo: '/passports',
       },
       {
         id: 'brand-epr',

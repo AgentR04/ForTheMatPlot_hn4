@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowRight, CheckCircle } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext.jsx'
+import { DEMO_PASSPORT_BATCH_ID } from '../../data/batches.js'
 
 const reveal = {
   initial: { opacity: 0, y: 40 },
@@ -180,7 +181,7 @@ export default function LandingPassport() {
           </div>
           <motion.button
             whileTap={{ scale: 0.97 }}
-            onClick={() => navigate('/passport/BCH-2025-D01')}
+            onClick={() => navigate(`/passport/${DEMO_PASSPORT_BATCH_ID}`)}
             className="flex items-center gap-2 text-sm font-medium"
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--teal-light)' }}
           >

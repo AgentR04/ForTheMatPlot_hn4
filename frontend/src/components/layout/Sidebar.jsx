@@ -26,7 +26,7 @@ const MANAGER_NAV = [
   { to: '/carbon',    label: 'Carbon', icon: Leaf },
   { to: '/epr',       label: 'EPR Export', icon: FileText },
   { divider: true },
-  { to: '/passport/DEMO-001', label: 'Passports', icon: QrCode, external: true },
+  { to: '/passports', label: 'Passports', icon: QrCode },
 ]
 
 const WORKER_NAV = [
@@ -37,6 +37,7 @@ const WORKER_NAV = [
 const BRAND_NAV = [
   { to: '/verify', label: 'Verification', icon: ShieldCheck },
   { to: '/epr',    label: 'EPR Report',   icon: FileText },
+  { to: '/passports', label: 'Passports', icon: QrCode },
 ]
 
 const NAV_BY_ROLE = { manager: MANAGER_NAV, worker: WORKER_NAV, brand: BRAND_NAV }

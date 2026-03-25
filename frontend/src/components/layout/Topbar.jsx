@@ -17,6 +17,7 @@ const ROUTE_TITLES = {
   '/network':   'Network Hub',
   '/tasks':     'My Tasks',
   '/verify':    'Verification Portal',
+  '/passports': 'Material passports',
 }
 
 const ROLE_LABELS = {

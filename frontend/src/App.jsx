@@ -13,6 +13,7 @@ import Anomalies from './pages/Anomalies.jsx'
 import Carbon    from './pages/Carbon.jsx'
 import EPR       from './pages/EPR.jsx'
 import Passport  from './pages/Passport.jsx'
+import Passports from './pages/Passports.jsx'
 import Scan      from './pages/Scan.jsx'
 import Tasks     from './pages/Tasks.jsx'
 import Verify    from './pages/Verify.jsx'
@@ -43,6 +44,7 @@ import Contact       from './pages/Contact.jsx'
  *     /tasks         → worker only
  *     /scan/:bin_id  → worker only
  *     /verify        → brand only
+ *     /passports     → manager + brand (list → /passport/:id)
  */
 const router = createBrowserRouter([
   // ── Public (no shell) ──────────────────────────────────────────
@@ -106,6 +108,14 @@ const router = createBrowserRouter([
         element: (
           <RoleGuard allowedRoles={['manager', 'brand']}>
             <EPR />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/passports',
+        element: (
+          <RoleGuard allowedRoles={['manager', 'brand']}>
+            <Passports />
           </RoleGuard>
         ),
       },
