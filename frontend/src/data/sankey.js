@@ -2,6 +2,7 @@
  * Sankey diagram data — exact node/link values from Master Context
  * Represents material flow for the current month (~3,080 kg total intake)
  */
+import { materialColors } from '../theme/materialTheme.js'
 
 // Simplified color scheme for flow clarity
 const COLORS = {
@@ -18,9 +19,9 @@ export const sankeyNodes = [
   { id: 3,  label: 'Priya Waste Co.',      color: COLORS.vendor, group: 'vendor' },
   { id: 4,  label: 'Collection Sorting',   color: COLORS.process, group: 'process' },
   { id: 5,  label: 'Segregation',          color: COLORS.process, group: 'process' },
-  { id: 6,  label: 'PET Processing',       color: COLORS.process, group: 'process' },
-  { id: 7,  label: 'HDPE Processing',      color: COLORS.process, group: 'process' },
-  { id: 8,  label: 'Mixed Processing',     color: COLORS.process, group: 'process' },
+  { id: 6,  label: 'PET Processing',       color: materialColors.PET, group: 'process' },
+  { id: 7,  label: 'HDPE Processing',      color: materialColors.HDPE, group: 'process' },
+  { id: 8,  label: 'Mixed Processing',     color: materialColors.MIXED, group: 'process' },
   { id: 9,  label: 'PET Flakes Output',    color: COLORS.output,  group: 'output' },
   { id: 10, label: 'HDPE Pellets Output',  color: COLORS.output,  group: 'output' },
   { id: 11, label: 'Rejected / Waste',     color: COLORS.waste,   group: 'waste' },

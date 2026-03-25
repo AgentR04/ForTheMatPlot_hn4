@@ -2,6 +2,10 @@
  * Detailed anomaly records for Anomaly Review page
  * status: UNREVIEWED | UNDER_REVIEW | RESOLVED
  * 2 unreviewed, 1 under review, 5 resolved
+ *
+ * Demo-only fields (optional; merged from sessionStorage on the Anomalies page):
+ *   escalated_to_audit — true after manager clicks “Escalate to audit”
+ *   audit_escalated_at — ISO timestamp for that action
  */
 
 const MATERIAL_BASELINES = {

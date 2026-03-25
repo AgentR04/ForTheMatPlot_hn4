@@ -289,8 +289,10 @@ export default function Network() {
         </div>
 
         {/* Map View */}
-        <div className="lg:col-span-8 relative rounded-3xl overflow-hidden border" 
-             style={{ borderColor: 'var(--border)', minHeight: '400px', background: '#f8fafc' }}>
+        <div
+          className="lg:col-span-8 relative z-0 isolate rounded-3xl overflow-hidden border"
+          style={{ borderColor: 'var(--border)', minHeight: '400px', background: '#f8fafc' }}
+        >
           
           <MapContainer 
             center={isFacilityView ? MOCK_MUMBAI_PLANT : selectedTruck.location} 

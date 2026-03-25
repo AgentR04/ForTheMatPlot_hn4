@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  CheckCircle, Package, MapPin, ArrowLeft, Camera,
+  CheckCircle, MapPin, ArrowLeft,
 } from 'lucide-react'
 import Card from '../components/ui/Card.jsx'
 import Badge from '../components/ui/Badge.jsx'
@@ -55,7 +55,6 @@ export default function Scan() {
 
   const [material, setMaterial] = useState(bin.material)
   const [weightRange, setWeightRange] = useState('50–200 kg')
-  const [photoTaken, setPhotoTaken] = useState(false)
   const [gps, setGps] = useState(null)
   const [gpsLoading, setGpsLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -144,6 +143,16 @@ export default function Scan() {
           </p>
         </div>
       </div>
+
+      <p
+        style={{
+          margin: '0 0 16px',
+          fontSize: 12,
+          color: 'var(--text-muted)',
+        }}
+      >
+        {c.scanSectionOneLiner ?? c.scanScreenHelp}
+      </p>
 
       <AnimatePresence mode="wait">
         {!submitted ? (
@@ -274,37 +283,6 @@ export default function Scan() {
                   </button>
                 ))}
               </div>
-            </div>
-
-            {/* Photo */}
-            <div className="mb-6">
-              <p
-                style={{
-                  color: 'var(--text-muted)',
-                  fontSize: 10,
-                  fontFamily: 'var(--font-mono)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
-                  marginBottom: 8,
-                }}
-              >
-                {c.photoOptionalLabel}
-              </p>
-              <button
-                onClick={() => setPhotoTaken(!photoTaken)}
-                className="w-full py-6 rounded-lg flex flex-col items-center justify-center gap-2 transition-all"
-                style={{
-                  background: photoTaken ? 'var(--teal-dim)' : 'var(--surface)',
-                  border: `2px dashed ${photoTaken ? 'var(--teal)' : 'var(--border)'}`,
-                  cursor: 'pointer',
-                  color: photoTaken ? 'var(--teal-light)' : 'var(--text-muted)',
-                }}
-              >
-                <Camera size={24} />
-                <span style={{ fontSize: 12 }}>
-                  {photoTaken ? c.photoOptionalCaptured : c.tapToAddPhoto}
-                </span>
-              </button>
             </div>
 
             {/* Submit */}

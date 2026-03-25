@@ -12,6 +12,7 @@ import { useCarbon } from '../hooks/useCarbon.js'
 import { useCountUp } from '../hooks/useCountUp.js'
 import { fmtNumber } from '../utils/formatters.js'
 import { dailyCarbonTrend, dailyAvgCarbon } from '../data/carbon.js'
+import { getMaterialAccent } from '../theme/materialTheme.js'
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null
@@ -46,6 +47,7 @@ const NARRATIVE_VARIANTS = [
 
 export default function Carbon() {
   const { totalKg, totalTonnes, equivalents, monthTrend, byMaterial, ytd } = useCarbon()
+  const materialCarbonTotal = byMaterial.reduce((a, x) => a + x.carbon_saved_kg, 0)
   const [heroCountValue, heroRef] = useCountUp(totalKg, 2000, 0)
   const [narrativeIdx, setNarrativeIdx] = useState(0)
   const [regenerating, setRegenerating] = useState(false)
@@ -63,6 +65,65 @@ export default function Carbon() {
       title="Carbon Impact"
       subtitle="CO₂ avoided by recycling vs virgin material production"
     >
+      {/* 30-Day Daily Trend (above hero — swapped with carbon impact summary) */}
+      <Card className="p-5 mb-8">
+        <h3
+          style={{
+            color: 'var(--text-primary)',
+            fontSize: 13,
+            fontWeight: 600,
+            marginBottom: 16,
+          }}
+        >
+          Daily Carbon Avoidance · Last 30 Days
+        </h3>
+        <ResponsiveContainer width="100%" height={280}>
+          <AreaChart data={dailyCarbonTrend} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
+            <defs>
+              <linearGradient id="dailyCarbonGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--success)" stopOpacity={0.4} />
+                <stop offset="100%" stopColor="var(--success)" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-dim)" />
+            <XAxis
+              dataKey="date"
+              tick={{ fill: 'var(--text-muted)', fontSize: 10 }}
+              axisLine={false}
+              tickLine={false}
+              interval={4}
+            />
+            <YAxis
+              tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <Tooltip content={<CustomTooltip />} />
+            <ReferenceLine
+              y={dailyAvgCarbon}
+              stroke="var(--text-muted)"
+              strokeDasharray="6 4"
+              label={{
+                value: `Avg: ${dailyAvgCarbon} kg/day`,
+                position: 'right',
+                fill: 'var(--text-muted)',
+                fontSize: 10,
+                fontFamily: 'var(--font-mono)',
+              }}
+            />
+            <Area
+              type="monotone"
+              dataKey="kg_saved"
+              stroke="var(--success)"
+              strokeWidth={2}
+              fill="url(#dailyCarbonGrad)"
+              dot={{ fill: 'var(--success)', r: 2.5, strokeWidth: 0 }}
+              activeDot={{ r: 5, fill: 'var(--success)' }}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </Card>
+
       {/* Hero stat — full-width green-tinted card */}
       <div
         ref={heroRef}
@@ -128,80 +189,22 @@ export default function Carbon() {
         </motion.div>
       </div>
 
-      {/* 30-Day Daily Trend */}
-      <Card className="p-5 mb-6">
-        <h3
-          style={{
-            color: 'var(--text-primary)',
-            fontSize: 13,
-            fontWeight: 600,
-            marginBottom: 16,
-          }}
-        >
-          Daily Carbon Avoidance · Last 30 Days
-        </h3>
-        <ResponsiveContainer width="100%" height={280}>
-          <AreaChart data={dailyCarbonTrend} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
-            <defs>
-              <linearGradient id="dailyCarbonGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--success)" stopOpacity={0.4} />
-                <stop offset="100%" stopColor="var(--success)" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-dim)" />
-            <XAxis
-              dataKey="date"
-              tick={{ fill: 'var(--text-muted)', fontSize: 10 }}
-              axisLine={false}
-              tickLine={false}
-              interval={4}
-            />
-            <YAxis
-              tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <ReferenceLine
-              y={dailyAvgCarbon}
-              stroke="var(--text-muted)"
-              strokeDasharray="6 4"
-              label={{
-                value: `Avg: ${dailyAvgCarbon} kg/day`,
-                position: 'right',
-                fill: 'var(--text-muted)',
-                fontSize: 10,
-                fontFamily: 'var(--font-mono)',
-              }}
-            />
-            <Area
-              type="monotone"
-              dataKey="kg_saved"
-              stroke="var(--success)"
-              strokeWidth={2}
-              fill="url(#dailyCarbonGrad)"
-              dot={{ fill: 'var(--success)', r: 2.5, strokeWidth: 0 }}
-              activeDot={{ r: 5, fill: 'var(--success)' }}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </Card>
-
-      <div className="grid lg:grid-cols-3 gap-6 mb-6">
-        {/* Material breakdown table */}
-        <div className="lg:col-span-2">
-          <Card className="p-5">
+      <div className="grid lg:grid-cols-3 gap-6 mb-6 lg:items-stretch">
+        {/* Material breakdown — stretches to match monthly + YTD column height */}
+        <div className="lg:col-span-2 flex min-h-0 h-full">
+          <Card className="p-5 flex flex-col flex-1 min-h-0 w-full">
             <h3
               style={{
                 color: 'var(--text-primary)',
                 fontSize: 13,
                 fontWeight: 600,
                 marginBottom: 16,
+                flexShrink: 0,
               }}
             >
               Material Breakdown
             </h3>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto flex-1 min-h-0">
               <table className="w-full text-sm">
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--border-dim)' }}>
@@ -226,16 +229,27 @@ export default function Carbon() {
                   {[...byMaterial]
                     .sort((a, b) => b.carbon_saved_kg - a.carbon_saved_kg)
                     .map((m) => {
-                      const totalCarbon = byMaterial.reduce((a, x) => a + x.carbon_saved_kg, 0)
-                      const pct = ((m.carbon_saved_kg / totalCarbon) * 100).toFixed(0)
+                      const pct = ((m.carbon_saved_kg / materialCarbonTotal) * 100).toFixed(0)
                       const factor = (m.carbon_saved_kg / m.weight_kg).toFixed(2)
+                      const ac = getMaterialAccent(m.material)
                       return (
                         <tr
                           key={m.material}
-                          style={{ borderBottom: '1px solid var(--border-dim)' }}
+                          style={{
+                            borderBottom: '1px solid var(--border-dim)',
+                            background: ac.soft,
+                            boxShadow: `inset 3px 0 0 0 ${ac.border}`,
+                          }}
                         >
-                          <td className="px-3 py-3" style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 500 }}>
-                            {m.material}
+                          <td className="px-3 py-3" style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>
+                            <span className="inline-flex items-center gap-2">
+                              <span
+                                className="inline-block rounded-full shrink-0"
+                                style={{ width: 8, height: 8, background: ac.bar }}
+                                aria-hidden
+                              />
+                              {m.material}
+                            </span>
                           </td>
                           <td className="px-3 py-3" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)' }}>
                             {fmtNumber(m.weight_kg)}
@@ -243,7 +257,7 @@ export default function Carbon() {
                           <td className="px-3 py-3" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-muted)' }}>
                             {factor}×
                           </td>
-                          <td className="px-3 py-3" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--teal-light)', fontWeight: 600 }}>
+                          <td className="px-3 py-3" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: ac.bar, fontWeight: 600 }}>
                             {fmtNumber(Math.round(m.carbon_saved_kg))} kg
                           </td>
                           <td className="px-3 py-3" style={{ minWidth: 120 }}>
@@ -257,7 +271,7 @@ export default function Carbon() {
                                   animate={{ width: `${pct}%` }}
                                   transition={{ duration: 0.8, delay: 0.2 }}
                                   className="h-full rounded-full"
-                                  style={{ background: 'var(--teal)' }}
+                                  style={{ background: ac.bar }}
                                 />
                               </div>
                               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', minWidth: 28 }}>
@@ -275,7 +289,7 @@ export default function Carbon() {
         </div>
 
         {/* YTD + Monthly trend */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 min-h-0">
           <Card className="p-5">
             <h3 style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
               Monthly Trend (kg CO₂)

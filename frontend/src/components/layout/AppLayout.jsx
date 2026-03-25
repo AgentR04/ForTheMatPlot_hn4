@@ -22,7 +22,7 @@ const BOTTOM_TABS = {
   ],
   worker: [
     { to: '/tasks',        icon: ClipboardList, label: 'Tasks' },
-    { to: '/scan/BIN-001', icon: QrCode,        label: 'Scan' },
+    { to: '/scan/BIN-042', icon: QrCode,        label: 'Scan' },
   ],
   brand: [
     { to: '/verify', icon: ShieldCheck, label: 'Verify' },
@@ -66,7 +66,7 @@ export default function AppLayout() {
       >
         <Topbar />
 
-        <main className="flex-1 pb-16 md:pb-0 overflow-x-hidden">
+        <main className="flex-1 pb-16 md:pb-0 overflow-x-hidden relative z-0">
           <AnimatePresence mode="wait">
             <Outlet key={location.pathname} />
           </AnimatePresence>
@@ -83,6 +83,11 @@ export default function AppLayout() {
             <NavLink
               key={to}
               to={to}
+              title={
+                role === 'worker'
+                  ? (to === '/tasks' ? fw.tasksNavTooltip : fw.scanNavTooltip)
+                  : undefined
+              }
               className="flex-1 flex flex-col items-center justify-center py-2.5 gap-1 transition-colors"
               style={({ isActive }) => ({
                 color: isActive ? 'var(--teal-light)' : 'var(--text-muted)',

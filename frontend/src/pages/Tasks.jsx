@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  CheckCircle, MapPin, Package, Navigation, Camera, X, GripHorizontal,
+  CheckCircle, MapPin, Navigation, X,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import Card from '../components/ui/Card.jsx'
@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { fmtKg } from '../utils/formatters.js'
 import { useLanguage } from '../context/LanguageContext.jsx'
 import { fieldWorkerCopy } from '../i18n/fieldWorkerCopy.js'
+import { materialColorHex } from '../theme/materialTheme.js'
 
 const INITIAL_TASKS = [
   {
@@ -49,7 +50,6 @@ const INITIAL_TASKS = [
 
 const MATERIALS = ['PET', 'HDPE', 'MIXED', 'EWASTE', 'CARDBOARD']
 const WEIGHT_OPTIONS = ['Under 50 kg', '50–200 kg', 'Over 200 kg']
-const materialColorMap = { PET: '#3B82F6', HDPE: '#0A7E6E', MIXED: '#8B5CF6', EWASTE: '#E07B00', CARDBOARD: '#92400E' }
 
 export default function Tasks() {
   const { user } = useAuth()
@@ -167,6 +167,9 @@ export default function Tasks() {
           {c.dateLine}
         </p>
         <Badge variant="default">{c.workerZoneBadge}</Badge>
+        <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 10 }}>
+          {c.tasksSectionOneLiner ?? c.tasksScreenHelp}
+        </p>
       </div>
 
       {/* All done congratulations */}
@@ -224,7 +227,7 @@ export default function Tasks() {
           {/* Pending tasks first, then completed */}
           {[...pending, ...completed].map((task, i) => {
             const isDone = task.status === 'COMPLETED'
-            const matColor = materialColorMap[task.material_expected] ?? 'var(--teal)'
+            const matColor = materialColorHex(task.material_expected)
 
             return (
               <motion.div
@@ -356,7 +359,6 @@ function BottomSheet({ task, onClose, onSubmit, copy }) {
   const [weightRange, setWeightRange] = useState(task.weight_range)
   const [gps, setGps] = useState(null)
   const [gpsLoading, setGpsLoading] = useState(true)
-  const [photoTaken, setPhotoTaken] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   // Stored weight option values stay in English; only the UI label is localized.
@@ -544,37 +546,6 @@ function BottomSheet({ task, onClose, onSubmit, copy }) {
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Step 4: Photo (optional) */}
-          <div className="mb-6">
-            <p
-              style={{
-                color: 'var(--text-muted)',
-                fontSize: 10,
-                fontFamily: 'var(--font-mono)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-                marginBottom: 8,
-              }}
-            >
-              {copy.stepPhoto}
-            </p>
-            <button
-              onClick={() => setPhotoTaken(!photoTaken)}
-              className="w-full py-6 rounded-lg flex flex-col items-center justify-center gap-2 transition-all"
-              style={{
-                background: photoTaken ? 'var(--teal-dim)' : 'var(--surface)',
-                border: `2px dashed ${photoTaken ? 'var(--teal)' : 'var(--border)'}`,
-                cursor: 'pointer',
-                color: photoTaken ? 'var(--teal-light)' : 'var(--text-muted)',
-              }}
-            >
-              <Camera size={24} />
-              <span style={{ fontSize: 12 }}>
-                {photoTaken ? copy.photoCaptured : copy.tapToAddPhotoOptional}
-              </span>
-            </button>
           </div>
 
           {/* Submit button */}

@@ -1,6 +1,7 @@
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { LanguageProvider } from './context/LanguageContext.jsx'
+import { NotificationsReadProvider } from './context/NotificationsReadContext.jsx'
 import AppLayout  from './components/layout/AppLayout.jsx'
 import RoleGuard  from './components/layout/RoleGuard.jsx'
 
@@ -12,6 +13,7 @@ import Anomalies from './pages/Anomalies.jsx'
 import Carbon    from './pages/Carbon.jsx'
 import EPR       from './pages/EPR.jsx'
 import Passport  from './pages/Passport.jsx'
+import Passports from './pages/Passports.jsx'
 import Scan      from './pages/Scan.jsx'
 import Tasks     from './pages/Tasks.jsx'
 import Verify    from './pages/Verify.jsx'
@@ -19,6 +21,10 @@ import Network   from './pages/Network.jsx'
 import Community from './pages/Community.jsx'
 import Marketplace from './pages/Marketplace.jsx'
 
+import PrivacyPolicy from './pages/PrivacyPolicy.jsx'
+import TermsOfUse    from './pages/TermsOfUse.jsx'
+import DataPolicy    from './pages/DataPolicy.jsx'
+import Contact       from './pages/Contact.jsx'
 
 /**
  * Router structure:
@@ -41,12 +47,17 @@ import Marketplace from './pages/Marketplace.jsx'
  *     /tasks         → worker only
  *     /scan/:bin_id  → worker only
  *     /verify        → brand only
+ *     /passports     → manager + brand (list → /passport/:id)
  */
 const router = createBrowserRouter([
   // ── Public (no shell) ──────────────────────────────────────────
   { path: '/',             element: <Landing /> },
   { path: '/login',        element: <Login /> },
   { path: '/passport/:id', element: <Passport /> },
+  { path: '/privacy-policy', element: <PrivacyPolicy /> },
+  { path: '/terms-of-use',   element: <TermsOfUse /> },
+  { path: '/data-policy',    element: <DataPolicy /> },
+  { path: '/contact',        element: <Contact /> },
 
   // ── Authenticated — AppLayout provides sidebar + topbar ────────
   {
@@ -120,6 +131,14 @@ const router = createBrowserRouter([
           </RoleGuard>
         ),
       },
+      {
+        path: '/passports',
+        element: (
+          <RoleGuard allowedRoles={['manager', 'brand']}>
+            <Passports />
+          </RoleGuard>
+        ),
+      },
 
       // Worker only
       {
@@ -159,7 +178,9 @@ export default function App() {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <NotificationsReadProvider>
+          <RouterProvider router={router} />
+        </NotificationsReadProvider>
       </AuthProvider>
     </LanguageProvider>
   )

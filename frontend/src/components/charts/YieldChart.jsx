@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import {
   AreaChart,
   Area,
@@ -7,16 +7,12 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ReferenceLine,
   ResponsiveContainer,
-  Legend,
 } from 'recharts'
 
 /**
- * 14-day yield data from Mar 11 to Mar 24.
- * Each entry represents the average yield for all batches processed on that day.
- * Mar 22 has a large actual-vs-predicted divergence (17.8pp) — this triggers the drift alert.
- * In production, this data would come from the ml_predictions table aggregated by date.
+ * 14-day yield data — expected (forecast) vs what the plant actually recovered.
+ * Mar 22 is an outlier for demo storytelling (large gap).
  */
 const YIELD_DATA = [
   { date: 'Mar 11', predicted: 86.0, actual: 85.9 },
@@ -30,38 +26,40 @@ const YIELD_DATA = [
   { date: 'Mar 19', predicted: 82.0, actual: 82.1 },
   { date: 'Mar 20', predicted: 71.0, actual: 70.4 },
   { date: 'Mar 21', predicted: 86.0, actual: 85.5 },
-  // Divergence = 86 - 68.2 = 17.8pp → exceeds 15pp threshold → drift alert fires
   { date: 'Mar 22', predicted: 86.0, actual: 68.2 },
   { date: 'Mar 23', predicted: 84.0, actual: 83.8 },
   { date: 'Mar 24', predicted: 85.0, actual: 84.6 },
 ]
 
-/** The y-axis floor at which drift is defined: predicted − 15pp */
-const DRIFT_THRESHOLD_Y = 71
+/** Treat within 5 points as “close to forecast” for a simple headline */
+const CLOSE_THRESHOLD = 5
+/** Days this far apart get called out in copy */
+const ATTENTION_THRESHOLD = 15
 
-/** Custom tooltip showing both values and divergence delta */
 function YieldTooltip({ active, payload, label }) {
   if (!active || !payload || !payload.length) return null
 
-  const pred   = payload.find((p) => p.dataKey === 'predicted')?.value
+  const pred = payload.find((p) => p.dataKey === 'predicted')?.value
   const actual = payload.find((p) => p.dataKey === 'actual')?.value
-  const div    = pred != null && actual != null ? Math.abs(pred - actual).toFixed(1) : null
-  const isDrifting = div != null && parseFloat(div) > 15
+  const gap = pred != null && actual != null ? Math.abs(pred - actual) : null
+  const needsAttention = gap != null && gap > ATTENTION_THRESHOLD
 
   return (
-    <div style={{
-      background: 'var(--card)',
-      border: `1px solid ${isDrifting ? 'var(--danger)' : 'var(--border)'}`,
-      borderRadius: 8,
-      padding: '10px 14px',
-      minWidth: 160,
-    }}>
+    <div
+      style={{
+        background: 'var(--card)',
+        border: `1px solid ${needsAttention ? 'var(--amber)' : 'var(--border)'}`,
+        borderRadius: 8,
+        padding: '10px 14px',
+        minWidth: 168,
+      }}
+    >
       <p style={{ color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontSize: 11, margin: '0 0 8px' }}>
         {label}
       </p>
       {pred != null && (
         <p style={{ color: 'var(--teal-light)', fontSize: 12, margin: '2px 0', fontFamily: 'var(--font-mono)' }}>
-          Predicted: {pred.toFixed(1)}%
+          Expected: {pred.toFixed(1)}%
         </p>
       )}
       {actual != null && (
@@ -69,30 +67,42 @@ function YieldTooltip({ active, payload, label }) {
           Actual: {actual.toFixed(1)}%
         </p>
       )}
-      {div != null && (
-        <p style={{
-          color: isDrifting ? 'var(--danger)' : 'var(--text-muted)',
-          fontSize: 11,
-          margin: '6px 0 0',
-          fontFamily: 'var(--font-mono)',
-        }}>
-          Δ {div}pp {isDrifting && '⚠ DRIFT'}
+      {gap != null && (
+        <p
+          style={{
+            color: needsAttention ? 'var(--amber)' : 'var(--text-muted)',
+            fontSize: 11,
+            margin: '8px 0 0',
+            lineHeight: 1.45,
+          }}
+        >
+          {needsAttention
+            ? `Unusually far apart (${gap.toFixed(1)} points on the scale). Worth a quick look at that day.`
+            : `Within a normal range (${gap.toFixed(1)} points difference).`}
         </p>
       )}
     </div>
   )
 }
 
-/** Minimal custom legend */
 function YieldLegend() {
   return (
     <div className="flex items-center gap-5 text-xs" style={{ fontFamily: 'var(--font-mono)' }}>
       <span className="flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
-        <span style={{ display: 'inline-block', width: 20, height: 2, background: 'var(--teal-light)', opacity: 0.7, borderTop: '2px dashed var(--teal-light)', verticalAlign: 'middle' }} />
-        Predicted
+        <span
+          style={{
+            display: 'inline-block',
+            width: 20,
+            height: 2,
+            opacity: 0.75,
+            borderTop: '2px dashed var(--teal-light)',
+            verticalAlign: 'middle',
+          }}
+        />
+        Expected
       </span>
       <span className="flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
-        <span style={{ display: 'inline-block', width: 20, height: 2, background: 'var(--text-primary)', verticalAlign: 'middle' }} />
+        <span style={{ display: 'inline-block', width: 20, height: 3, background: 'var(--text-primary)', verticalAlign: 'middle', borderRadius: 1 }} />
         Actual
       </span>
     </div>
@@ -100,73 +110,86 @@ function YieldLegend() {
 }
 
 /**
- * YieldChart — dual-line AreaChart comparing ML predicted yield vs actual yield.
- * Detects model drift when predicted and actual diverge by more than 15 percentage points.
- * Designed to occupy 6 of 12 grid columns on the Dashboard.
+ * YieldChart — compares daily “what we thought we’d get” vs “what we got”.
+ * Copy avoids ML jargon; chart stays a simple two-line read.
  */
 export default function YieldChart() {
-  const hasDrift = useMemo(() => {
-    return YIELD_DATA.some(
-      (d) => d.actual != null && Math.abs(d.predicted - d.actual) > 15
+  const summary = useMemo(() => {
+    let closeDays = 0
+    let worst = null
+    for (const d of YIELD_DATA) {
+      if (d.actual == null) continue
+      const gap = Math.abs(d.predicted - d.actual)
+      if (gap <= CLOSE_THRESHOLD) closeDays += 1
+      if (!worst || gap > worst.gap) worst = { date: d.date, gap, predicted: d.predicted, actual: d.actual }
+    }
+    const attentionDays = YIELD_DATA.filter(
+      (d) => d.actual != null && Math.abs(d.predicted - d.actual) > ATTENTION_THRESHOLD
     )
+    return {
+      closeDays,
+      total: YIELD_DATA.length,
+      worst,
+      attentionDays,
+    }
   }, [])
 
-  const driftDate = useMemo(() => {
-    const entry = YIELD_DATA.find(
-      (d) => d.actual != null && Math.abs(d.predicted - d.actual) > 15
-    )
-    return entry?.date ?? null
-  }, [])
+  const hasAttention = summary.attentionDays.length > 0
 
   return (
     <div
       className="rounded-2xl p-4"
       style={{ background: 'var(--card)', border: '1px solid var(--border)', height: '100%' }}
     >
-      {/* Header */}
-      <div className="flex items-start justify-between gap-3 mb-2">
-        <div>
+      <div className="flex items-start justify-between gap-3 mb-2 flex-wrap">
+        <div style={{ minWidth: 200, flex: '1 1 220px' }}>
           <h3 style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, margin: 0 }}>
-            Yield Prediction Accuracy · Last 14 Days
+            Recovery: expected vs actual · last 14 days
           </h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: 11, margin: '3px 0 0' }}>
-            Model drift alert when lines diverge by &gt;15pp
+          <p style={{ color: 'var(--text-muted)', fontSize: 11, margin: '6px 0 0', lineHeight: 1.5 }}>
+            The dashed line is what we planned to recover from incoming material; the solid line and shaded area show what the plant really achieved. When the two hug each other, operations are running as expected.
           </p>
         </div>
         <YieldLegend />
       </div>
 
-      {/* Drift alert banner */}
-      {hasDrift && (
-        <div
-          className="flex items-center gap-2 rounded-lg px-3 py-2 mb-3 text-xs"
-          style={{
-            background: 'var(--danger-dim)',
-            border: '1px solid var(--danger)',
-            color: 'var(--danger)',
-            fontFamily: 'var(--font-mono)',
-          }}
-        >
-          <AlertTriangle size={13} />
-          Model drift detected on {driftDate} — actual yield fell 17.8pp below prediction.
+      {/* Plain-language headline */}
+      <div
+        className="flex items-start gap-2 rounded-xl px-3 py-2.5 mb-3"
+        style={{
+          background: hasAttention ? 'var(--amber-dim)' : 'var(--success-dim)',
+          border: `1px solid ${hasAttention ? 'var(--amber)' : 'var(--success)'}`,
+        }}
+      >
+        {hasAttention ? (
+          <AlertTriangle size={16} style={{ color: 'var(--amber)', flexShrink: 0, marginTop: 1 }} />
+        ) : (
+          <CheckCircle2 size={16} style={{ color: 'var(--success)', flexShrink: 0, marginTop: 1 }} />
+        )}
+        <div>
+          <p style={{ color: 'var(--text-primary)', fontSize: 12, fontWeight: 600, margin: 0, lineHeight: 1.45 }}>
+            {summary.closeDays} of {summary.total} days within about {CLOSE_THRESHOLD} percentage points of the daily forecast
+            {!hasAttention && ' — overall, a steady two weeks.'}
+          </p>
+          {hasAttention && summary.worst && (
+            <p style={{ color: 'var(--text-secondary)', fontSize: 11, margin: '6px 0 0', lineHeight: 1.5 }}>
+              The largest gap was on {summary.worst.date}: we expected about {summary.worst.predicted.toFixed(0)}% recovery but recorded about {summary.worst.actual.toFixed(0)}%.
+              Check that day’s feed quality, downtime, or weighbridge readings — not a “model” issue, just operations data to verify.
+            </p>
+          )}
         </div>
-      )}
+      </div>
 
-      {/* Chart */}
-      <ResponsiveContainer width="100%" height={220}>
-        <AreaChart data={YIELD_DATA} margin={{ top: 8, right: 8, bottom: 0, left: -10 }}>
+      <ResponsiveContainer width="100%" height={240}>
+        <AreaChart data={YIELD_DATA} margin={{ top: 10, right: 10, bottom: 4, left: -8 }}>
           <defs>
-            <linearGradient id="actualAreaFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--teal)" stopOpacity={0.18} />
+            <linearGradient id="yieldActualFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--teal)" stopOpacity={0.2} />
               <stop offset="100%" stopColor="var(--teal)" stopOpacity={0.02} />
             </linearGradient>
           </defs>
 
-          <CartesianGrid
-            strokeDasharray="3 3"
-            stroke="var(--border-dim)"
-            vertical={false}
-          />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border-dim)" vertical={false} />
 
           <XAxis
             dataKey="date"
@@ -177,55 +200,58 @@ export default function YieldChart() {
           />
 
           <YAxis
-            domain={[62, 92]}
+            domain={[60, 92]}
             tick={{ fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'DM Mono, monospace' }}
             tickLine={false}
             axisLine={false}
             tickFormatter={(v) => `${v}%`}
+            width={36}
           />
 
           <Tooltip content={<YieldTooltip />} />
 
-          {/* Drift threshold reference line — sits at predicted − 15pp (≈71%) */}
-          <ReferenceLine
-            y={DRIFT_THRESHOLD_Y}
-            stroke="var(--amber)"
-            strokeDasharray="5 3"
-            strokeWidth={1}
-            label={{
-              value: 'Drift Threshold',
-              fill: 'var(--amber)',
-              fontSize: 10,
-              fontFamily: 'DM Mono, monospace',
-              position: 'insideTopRight',
-            }}
-          />
-
-          {/* Predicted — dashed teal, slightly transparent */}
           <Area
             type="monotone"
             dataKey="predicted"
             stroke="var(--teal-light)"
             strokeWidth={1.5}
-            strokeDasharray="5 3"
-            strokeOpacity={0.7}
+            strokeDasharray="6 4"
+            strokeOpacity={0.85}
             fill="none"
             dot={false}
-            activeDot={{ r: 3, fill: 'var(--teal-light)' }}
+            activeDot={{ r: 4, fill: 'var(--teal-light)', stroke: 'var(--card)', strokeWidth: 2 }}
           />
 
-          {/* Actual — solid white with teal area fill below */}
           <Area
             type="monotone"
             dataKey="actual"
             stroke="var(--text-primary)"
-            strokeWidth={2}
-            fill="url(#actualAreaFill)"
-            dot={false}
-            activeDot={{ r: 3, fill: 'var(--text-primary)' }}
+            strokeWidth={2.2}
+            fill="url(#yieldActualFill)"
+            dot={(props) => {
+              const { cx, cy, payload } = props
+              if (payload?.actual == null) return null
+              const gap = Math.abs(payload.predicted - payload.actual)
+              if (gap <= ATTENTION_THRESHOLD) return null
+              return (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={5}
+                  fill="var(--amber)"
+                  stroke="var(--card)"
+                  strokeWidth={2}
+                />
+              )
+            }}
+            activeDot={{ r: 5, fill: 'var(--text-primary)', stroke: 'var(--card)', strokeWidth: 2 }}
           />
         </AreaChart>
       </ResponsiveContainer>
+
+      <p style={{ color: 'var(--text-muted)', fontSize: 10, margin: '10px 0 0', lineHeight: 1.45, fontFamily: 'var(--font-mono)' }}>
+        Orange dots mark days where actual recovery differed from the daily forecast by more than {ATTENTION_THRESHOLD} percentage points.
+      </p>
     </div>
   )
 }

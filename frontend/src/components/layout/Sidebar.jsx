@@ -8,6 +8,7 @@ import {
 
 import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { useNotificationsRead } from '../../context/NotificationsReadContext.jsx'
 import { useTheme } from '../../context/ThemeContext.jsx'
 import { flaggedBatches } from '../../data/batches.js'
 import { useLanguage } from '../../context/LanguageContext.jsx'
@@ -23,11 +24,19 @@ const ROLE_BADGE = {
 const MANAGER_NAV = [
   { to: '/community', label: 'Community', icon: Users },
   { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
+  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/network',   label: 'Network',  icon: Truck },
+  { to: '/batches',   label: 'Batches', icon: Package },
+  { to: '/anomalies', label: 'Anomalies', icon: AlertTriangle, hasRedDot: true },
+  { to: '/carbon',    label: 'Carbon', icon: Leaf },
+  { to: '/epr',       label: 'EPR Export', icon: FileText },
+  { divider: true },
+  { to: '/passports', label: 'Passports', icon: QrCode },
 ]
 
 const WORKER_NAV = [
   { to: '/tasks',        label: 'My Tasks', icon: ClipboardList },
-  { to: '/scan/BIN-001', label: 'Scan Bin', icon: QrCode },
+  { to: '/scan/BIN-042', label: 'Scan Bin', icon: QrCode },
 ]
 
 const BRAND_NAV = [
@@ -39,12 +48,14 @@ const BRAND_NAV = [
 const PARTNER_NAV = [
   { to: '/community', label: 'Community', icon: Users },
   { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
+  { to: '/passports', label: 'Passports', icon: QrCode },
 ]
 
 const NAV_BY_ROLE = { manager: MANAGER_NAV, worker: WORKER_NAV, brand: BRAND_NAV, partner: PARTNER_NAV }
 
 export default function Sidebar({ collapsed, onToggle }) {
   const { user, role, logout } = useAuth()
+  const { resetReadState } = useNotificationsRead()
   const { theme, toggleTheme, isDark } = useTheme()
   const { lang } = useLanguage()
   const c = fieldWorkerCopy[lang] ?? fieldWorkerCopy.en
@@ -57,7 +68,20 @@ export default function Sidebar({ collapsed, onToggle }) {
     ? (c.demoWorkerName ?? user?.name)
     : user?.name
 
+  const ui =
+    role === 'worker'
+      ? c
+      : {
+          signOutLabel: 'Sign out',
+          lightModeLabel: 'Light mode',
+          darkModeLabel: 'Dark mode',
+          expandSidebarLabel: 'Expand sidebar',
+          collapseSidebarLabel: 'Collapse sidebar',
+          collapseLabel: 'Collapse',
+        }
+
   const handleLogout = () => {
+    if (role) resetReadState(role)
     logout()
     navigate('/')
   }
@@ -160,11 +184,11 @@ export default function Sidebar({ collapsed, onToggle }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 title={
-                  collapsed
-                    ? role === 'worker'
-                      ? (to === '/tasks' ? c.tasksTabLabelLong : c.scanTabLabelLong)
-                      : label
-                    : undefined
+                  role === 'worker'
+                    ? (to === '/tasks' ? c.tasksNavTooltip : c.scanNavTooltip)
+                    : collapsed
+                      ? label
+                      : undefined
                 }
                 className={clsx(
                   'flex items-center rounded-xl mb-0.5 transition-all',
@@ -189,11 +213,11 @@ export default function Sidebar({ collapsed, onToggle }) {
               key={to}
               to={to}
               title={
-                collapsed
-                  ? role === 'worker'
-                    ? (to === '/tasks' ? c.tasksTabLabelLong : c.scanTabLabelLong)
-                    : label
-                  : undefined
+                role === 'worker'
+                  ? (to === '/tasks' ? c.tasksNavTooltip : c.scanNavTooltip)
+                  : collapsed
+                    ? label
+                    : undefined
               }
               className={({ isActive }) =>
                 clsx(
@@ -230,21 +254,23 @@ export default function Sidebar({ collapsed, onToggle }) {
 
       {/* Bottom section */}
       <div className="shrink-0" style={{ borderTop: '1px solid var(--border)' }}>
-        {/* Theme toggle */}
-        <div className={clsx('px-2 pt-2', collapsed && 'flex justify-center')}>
-          <button
-            onClick={toggleTheme}
-            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className={clsx(
-              'flex items-center rounded-xl transition-all',
-              collapsed ? 'justify-center w-10 h-10' : 'gap-3 px-3 py-2 w-full',
-            )}
-            style={{ color: 'var(--text-secondary)', background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            {isDark ? <Sun size={16} strokeWidth={1.6} /> : <Moon size={16} strokeWidth={1.6} />}
-            {!collapsed && <span className="text-sm">{isDark ? c.lightModeLabel : c.darkModeLabel}</span>}
-          </button>
-        </div>
+        {/* Theme toggle — Field Worker uses Topbar theme control to avoid duplicate UI */}
+        {role !== 'worker' && (
+          <div className={clsx('px-2 pt-2', collapsed && 'flex justify-center')}>
+            <button
+              onClick={toggleTheme}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className={clsx(
+                'flex items-center rounded-xl transition-all',
+                collapsed ? 'justify-center w-10 h-10' : 'gap-3 px-3 py-2 w-full',
+              )}
+              style={{ color: 'var(--text-secondary)', background: 'none', border: 'none', cursor: 'pointer' }}
+            >
+              {isDark ? <Sun size={16} strokeWidth={1.6} /> : <Moon size={16} strokeWidth={1.6} />}
+              {!collapsed && <span className="text-sm">{isDark ? ui.lightModeLabel : ui.darkModeLabel}</span>}
+            </button>
+          </div>
+        )}
 
         {/* User info */}
         {!collapsed && user && (
@@ -268,7 +294,7 @@ export default function Sidebar({ collapsed, onToggle }) {
         <div className={clsx('px-2 pb-1', collapsed && 'flex justify-center')}>
           <button
             onClick={handleLogout}
-            title={collapsed ? c.signOutLabel : undefined}
+            title={collapsed ? ui.signOutLabel : undefined}
             className={clsx(
               'flex items-center rounded-xl transition-all',
               collapsed ? 'justify-center w-10 h-10' : 'gap-3 px-3 py-2 w-full',
@@ -276,14 +302,14 @@ export default function Sidebar({ collapsed, onToggle }) {
             style={{ color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}
           >
             <LogOut size={15} strokeWidth={1.6} />
-            {!collapsed && <span className="text-sm">{c.signOutLabel}</span>}
+            {!collapsed && <span className="text-sm">{ui.signOutLabel}</span>}
           </button>
         </div>
 
         <div className={clsx('px-2 pb-4', collapsed && 'flex justify-center')}>
           <button
             onClick={onToggle}
-            title={collapsed ? c.expandSidebarLabel : c.collapseSidebarLabel}
+            title={collapsed ? ui.expandSidebarLabel : ui.collapseSidebarLabel}
             className={clsx(
               'flex items-center rounded-xl transition-all',
               collapsed ? 'justify-center w-10 h-10' : 'gap-2 px-3 py-2 w-full',
@@ -293,7 +319,7 @@ export default function Sidebar({ collapsed, onToggle }) {
             {collapsed ? <ChevronRight size={15} strokeWidth={1.6} /> : (
               <>
                 <ChevronLeft size={15} strokeWidth={1.6} />
-                <span className="text-xs">{c.collapseLabel}</span>
+                <span className="text-xs">{ui.collapseLabel}</span>
               </>
             )}
           </button>

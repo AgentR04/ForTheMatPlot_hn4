@@ -5,7 +5,8 @@ import PageWrapper from '../components/layout/PageWrapper.jsx'
 import Card from '../components/ui/Card.jsx'
 import Badge from '../components/ui/Badge.jsx'
 import Button from '../components/ui/Button.jsx'
-import { batches, statusColors, materialColors } from '../data/batches.js'
+import { batches, statusColors } from '../data/batches.js'
+import MaterialChip from '../components/ui/MaterialChip.jsx'
 import { vendors } from '../data/vendors.js'
 import { getEventsByBatch, eventTypeLabel } from '../data/processEvents.js'
 import { fmtKg, fmtDate, fmtDateTime } from '../utils/formatters.js'
@@ -14,6 +15,9 @@ import clsx from 'clsx'
 
 const STATUS_OPTIONS = ['ALL', 'INTAKE', 'SEGREGATED', 'PROCESSING', 'QC', 'DISPATCHED']
 const MATERIAL_OPTIONS = ['ALL', 'PET', 'HDPE', 'MIXED', 'EWASTE', 'CARDBOARD']
+
+/** Table body scroll: header ~3rem + 10 data rows ~2.75rem each — fixed viewport, scroll inside */
+const BATCH_TABLE_SCROLL_MAX = 'calc(3rem + 2.75rem * 10)'
 
 const statusVariant = {
   INTAKE: 'muted', SEGREGATED: 'warning', PROCESSING: 'info', QC: 'default', DISPATCHED: 'success',
@@ -90,11 +94,20 @@ export default function Batches() {
         </div>
       </Card>
 
-      {/* Table */}
-      <Card>
-        <div className="overflow-x-auto">
+      {/* Table — locked height (~10 rows); scroll inside this card only */}
+      <Card className="overflow-hidden p-0">
+        <div
+          className="overflow-x-auto overflow-y-auto"
+          style={{ maxHeight: BATCH_TABLE_SCROLL_MAX }}
+        >
           <table className="w-full text-sm">
-            <thead>
+            <thead
+              className="sticky top-0 z-[2]"
+              style={{
+                background: 'var(--card)',
+                boxShadow: '0 1px 0 var(--border-dim)',
+              }}
+            >
               <tr style={{ borderBottom: '1px solid var(--border-dim)' }}>
                 {['Batch ID', 'Material', 'Status', 'Weight', 'Trust', 'Vendor', 'Updated', ''].map((h) => (
                   <th key={h} className="px-4 py-3 text-left text-xs" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
@@ -125,9 +138,7 @@ export default function Batches() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="text-xs px-2 py-0.5 rounded" style={{ background: `${materialColors[b.material_type]}22`, color: materialColors[b.material_type], fontFamily: 'var(--font-mono)' }}>
-                        {b.material_type}
-                      </span>
+                      <MaterialChip material={b.material_type} />
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant={statusVariant[b.status]} dot>{b.status}</Badge>
@@ -191,9 +202,7 @@ export default function Batches() {
                 {/* Status + material */}
                 <div className="flex items-center gap-3 mb-6">
                   <Badge variant={statusVariant[selectedBatch.status]} dot>{selectedBatch.status}</Badge>
-                  <span className="text-xs px-2 py-0.5 rounded" style={{ background: `${materialColors[selectedBatch.material_type]}22`, color: materialColors[selectedBatch.material_type], fontFamily: 'var(--font-mono)' }}>
-                    {selectedBatch.material_type}
-                  </span>
+                  <MaterialChip material={selectedBatch.material_type} />
                   {selectedBatch.anomaly_flag && <Badge variant="danger"><AlertTriangle size={9} /> FLAGGED</Badge>}
                 </div>
 
