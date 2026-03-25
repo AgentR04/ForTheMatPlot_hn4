@@ -3,7 +3,6 @@ Anomaly detection node for safeguarding database operations.
 Integrates multi-factor anomaly detection before query execution or data writes.
 """
 
-import json
 import logging
 import os
 from datetime import datetime
@@ -12,7 +11,6 @@ from circulens_nlp_query_agent.agents.state import CirkulensState
 from circulens_nlp_query_agent.safeguards.anomaly_models import (
     OperationMetadata,
     OperationType,
-    XAIExplanation,
 )
 from circulens_nlp_query_agent.safeguards.approval_manager import ApprovalManager
 from circulens_nlp_query_agent.safeguards.baseline_calculator import BaselineCalculator
@@ -44,11 +42,14 @@ def _get_approval_manager() -> ApprovalManager:
     return _approval_manager
 
 
-def _get_baseline_calculator() -> BaselineCalculator:
+def _get_baseline_calculator(db_connection: str) -> BaselineCalculator:
     """Get or create baseline calculator instance"""
     global _baseline_calculator
     if _baseline_calculator is None:
-        _baseline_calculator = BaselineCalculator()
+        if not db_connection:
+            logger.warning("Database connection not available for baseline calculator")
+            return None
+        _baseline_calculator = BaselineCalculator(db_connection)
     return _baseline_calculator
 
 
@@ -68,11 +69,14 @@ def _get_email_service() -> EmailService:
     return _email_service
 
 
-def _get_xai_explainer() -> XAIExplainer:
+def _get_xai_explainer(db_connection: str) -> XAIExplainer:
     """Get or create XAI explainer instance"""
     global _xai_explainer
     if _xai_explainer is None:
-        _xai_explainer = XAIExplainer()
+        if not db_connection:
+            logger.warning("Database connection not available for XAI explainer")
+            return None
+        _xai_explainer = XAIExplainer(db_connection)
     return _xai_explainer
 
 
@@ -134,16 +138,14 @@ async def check_anomalies_node(state: CirkulensState) -> CirkulensState:
             logger.debug("[CHECK_ANOMALIES] Could not determine table name")
             return state
 
-        # Get risk level (threshold from env or default)
-        approval_threshold = os.getenv("ANOMALY_RISK_APPROVAL_THRESHOLD", "HIGH")
-
         # Create operation metadata
         operation_metadata = OperationMetadata(
             operation_id=f"{intent}_{datetime.utcnow().timestamp()}",
             operation_type=operation_type,
             table=table,
-            user_email=state.get("user_email", "unknown"),
+            user_id=state.get("user_id", "unknown"),
             timestamp=datetime.utcnow(),
+            source_service="circulens_agent",
             data=data,
         )
 
@@ -162,8 +164,8 @@ async def check_anomalies_node(state: CirkulensState) -> CirkulensState:
                 )
 
         # Check baseline statistics
-        baseline_calc = _get_baseline_calculator()
-        if operation_type == OperationType.SELECT.value:
+        baseline_calc = _get_baseline_calculator(db_connection)
+        if baseline_calc and operation_type == OperationType.SELECT.value:
             baseline_anomaly = baseline_calc.check_query_baseline(
                 table, operation_metadata
             )
@@ -175,7 +177,11 @@ async def check_anomalies_node(state: CirkulensState) -> CirkulensState:
 
         # If anomalies detected, generate explanation and create approval request
         if anomalies:
-            xai_explainer = _get_xai_explainer()
+            xai_explainer = _get_xai_explainer(db_connection)
+            if not xai_explainer:
+                logger.error("XAI explainer unavailable - cannot generate explanation")
+                state["error"] = "Anomaly detection failed: XAI service unavailable"
+                return state
             xai_explanation = xai_explainer.explain_anomalies(anomalies)
 
             logger.warning(
