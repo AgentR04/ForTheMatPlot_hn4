@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback } from 'react'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  CartesianGrid, Line, ComposedChart, ReferenceArea,
+  CartesianGrid, Line, ComposedChart,
 } from 'recharts'
 import {
   FileCheck, Download, Shield, ExternalLink, Info,
@@ -234,7 +234,7 @@ function buildExportPdf(
     doc.setTextColor(40, 50, 60)
     const declaration =
       'This report was generated from verified traceability data recorded by CIRCULENS. Weights reflect calibrated weighbridge readings at dispatch. Each batch has a resolvable digital passport for auditor verification.\n\n' +
-      'Figures for months outside the selected window are omitted from the batch register but may appear in trend charts for operational context. Projected values are illustrative run-rate estimates only.\n\n' +
+      'Charts cover the selected reporting months only. Projected values are illustrative run-rate estimates from the trailing 3-month average through the end of the selected period.\n\n' +
       'Facility: FAC-DELHI-004 · Verification: CIRCULENS Chain of Custody v1.2 · Intended for EPR evidence packs under PWM Rules 2022 (India).'
     doc.text(declaration, 20, 36, { maxWidth: W - 40 })
 
@@ -267,24 +267,31 @@ export default function EPR() {
   const proratedTarget = useMemo(() => proratedTargetKg(rangeStart, rangeEnd), [rangeStart, rangeEnd])
   const monthSpan = monthsBetweenInclusive(rangeStart, rangeEnd)
 
-  const contextStart = useMemo(() => {
-    const back = addMonths(rangeStart, -3)
-    return back < DATA_FIRST_MONTH ? DATA_FIRST_MONTH : back
-  }, [rangeStart])
-
-  const stackedContext = useMemo(
-    () => monthlyStackedKgByMaterial(dispatchedBatches, contextStart, rangeEnd),
-    [contextStart, rangeEnd],
+  /** Chart + tables for the reporting window only — changes when From/Through change */
+  const stackedChart = useMemo(
+    () => monthlyStackedKgByMaterial(dispatchedBatches, rangeStart, rangeEnd),
+    [rangeStart, rangeEnd],
   )
 
-  const runRate = useMemo(() => trailingAverageKg(stackedContext, rangeEnd, 3), [stackedContext, rangeEnd])
-  const projections = useMemo(() => projectionMonths(stackedContext, rangeEnd, 2), [stackedContext, rangeEnd])
+  /** Last 3 calendar months ending at rangeEnd — stable run-rate for KPI + projection line */
+  const runRateRangeStart = useMemo(() => {
+    const t = addMonths(rangeEnd, -2)
+    return t < DATA_FIRST_MONTH ? DATA_FIRST_MONTH : t
+  }, [rangeEnd])
+
+  const stackedForRunRate = useMemo(
+    () => monthlyStackedKgByMaterial(dispatchedBatches, runRateRangeStart, rangeEnd),
+    [runRateRangeStart, rangeEnd],
+  )
+
+  const runRate = useMemo(() => trailingAverageKg(stackedForRunRate, rangeEnd, 3), [stackedForRunRate, rangeEnd])
+  const projections = useMemo(() => projectionMonths(stackedForRunRate, rangeEnd, 2), [stackedForRunRate, rangeEnd])
 
   const trendComposed = useMemo(() => {
     const months = []
-    let cur = contextStart
+    let cur = rangeStart
     while (cur <= rangeEnd) {
-      const row = stackedContext.find((r) => r.monthKey === cur)
+      const row = stackedChart.find((r) => r.monthKey === cur)
       months.push({
         label: formatMonthShort(cur),
         monthKey: cur,
@@ -304,7 +311,7 @@ export default function EPR() {
       })
     })
     return months
-  }, [contextStart, rangeEnd, stackedContext, projections])
+  }, [rangeStart, rangeEnd, stackedChart, projections])
 
   const mixRows = useMemo(() => {
     if (!summary.length) return []
@@ -317,9 +324,11 @@ export default function EPR() {
   }, [summary, totalKg])
 
   const materialsInChart = useMemo(
-    () => MATERIAL_TYPES_ORDER.filter((mat) => stackedContext.some((r) => (r[mat] ?? 0) > 0)),
-    [stackedContext],
+    () => MATERIAL_TYPES_ORDER.filter((mat) => stackedChart.some((r) => (r[mat] ?? 0) > 0)),
+    [stackedChart],
   )
+
+  const chartRemountKey = `${rangeStart}:${rangeEnd}`
 
   const anomalyCount = useMemo(() => filtered.filter((b) => b.anomaly_flag).length, [filtered])
   const projectedNext = projections[0]?.projected ?? runRate
@@ -494,23 +503,14 @@ export default function EPR() {
             Monthly verified dispatch
           </h3>
           <p className="mb-4 text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            {formatMonthShort(contextStart)}–{formatMonthShort(rangeEnd)} · stacked by material (site palette) · shaded band = selected range
+            {formatMonthShort(rangeStart)}–{formatMonthShort(rangeEnd)} · stacked by material (site palette) · months match reporting period
           </p>
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={stackedContext} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+          <ResponsiveContainer key={`epr-bar-${chartRemountKey}`} width="100%" height={280}>
+            <BarChart data={stackedChart} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border-dim)" vertical={false} />
               <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
               <Tooltip content={<ChartTooltip />} />
-              {stackedContext.some((r) => r.monthKey >= rangeStart && r.monthKey <= rangeEnd) && (
-                <ReferenceArea
-                  x1={formatMonthShort(rangeStart)}
-                  x2={formatMonthShort(rangeEnd)}
-                  fill="var(--text-muted)"
-                  fillOpacity={0.06}
-                  strokeOpacity={0}
-                />
-              )}
               {materialsInChart.map((mat) => (
                 <Bar
                   key={mat}
@@ -577,9 +577,9 @@ export default function EPR() {
           Actual vs monthly target & projection
         </h3>
         <p className="mb-4 text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          Dashed reference = {fmtNumber(EPR_MONTHLY_TARGET_KG)} kg/mo target · dotted = projected from trailing 3-month average
+          Solid points = actual kg in selected months · dashed = {fmtNumber(EPR_MONTHLY_TARGET_KG)} kg/mo target · dotted = projected from trailing 3-mo average (through {formatMonthShort(rangeEnd)})
         </p>
-        <ResponsiveContainer width="100%" height={260}>
+        <ResponsiveContainer key={`epr-trend-${chartRemountKey}`} width="100%" height={260}>
           <ComposedChart data={trendComposed} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border-dim)" vertical={false} />
             <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 9 }} axisLine={false} tickLine={false} interval={0} angle={-16} textAnchor="end" height={48} />
