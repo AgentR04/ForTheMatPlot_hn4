@@ -1,6 +1,7 @@
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { LanguageProvider } from './context/LanguageContext.jsx'
+import { NotificationsReadProvider } from './context/NotificationsReadContext.jsx'
 import AppLayout  from './components/layout/AppLayout.jsx'
 import RoleGuard  from './components/layout/RoleGuard.jsx'
 
@@ -147,7 +148,9 @@ export default function App() {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <NotificationsReadProvider>
+          <RouterProvider router={router} />
+        </NotificationsReadProvider>
       </AuthProvider>
     </LanguageProvider>
   )

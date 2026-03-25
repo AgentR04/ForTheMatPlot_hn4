@@ -15,6 +15,9 @@ import clsx from 'clsx'
 const STATUS_OPTIONS = ['ALL', 'INTAKE', 'SEGREGATED', 'PROCESSING', 'QC', 'DISPATCHED']
 const MATERIAL_OPTIONS = ['ALL', 'PET', 'HDPE', 'MIXED', 'EWASTE', 'CARDBOARD']
 
+/** Table body scroll: header ~3rem + 10 data rows ~2.75rem each — fixed viewport, scroll inside */
+const BATCH_TABLE_SCROLL_MAX = 'calc(3rem + 2.75rem * 10)'
+
 const statusVariant = {
   INTAKE: 'muted', SEGREGATED: 'warning', PROCESSING: 'info', QC: 'default', DISPATCHED: 'success',
 }
@@ -90,11 +93,20 @@ export default function Batches() {
         </div>
       </Card>
 
-      {/* Table */}
-      <Card>
-        <div className="overflow-x-auto">
+      {/* Table — locked height (~10 rows); scroll inside this card only */}
+      <Card className="overflow-hidden p-0">
+        <div
+          className="overflow-x-auto overflow-y-auto"
+          style={{ maxHeight: BATCH_TABLE_SCROLL_MAX }}
+        >
           <table className="w-full text-sm">
-            <thead>
+            <thead
+              className="sticky top-0 z-[2]"
+              style={{
+                background: 'var(--card)',
+                boxShadow: '0 1px 0 var(--border-dim)',
+              }}
+            >
               <tr style={{ borderBottom: '1px solid var(--border-dim)' }}>
                 {['Batch ID', 'Material', 'Status', 'Weight', 'Trust', 'Vendor', 'Updated', ''].map((h) => (
                   <th key={h} className="px-4 py-3 text-left text-xs" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.05em' }}>

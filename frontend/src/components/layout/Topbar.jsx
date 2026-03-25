@@ -6,6 +6,7 @@ import { useTheme } from '../../context/ThemeContext.jsx'
 import { useLanguage } from '../../context/LanguageContext.jsx'
 import { fieldWorkerCopy } from '../../i18n/fieldWorkerCopy.js'
 import { getNotificationsForRole, NOTIFICATION_TAG_META } from '../../data/notifications.js'
+import { useNotificationsRead } from '../../context/NotificationsReadContext.jsx'
 
 const ROUTE_TITLES = {
   '/dashboard': 'Operations Overview',
@@ -13,6 +14,7 @@ const ROUTE_TITLES = {
   '/anomalies': 'Anomaly Review',
   '/carbon':    'Carbon Impact',
   '/epr':       'EPR Compliance',
+  '/network':   'Network Hub',
   '/tasks':     'My Tasks',
   '/verify':    'Verification Portal',
 }
@@ -25,6 +27,7 @@ const ROLE_LABELS = {
 
 export default function Topbar() {
   const { user, logout, role } = useAuth()
+  const { markAsRead, markAllAsRead, isRead } = useNotificationsRead()
   const { isDark, toggleTheme } = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
@@ -53,7 +56,14 @@ export default function Topbar() {
         : ROUTE_TITLES[location.pathname] ?? 'CIRCULENS'
 
   const notifications = getNotificationsForRole(role)
-  const unreadCount = notifications.length
+  const unreadCount = notifications.filter((n) => !isRead(role, n.id)).length
+
+  const notifCopy = (key) => {
+    if (role === 'worker') return fw[key] ?? key
+    if (key === 'clearAllNotificationsLabel') return 'Clear all'
+    if (key === 'markAsReadLabel') return 'Mark read'
+    return key
+  }
 
   useEffect(() => {
     function handleOutside(e) {
@@ -84,8 +94,8 @@ export default function Topbar() {
 
   return (
     <header
-      className="sticky top-0 z-20 flex items-center justify-between shrink-0 px-6 glass-panel"
-      style={{ height: 60 }}
+      className="sticky top-0 flex items-center justify-between shrink-0 px-6 glass-panel"
+      style={{ height: 60, zIndex: 1200 }}
     >
       <h1 style={{ color: 'var(--text-primary)', fontSize: 15, fontWeight: 600, margin: 0, letterSpacing: '-0.2px' }}>
         {pageTitle}
@@ -180,82 +190,137 @@ export default function Topbar() {
 
           {bellOpen && (
             <div
-              className="absolute right-0 top-full mt-2 rounded-2xl overflow-hidden"
-              style={{ width: 320, background: 'var(--card)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-lg)', zIndex: 50 }}
+              className="absolute right-0 top-full mt-2 rounded-2xl overflow-hidden flex flex-col"
+              style={{
+                width: 340,
+                maxHeight: 'min(70vh, 420px)',
+                background: 'var(--card)',
+                border: '1px solid var(--border)',
+                boxShadow: 'var(--shadow-lg)',
+                zIndex: 1300,
+              }}
               role="dialog"
               aria-label={notificationTitle}
             >
-              <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
-                <span style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>{notificationTitle}</span>
-                <span
-                  className="px-2 py-0.5 rounded-full text-xs font-semibold"
+              <div className="flex items-center justify-between gap-2 px-3 py-2.5 shrink-0" style={{ borderBottom: '1px solid var(--border)' }}>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>{notificationTitle}</span>
+                  <span
+                    className="px-2 py-0.5 rounded-full text-xs font-semibold shrink-0"
+                    style={{
+                      background: unreadCount ? 'var(--teal-dim)' : 'var(--surface)',
+                      color: unreadCount ? 'var(--teal-light)' : 'var(--text-muted)',
+                      fontFamily: 'var(--font-mono)',
+                    }}
+                  >
+                    {unreadCount === 0
+                      ? '—'
+                      : role === 'worker' && typeof fw.notificationsUnread === 'function'
+                        ? fw.notificationsUnread(unreadCount)
+                        : `${unreadCount} new`}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={notifications.length === 0 || unreadCount === 0}
+                  onClick={() => markAllAsRead(role, notifications.map((x) => x.id))}
+                  className="text-xs font-medium shrink-0 px-2 py-1 rounded-lg transition-opacity"
                   style={{
-                    background: unreadCount ? 'var(--teal-dim)' : 'var(--surface)',
                     color: unreadCount ? 'var(--teal-light)' : 'var(--text-muted)',
-                    fontFamily: 'var(--font-mono)',
+                    background: 'var(--teal-dim)',
+                    border: '1px solid var(--border)',
+                    cursor: notifications.length === 0 || unreadCount === 0 ? 'not-allowed' : 'pointer',
+                    opacity: notifications.length === 0 || unreadCount === 0 ? 0.5 : 1,
+                    fontFamily: 'var(--font-sans)',
                   }}
                 >
-                  {unreadCount === 0
-                    ? '—'
-                    : role === 'worker' && typeof fw.notificationsUnread === 'function'
-                      ? fw.notificationsUnread(unreadCount)
-                      : `${unreadCount} active`}
-                </span>
+                  {notifCopy('clearAllNotificationsLabel')}
+                </button>
               </div>
 
-              {notifications.length === 0 ? (
-                <p className="px-4 py-4 text-center" style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-                  {emptyNotificationCopy}
-                </p>
-              ) : (
-                notifications.map((n) => {
-                  const meta = NOTIFICATION_TAG_META[n.tag] ?? NOTIFICATION_TAG_META.TASK
-                  return (
-                    <button
-                      key={n.id}
-                      type="button"
-                      onClick={() => {
-                        navigate(n.navigateTo)
-                        setBellOpen(false)
-                      }}
-                      className="w-full text-left px-4 py-3 transition-colors hover:opacity-95"
-                      style={{
-                        borderBottom: '1px solid var(--border)',
-                        background: 'none',
-                        borderLeft: 'none',
-                        borderRight: 'none',
-                        borderTop: 'none',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <div className="flex items-start gap-2 mb-1">
-                        <span
-                          className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide"
+              <div className="overflow-y-auto flex-1 min-h-0">
+                {notifications.length === 0 ? (
+                  <p className="px-4 py-4 text-center" style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+                    {emptyNotificationCopy}
+                  </p>
+                ) : (
+                  notifications.map((n) => {
+                    const meta = NOTIFICATION_TAG_META[n.tag] ?? NOTIFICATION_TAG_META.TASK
+                    const read = isRead(role, n.id)
+                    return (
+                      <div
+                        key={n.id}
+                        className="flex items-stretch gap-0"
+                        style={{
+                          borderBottom: '1px solid var(--border)',
+                          opacity: read ? 0.55 : 1,
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            markAsRead(role, n.id)
+                            navigate(n.navigateTo)
+                            setBellOpen(false)
+                          }}
+                          className="flex-1 min-w-0 text-left px-3 py-3 transition-colors hover:opacity-95"
                           style={{
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <div className="flex items-start gap-2 mb-1">
+                            <span
+                              className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide"
+                              style={{
+                                fontFamily: 'var(--font-mono)',
+                                background: meta.bg,
+                                color: meta.color,
+                              }}
+                            >
+                              {meta.label}
+                            </span>
+                            <p
+                              style={{
+                                color: 'var(--text-primary)',
+                                fontSize: 12,
+                                fontWeight: 600,
+                                margin: 0,
+                                lineHeight: 1.35,
+                              }}
+                            >
+                              {n.title}
+                            </p>
+                          </div>
+                          <p style={{ color: 'var(--text-muted)', fontSize: 11, margin: '4px 0 0', lineHeight: 1.45 }}>{n.body}</p>
+                        </button>
+                        <button
+                          type="button"
+                          title={notifCopy('markAsReadLabel')}
+                          disabled={read}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            markAsRead(role, n.id)
+                          }}
+                          className="shrink-0 px-2.5 py-3 text-[10px] font-semibold text-center self-stretch flex items-center justify-center rounded-none rounded-r-xl"
+                          style={{
+                            color: read ? 'var(--text-muted)' : 'var(--teal-light)',
+                            background: 'var(--surface)',
+                            borderLeft: '1px solid var(--border)',
+                            cursor: read ? 'default' : 'pointer',
                             fontFamily: 'var(--font-mono)',
-                            background: meta.bg,
-                            color: meta.color,
+                            maxWidth: 72,
+                            lineHeight: 1.2,
                           }}
                         >
-                          {meta.label}
-                        </span>
-                        <p
-                          style={{
-                            color: 'var(--text-primary)',
-                            fontSize: 12,
-                            fontWeight: 600,
-                            margin: 0,
-                            lineHeight: 1.35,
-                          }}
-                        >
-                          {n.title}
-                        </p>
+                          {read ? 'Read' : notifCopy('markAsReadLabel')}
+                        </button>
                       </div>
-                      <p style={{ color: 'var(--text-muted)', fontSize: 11, margin: '4px 0 0', lineHeight: 1.45 }}>{n.body}</p>
-                    </button>
-                  )
-                })
-              )}
+                    )
+                  })
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -285,7 +350,7 @@ export default function Topbar() {
           {avatarOpen && (
             <div
               className="absolute right-0 top-full mt-2 rounded-2xl overflow-hidden"
-              style={{ width: 200, background: 'var(--card)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-lg)', zIndex: 50 }}
+              style={{ width: 200, background: 'var(--card)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-lg)', zIndex: 1250 }}
             >
               <div className="px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
                 <p style={{ color: 'var(--text-primary)', fontSize: 12, fontWeight: 600, marginBottom: 1 }}>{displayName}</p>
@@ -326,8 +391,8 @@ export default function Topbar() {
 
       {profileOpen && (
         <div
-          className="fixed inset-0 z-60 flex items-center justify-center px-4"
-          style={{ background: 'rgba(0,0,0,0.45)' }}
+          className="fixed inset-0 flex items-center justify-center px-4"
+          style={{ zIndex: 1400, background: 'rgba(0,0,0,0.45)' }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="profile-modal-title"

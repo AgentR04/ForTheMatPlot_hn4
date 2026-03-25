@@ -59,7 +59,7 @@ export default function AppLayout() {
       >
         <Topbar />
 
-        <main className="flex-1 pb-16 md:pb-0 overflow-x-hidden">
+        <main className="flex-1 pb-16 md:pb-0 overflow-x-hidden relative z-0">
           <AnimatePresence mode="wait">
             <Outlet key={location.pathname} />
           </AnimatePresence>
