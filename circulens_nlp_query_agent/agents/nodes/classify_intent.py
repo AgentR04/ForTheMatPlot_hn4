@@ -17,8 +17,8 @@ SIMULATION
 OTHER
 
 Rules:
-- If the message mentions buying, purchasing, collecting, intake, or receiving material → PURCHASE
-- If the message mentions processing, washing, shredding, baling, segregating material → PROCESSING
+- If the message mentions buying, purchasing, collecting, intake, truck pickup, or receiving material → PURCHASE
+- If the message mentions segregation, sorting, recycling, washing, shredding, baling, or processing material → PROCESSING
 - If the message mentions dispatching, sending, shipping, delivering a batch → DISPATCH
 - If the message asks a question, requests a report, or asks to show data → QUERY
 - If the message mentions simulation or prediction → SIMULATION
