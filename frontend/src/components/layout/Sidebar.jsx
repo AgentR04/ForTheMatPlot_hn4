@@ -31,7 +31,7 @@ const MANAGER_NAV = [
 
 const WORKER_NAV = [
   { to: '/tasks',        label: 'My Tasks', icon: ClipboardList },
-  { to: '/scan/BIN-001', label: 'Scan Bin', icon: QrCode },
+  { to: '/scan/BIN-042', label: 'Scan Bin', icon: QrCode },
 ]
 
 const BRAND_NAV = [
@@ -54,6 +54,18 @@ export default function Sidebar({ collapsed, onToggle }) {
   const displayName = role === 'worker' && user?.email === 'worker@circulens.app'
     ? (c.demoWorkerName ?? user?.name)
     : user?.name
+
+  const ui =
+    role === 'worker'
+      ? c
+      : {
+          signOutLabel: 'Sign out',
+          lightModeLabel: 'Light mode',
+          darkModeLabel: 'Dark mode',
+          expandSidebarLabel: 'Expand sidebar',
+          collapseSidebarLabel: 'Collapse sidebar',
+          collapseLabel: 'Collapse',
+        }
 
   const handleLogout = () => {
     logout()
@@ -228,21 +240,23 @@ export default function Sidebar({ collapsed, onToggle }) {
 
       {/* Bottom section */}
       <div className="shrink-0" style={{ borderTop: '1px solid var(--border)' }}>
-        {/* Theme toggle */}
-        <div className={clsx('px-2 pt-2', collapsed && 'flex justify-center')}>
-          <button
-            onClick={toggleTheme}
-            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className={clsx(
-              'flex items-center rounded-xl transition-all',
-              collapsed ? 'justify-center w-10 h-10' : 'gap-3 px-3 py-2 w-full',
-            )}
-            style={{ color: 'var(--text-secondary)', background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            {isDark ? <Sun size={16} strokeWidth={1.6} /> : <Moon size={16} strokeWidth={1.6} />}
-            {!collapsed && <span className="text-sm">{isDark ? c.lightModeLabel : c.darkModeLabel}</span>}
-          </button>
-        </div>
+        {/* Theme toggle — Field Worker uses Topbar theme control to avoid duplicate UI */}
+        {role !== 'worker' && (
+          <div className={clsx('px-2 pt-2', collapsed && 'flex justify-center')}>
+            <button
+              onClick={toggleTheme}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className={clsx(
+                'flex items-center rounded-xl transition-all',
+                collapsed ? 'justify-center w-10 h-10' : 'gap-3 px-3 py-2 w-full',
+              )}
+              style={{ color: 'var(--text-secondary)', background: 'none', border: 'none', cursor: 'pointer' }}
+            >
+              {isDark ? <Sun size={16} strokeWidth={1.6} /> : <Moon size={16} strokeWidth={1.6} />}
+              {!collapsed && <span className="text-sm">{isDark ? ui.lightModeLabel : ui.darkModeLabel}</span>}
+            </button>
+          </div>
+        )}
 
         {/* User info */}
         {!collapsed && user && (
@@ -266,7 +280,7 @@ export default function Sidebar({ collapsed, onToggle }) {
         <div className={clsx('px-2 pb-1', collapsed && 'flex justify-center')}>
           <button
             onClick={handleLogout}
-            title={collapsed ? c.signOutLabel : undefined}
+            title={collapsed ? ui.signOutLabel : undefined}
             className={clsx(
               'flex items-center rounded-xl transition-all',
               collapsed ? 'justify-center w-10 h-10' : 'gap-3 px-3 py-2 w-full',
@@ -274,14 +288,14 @@ export default function Sidebar({ collapsed, onToggle }) {
             style={{ color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}
           >
             <LogOut size={15} strokeWidth={1.6} />
-            {!collapsed && <span className="text-sm">{c.signOutLabel}</span>}
+            {!collapsed && <span className="text-sm">{ui.signOutLabel}</span>}
           </button>
         </div>
 
         <div className={clsx('px-2 pb-4', collapsed && 'flex justify-center')}>
           <button
             onClick={onToggle}
-            title={collapsed ? c.expandSidebarLabel : c.collapseSidebarLabel}
+            title={collapsed ? ui.expandSidebarLabel : ui.collapseSidebarLabel}
             className={clsx(
               'flex items-center rounded-xl transition-all',
               collapsed ? 'justify-center w-10 h-10' : 'gap-2 px-3 py-2 w-full',
@@ -291,7 +305,7 @@ export default function Sidebar({ collapsed, onToggle }) {
             {collapsed ? <ChevronRight size={15} strokeWidth={1.6} /> : (
               <>
                 <ChevronLeft size={15} strokeWidth={1.6} />
-                <span className="text-xs">{c.collapseLabel}</span>
+                <span className="text-xs">{ui.collapseLabel}</span>
               </>
             )}
           </button>

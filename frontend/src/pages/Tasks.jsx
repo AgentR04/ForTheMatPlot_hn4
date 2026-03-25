@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  CheckCircle, MapPin, Package, Navigation, Camera, X, GripHorizontal,
+  CheckCircle, MapPin, Navigation, X,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import Card from '../components/ui/Card.jsx'
@@ -356,7 +356,6 @@ function BottomSheet({ task, onClose, onSubmit, copy }) {
   const [weightRange, setWeightRange] = useState(task.weight_range)
   const [gps, setGps] = useState(null)
   const [gpsLoading, setGpsLoading] = useState(true)
-  const [photoTaken, setPhotoTaken] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   // Stored weight option values stay in English; only the UI label is localized.
@@ -544,37 +543,6 @@ function BottomSheet({ task, onClose, onSubmit, copy }) {
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Step 4: Photo (optional) */}
-          <div className="mb-6">
-            <p
-              style={{
-                color: 'var(--text-muted)',
-                fontSize: 10,
-                fontFamily: 'var(--font-mono)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-                marginBottom: 8,
-              }}
-            >
-              {copy.stepPhoto}
-            </p>
-            <button
-              onClick={() => setPhotoTaken(!photoTaken)}
-              className="w-full py-6 rounded-lg flex flex-col items-center justify-center gap-2 transition-all"
-              style={{
-                background: photoTaken ? 'var(--teal-dim)' : 'var(--surface)',
-                border: `2px dashed ${photoTaken ? 'var(--teal)' : 'var(--border)'}`,
-                cursor: 'pointer',
-                color: photoTaken ? 'var(--teal-light)' : 'var(--text-muted)',
-              }}
-            >
-              <Camera size={24} />
-              <span style={{ fontSize: 12 }}>
-                {photoTaken ? copy.photoCaptured : copy.tapToAddPhotoOptional}
-              </span>
-            </button>
           </div>
 
           {/* Submit button */}

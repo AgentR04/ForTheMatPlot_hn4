@@ -21,7 +21,7 @@ const BOTTOM_TABS = {
   ],
   worker: [
     { to: '/tasks',        icon: ClipboardList, label: 'Tasks' },
-    { to: '/scan/BIN-001', icon: QrCode,        label: 'Scan' },
+    { to: '/scan/BIN-042', icon: QrCode,        label: 'Scan' },
   ],
   brand: [
     { to: '/verify', icon: ShieldCheck, label: 'Verify' },
