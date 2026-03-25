@@ -28,7 +28,7 @@ const ROLE_LABELS = {
 
 export default function Topbar() {
   const { user, logout, role } = useAuth()
-  const { markAsRead, markAllAsRead, isRead } = useNotificationsRead()
+  const { markAsRead, markAllAsRead, isRead, resetReadState } = useNotificationsRead()
   const { isDark, toggleTheme } = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
@@ -58,10 +58,12 @@ export default function Topbar() {
 
   const notifications = getNotificationsForRole(role)
   const unreadCount = notifications.filter((n) => !isRead(role, n.id)).length
+  const readCount = notifications.filter((n) => isRead(role, n.id)).length
 
   const notifCopy = (key) => {
     if (role === 'worker') return fw[key] ?? key
-    if (key === 'clearAllNotificationsLabel') return 'Clear all'
+    if (key === 'markAllNotificationsReadLabel') return 'Mark all read'
+    if (key === 'resetNotificationsReadLabel') return 'Mark all unread'
     if (key === 'markAsReadLabel') return 'Mark read'
     return key
   }
@@ -78,6 +80,7 @@ export default function Topbar() {
   const handleLogout = () => {
     setAvatarOpen(false)
     setProfileOpen(false)
+    if (role) resetReadState(role)
     logout()
     navigate('/')
   }
@@ -221,22 +224,40 @@ export default function Topbar() {
                         : `${unreadCount} new`}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  disabled={notifications.length === 0 || unreadCount === 0}
-                  onClick={() => markAllAsRead(role, notifications.map((x) => x.id))}
-                  className="text-xs font-medium shrink-0 px-2 py-1 rounded-lg transition-opacity"
-                  style={{
-                    color: unreadCount ? 'var(--teal-light)' : 'var(--text-muted)',
-                    background: 'var(--teal-dim)',
-                    border: '1px solid var(--border)',
-                    cursor: notifications.length === 0 || unreadCount === 0 ? 'not-allowed' : 'pointer',
-                    opacity: notifications.length === 0 || unreadCount === 0 ? 0.5 : 1,
-                    fontFamily: 'var(--font-sans)',
-                  }}
-                >
-                  {notifCopy('clearAllNotificationsLabel')}
-                </button>
+                <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
+                  <button
+                    type="button"
+                    disabled={notifications.length === 0 || readCount === 0}
+                    onClick={() => resetReadState(role)}
+                    className="text-xs font-medium px-2 py-1 rounded-lg transition-opacity"
+                    style={{
+                      color: readCount ? 'var(--text-secondary)' : 'var(--text-muted)',
+                      background: 'var(--surface)',
+                      border: '1px solid var(--border)',
+                      cursor: notifications.length === 0 || readCount === 0 ? 'not-allowed' : 'pointer',
+                      opacity: notifications.length === 0 || readCount === 0 ? 0.5 : 1,
+                      fontFamily: 'var(--font-sans)',
+                    }}
+                  >
+                    {notifCopy('resetNotificationsReadLabel')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={notifications.length === 0 || unreadCount === 0}
+                    onClick={() => markAllAsRead(role, notifications.map((x) => x.id))}
+                    className="text-xs font-medium px-2 py-1 rounded-lg transition-opacity"
+                    style={{
+                      color: unreadCount ? 'var(--teal-light)' : 'var(--text-muted)',
+                      background: 'var(--teal-dim)',
+                      border: '1px solid var(--border)',
+                      cursor: notifications.length === 0 || unreadCount === 0 ? 'not-allowed' : 'pointer',
+                      opacity: notifications.length === 0 || unreadCount === 0 ? 0.5 : 1,
+                      fontFamily: 'var(--font-sans)',
+                    }}
+                  >
+                    {notifCopy('markAllNotificationsReadLabel')}
+                  </button>
+                </div>
               </div>
 
               <div className="overflow-y-auto flex-1 min-h-0">

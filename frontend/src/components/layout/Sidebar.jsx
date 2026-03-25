@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { useNotificationsRead } from '../../context/NotificationsReadContext.jsx'
 import { useTheme } from '../../context/ThemeContext.jsx'
 import { flaggedBatches } from '../../data/batches.js'
 import { useLanguage } from '../../context/LanguageContext.jsx'
@@ -44,6 +45,7 @@ const NAV_BY_ROLE = { manager: MANAGER_NAV, worker: WORKER_NAV, brand: BRAND_NAV
 
 export default function Sidebar({ collapsed, onToggle }) {
   const { user, role, logout } = useAuth()
+  const { resetReadState } = useNotificationsRead()
   const { theme, toggleTheme, isDark } = useTheme()
   const { lang } = useLanguage()
   const c = fieldWorkerCopy[lang] ?? fieldWorkerCopy.en
@@ -69,6 +71,7 @@ export default function Sidebar({ collapsed, onToggle }) {
         }
 
   const handleLogout = () => {
+    if (role) resetReadState(role)
     logout()
     navigate('/')
   }

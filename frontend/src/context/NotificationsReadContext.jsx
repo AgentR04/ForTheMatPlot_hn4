@@ -2,6 +2,9 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 
 const storageKeyFor = (role) => `circulens_notif_read_${role ?? 'guest'}`
 
+/** Roles that may persist notification read IDs (keep in sync with AuthContext roles) */
+const ROLES_WITH_STORAGE = ['manager', 'worker', 'brand']
+
 const NotificationsReadContext = createContext(null)
 
 export function NotificationsReadProvider({ children }) {
@@ -21,6 +24,10 @@ export function NotificationsReadProvider({ children }) {
 
   const persist = useCallback((role, set) => {
     if (!role) return
+    if (set.size === 0) {
+      sessionStorage.removeItem(storageKeyFor(role))
+      return
+    }
     sessionStorage.setItem(storageKeyFor(role), JSON.stringify([...set]))
   }, [])
 
@@ -52,6 +59,23 @@ export function NotificationsReadProvider({ children }) {
     [loadRole, persist]
   )
 
+  /** Drop persisted + in-memory read state for one role (all notifications show as unread again). */
+  const resetReadState = useCallback((role) => {
+    if (!role) return
+    sessionStorage.removeItem(storageKeyFor(role))
+    setReadByRole((prev) => {
+      const next = { ...prev }
+      delete next[role]
+      return next
+    })
+  }, [])
+
+  /** Clear stored read IDs for every known role (e.g. after logout or full demo reset). */
+  const resetAllRolesReadState = useCallback(() => {
+    ROLES_WITH_STORAGE.forEach((r) => sessionStorage.removeItem(storageKeyFor(r)))
+    setReadByRole({})
+  }, [])
+
   const isRead = useCallback(
     (role, id) => {
       const set = readByRole[role] ?? loadRole(role)
@@ -61,8 +85,8 @@ export function NotificationsReadProvider({ children }) {
   )
 
   const value = useMemo(
-    () => ({ markAsRead, markAllAsRead, isRead }),
-    [markAsRead, markAllAsRead, isRead]
+    () => ({ markAsRead, markAllAsRead, isRead, resetReadState, resetAllRolesReadState }),
+    [markAsRead, markAllAsRead, isRead, resetReadState, resetAllRolesReadState]
   )
 
   return (
