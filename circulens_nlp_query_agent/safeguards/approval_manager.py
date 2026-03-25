@@ -1,15 +1,13 @@
 """
 Approval token and workflow management
-Handles JWT tokens, pending operations, and approval state transitions
+Handles approval tokens, pending operations, and approval state transitions
 """
 
-import jwt
 import logging
 import secrets
 from typing import Dict, Optional, Tuple
 from datetime import datetime, timedelta
 from .anomaly_models import (
-    ApprovalToken,
     ApprovalStatus,
     PendingOperation,
     OperationMetadata,
@@ -27,13 +25,9 @@ class ApprovalManager:
         Initialize approval manager
 
         Args:
-            jwt_secret: Secret key for JWT encoding/decoding
+            jwt_secret: Legacy parameter (unused; kept for backward compatibility)
             approval_timeout_hours: Hours until approval tokens expire
         """
-        if len(jwt_secret) < 32:
-            raise ValueError("JWT secret must be at least 32 characters")
-
-        self.jwt_secret = jwt_secret
         self.approval_timeout_hours = approval_timeout_hours
 
         # In-memory storage of pending operations
@@ -46,29 +40,17 @@ class ApprovalManager:
         admin_email: str
     ) -> str:
         """
-        Create JWT approval token
+        Create opaque approval token
 
         Args:
             operation_id: Operation ID to approve
             admin_email: Admin email for verification
 
         Returns:
-            JWT token string
+            Random token string
         """
-        now = datetime.utcnow()
-        expires_at = now + timedelta(hours=self.approval_timeout_hours)
-
-        payload = {
-            'operation_id': operation_id,
-            'admin_email': admin_email,
-            'issued_at': now.isoformat(),
-            'expires_at': expires_at.isoformat(),
-            'type': 'anomaly_approval',
-            'nonce': secrets.token_hex(16)  # Prevent replay attacks
-        }
-
         try:
-            token = jwt.encode(payload, self.jwt_secret, algorithm='HS256')
+            token = secrets.token_urlsafe(32)
             logger.info(f"Created approval token for operation {operation_id}")
             return token
         except Exception as e:
@@ -77,7 +59,7 @@ class ApprovalManager:
 
     def validate_token(self, token: str) -> Tuple[Optional[str], bool]:
         """
-        Validate JWT token and return operation_id
+        Validate token and return operation_id
 
         Args:
             token: JWT token to validate
@@ -86,30 +68,13 @@ class ApprovalManager:
             Tuple of (operation_id, is_valid)
         """
         try:
-            payload = jwt.decode(token, self.jwt_secret, algorithms=['HS256'])
-
-            # Check expiration
-            expires_at = datetime.fromisoformat(payload['expires_at'])
-            if datetime.utcnow() > expires_at:
-                logger.warning(f"Token expired: {payload.get('operation_id')}")
+            pending_op = self.get_pending_operation(token)
+            if not pending_op:
                 return None, False
+            return pending_op.operation_id, True
 
-            # Verify type
-            if payload.get('type') != 'anomaly_approval':
-                logger.warning("Invalid token type")
-                return None, False
-
-            operation_id = payload.get('operation_id')
-            return operation_id, True
-
-        except jwt.ExpiredSignatureError:
-            logger.warning("Token has expired")
-            return None, False
-        except jwt.InvalidTokenError as e:
-            logger.warning(f"Invalid token: {str(e)}")
-            return None, False
         except Exception as e:
-            logger.error(f"Error validating token: {str(e)}")
+            logger.warning(f"Invalid or expired token: {str(e)}")
             return None, False
 
     def store_pending_operation(

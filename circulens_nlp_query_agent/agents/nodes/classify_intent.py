@@ -7,6 +7,48 @@ from circulens_nlp_query_agent.utils.gemini import call_gemini
 logger = logging.getLogger("circulens.nodes.classify_intent")
 
 
+def _looks_like_query(text: str) -> bool:
+    t = (text or "").strip().lower()
+    if not t:
+        return False
+    if "?" in t:
+        return True
+    query_markers = [
+        "what",
+        "show",
+        "list",
+        "find",
+        "how much",
+        "last chat",
+        "previous chat",
+        "chat history",
+        "conversation history",
+        "tell me",
+    ]
+    return any(marker in t for marker in query_markers)
+
+
+def _looks_like_processing(text: str) -> bool:
+    t = (text or "").strip().lower()
+    if not t:
+        return False
+    processing_markers = [
+        "segregat",
+        "segregation",
+        "sort",
+        "sorting",
+        "process",
+        "processing",
+        "recycl",
+        "shred",
+        "wash",
+        "bale",
+        "parent batch",
+        "child batch",
+    ]
+    return any(marker in t for marker in processing_markers)
+
+
 CLASSIFY_SYSTEM_PROMPT = (
 """You are a classifier. You must respond with exactly one word from this list:
 PURCHASE
@@ -34,15 +76,42 @@ async def classify_intent_node(state: CirkulensState) -> CirkulensState:
         state["trace_id"] = new_trace_id()
 
     try:
+        prior = state.get("prior_messages") or []
+        history_lines = []
+        for msg in prior[-6:]:
+            role = (msg.get("role") or "user").upper()
+            content = (msg.get("content") or "").strip()
+            if content:
+                history_lines.append(f"{role}: {content}")
+
+        prompt = state.get("raw_input", "")
+        if history_lines:
+            prompt = (
+                "Use history only as supporting context. Prioritize the latest USER message if conflict exists.\n\n"
+                f"Conversation history:\n" + "\n".join(history_lines) + "\n\n"
+                f"Latest user message:\n{state.get('raw_input', '')}"
+            )
+
         result = await call_gemini(
-            prompt=state.get("raw_input", ""),
+            prompt=prompt,
             system_prompt=CLASSIFY_SYSTEM_PROMPT,
             temperature=0.0,
             max_tokens=8,
         )
         logger.info(f"[CLASSIFY] raw model response={result!r}")
         intent = result.strip().upper()
-        state["intent"] = intent if intent in VALID_INTENTS else "OTHER"
+        if intent not in VALID_INTENTS:
+            intent = "OTHER"
+
+        # Deterministic override: segregation/processing phrases must route to PROCESSING.
+        if _looks_like_processing(state.get("raw_input", "")):
+            intent = "PROCESSING"
+
+        # Deterministic fallback for conversational questions to avoid false OTHER blocks.
+        if intent == "OTHER" and _looks_like_query(state.get("raw_input", "")):
+            intent = "QUERY"
+
+        state["intent"] = intent
         logger.info(f"[CLASSIFY] resolved intent={state['intent']}")
     except Exception as e:
         state["intent"] = "OTHER"

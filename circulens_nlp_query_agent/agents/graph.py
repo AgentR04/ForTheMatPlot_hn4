@@ -12,6 +12,7 @@ from circulens_nlp_query_agent.agents.nodes import (
     extract_query_filter_node,
     log_trace_node,
     narrate_results_node,
+    load_chat_context_node,
     self_correct_node,
     validate_entities_node,
     validate_sql_guardrails_node,
@@ -26,7 +27,7 @@ _graph = None
 def _route_start(state: CirkulensState) -> str:
     if state.get("confirmation_pending"):
         return "confirmation_gate_node"
-    return "classify_intent_node"
+    return "load_chat_context_node"
 
 
 def _route_after_permissions(state: CirkulensState) -> str:
@@ -77,6 +78,14 @@ def _route_after_sql_validation(state: CirkulensState) -> str:
     return "check_anomalies_node"
 
 
+def _route_after_build_sql(state: CirkulensState) -> str:
+    if state.get("error"):
+        return "error_node"
+    if state.get("serve_from_context"):
+        return "log_trace_node"
+    return "validate_sql_guardrails_node"
+
+
 def _route_after_anomaly_check(state: CirkulensState) -> str:
     """Route after anomaly check - handles both QUERY and WRITE paths"""
     if state.get("error"):
@@ -104,6 +113,7 @@ def build_graph():
     graph = StateGraph(CirkulensState)
 
     graph.add_node("classify_intent_node", classify_intent_node)
+    graph.add_node("load_chat_context_node", load_chat_context_node)
     graph.add_node("check_role_permission_node", check_role_permission_node)
     graph.add_node("extract_entities_node", extract_entities_node)
     graph.add_node("validate_entities_node", validate_entities_node)
@@ -120,9 +130,10 @@ def build_graph():
     graph.add_node("error_node", error_node)
 
     graph.add_conditional_edges(START, _route_start, {
-        "classify_intent_node": "classify_intent_node",
+        "load_chat_context_node": "load_chat_context_node",
         "confirmation_gate_node": "confirmation_gate_node",
     })
+    graph.add_edge("load_chat_context_node", "classify_intent_node")
     graph.add_edge("classify_intent_node", "check_role_permission_node")
     graph.add_conditional_edges(
         "check_role_permission_node",
@@ -157,7 +168,15 @@ def build_graph():
     )
 
     graph.add_edge("extract_query_filter_node", "build_sql_node")
-    graph.add_edge("build_sql_node", "validate_sql_guardrails_node")
+    graph.add_conditional_edges(
+        "build_sql_node",
+        _route_after_build_sql,
+        {
+            "validate_sql_guardrails_node": "validate_sql_guardrails_node",
+            "log_trace_node": "log_trace_node",
+            "error_node": "error_node",
+        },
+    )
     graph.add_conditional_edges(
         "validate_sql_guardrails_node",
         _route_after_sql_validation,

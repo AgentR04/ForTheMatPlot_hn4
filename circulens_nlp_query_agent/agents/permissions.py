@@ -1,9 +1,9 @@
 ROLE_PERMISSIONS: dict[str, dict] = {
     "field_worker": {
-        "allowed_intents": ["QUERY"],
-        "allowed_tables": ["collection_events"],
-        "allowed_operations": ["SELECT"],
-        "can_write": False,
+        "allowed_intents": ["PURCHASE", "QUERY"],
+        "allowed_tables": ["batches", "collection_events"],
+        "allowed_operations": ["SELECT", "INSERT"],
+        "can_write": True,
     },
     "plant_manager": {
         "allowed_intents": ["PURCHASE", "PROCESSING", "DISPATCH", "QUERY"],

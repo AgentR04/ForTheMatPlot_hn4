@@ -9,7 +9,11 @@ from circulens_nlp_query_agent.agents.graph import run_graph
 from circulens_nlp_query_agent.agents.nodes.common import new_trace_id
 from circulens_nlp_query_agent.agents.state import CirkulensState
 from circulens_nlp_query_agent.models.schemas import NLPProcessRequest, NLPProcessResponse
-from circulens_nlp_query_agent.utils.db import execute_query
+from circulens_nlp_query_agent.utils.mongo import (
+    append_message,
+    get_or_create_session_id,
+    get_user_history,
+)
 
 logger = logging.getLogger("circulens.router")
 
@@ -35,6 +39,8 @@ async def process_nlp(request: NLPProcessRequest, background_tasks: BackgroundTa
     logger.info(f"[ROUTER] POST /api/nlp/process | user={request.user_id} | role={request.role} | confirmed={request.confirmed}")
     background_tasks.add_task(_cleanup_pending_states)
 
+    session_id = get_or_create_session_id(request.user_id, request.session_id)
+
     if request.state_token:
         payload = pending_states.get(request.state_token)
         if not payload:
@@ -45,10 +51,12 @@ async def process_nlp(request: NLPProcessRequest, background_tasks: BackgroundTa
         state["cancellation_requested"] = not bool(request.confirmed)
         state["confirmation_pending"] = True
         state["channel"] = request.channel
+        state["session_id"] = session_id
     else:
         state = {
             "raw_input": request.raw_input,
             "user_id": request.user_id,
+            "session_id": session_id,
             "role": request.role,
             "channel": request.channel,
             "intent": "OTHER",
@@ -66,9 +74,40 @@ async def process_nlp(request: NLPProcessRequest, background_tasks: BackgroundTa
             "response_to_user": "",
             "error": "",
             "trace_id": new_trace_id(),
+            "prior_messages": [],
+            "context_window_used": 0,
         }
 
+    # Persist incoming user message before graph execution.
+    try:
+        append_message(
+            user_id=state.get("user_id", ""),
+            session_id=state.get("session_id", session_id),
+            role="user",
+            content=request.raw_input,
+            channel=request.channel,
+            trace_id=state.get("trace_id"),
+            intent=state.get("intent"),
+        )
+    except Exception as exc:
+        logger.error(f"[ROUTER] failed to save user message: {exc}", exc_info=True)
+
     final_state = await run_graph(state)
+
+    # Persist assistant response after graph execution.
+    try:
+        append_message(
+            user_id=final_state.get("user_id", ""),
+            session_id=final_state.get("session_id", session_id),
+            role="assistant",
+            content=final_state.get("response_to_user") or "",
+            channel=final_state.get("channel", request.channel),
+            trace_id=final_state.get("trace_id"),
+            intent=final_state.get("intent"),
+            metadata={"confirmation_pending": bool(final_state.get("confirmation_pending", False))},
+        )
+    except Exception as exc:
+        logger.error(f"[ROUTER] failed to save assistant message: {exc}", exc_info=True)
 
     response_token = None
     if final_state.get("confirmation_pending"):
@@ -84,6 +123,7 @@ async def process_nlp(request: NLPProcessRequest, background_tasks: BackgroundTa
         response=final_state.get("response_to_user") or "Unable to process request.",
         confirmation_pending=bool(final_state.get("confirmation_pending", False)),
         state_token=response_token,
+        session_id=final_state.get("session_id", session_id),
         intent=final_state.get("intent", "OTHER"),
         trace_id=final_state.get("trace_id", ""),
     )
@@ -93,17 +133,9 @@ async def process_nlp(request: NLPProcessRequest, background_tasks: BackgroundTa
 
 
 @router.get("/history/{user_id}")
-async def get_history(user_id: str) -> dict[str, Any]:
-    sql = """
-    SELECT trace_id, user_id, role, raw_input, intent, extracted_json,
-           generated_sql, retry_count, confirmed, created_at
-    FROM agent_traces
-    WHERE user_id = :user_id
-    ORDER BY created_at DESC
-    LIMIT 20
-    """
+async def get_history(user_id: str, limit: int = 50, session_id: str | None = None) -> dict[str, Any]:
     try:
-        rows = execute_query(sql, {"user_id": user_id})
+        rows = get_user_history(user_id=user_id, limit=limit, session_id=session_id)
         return {"user_id": user_id, "history": rows}
     except Exception as exc:
         logger.error(f"[ROUTER] history fetch failed for user={user_id}: {exc}", exc_info=True)

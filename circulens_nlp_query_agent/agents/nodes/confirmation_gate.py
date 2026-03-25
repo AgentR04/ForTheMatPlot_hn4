@@ -20,12 +20,19 @@ async def confirmation_gate_node(state: CirkulensState) -> CirkulensState:
         return state
 
     payload = state.get("extracted_entity_json", {})
+    display_type = payload.get("event_type") or state.get("intent") or "PURCHASE"
+    if str(display_type).upper() == "PURCHASE":
+        display_type = "COLLECTING"
+
     message = (
         "Confirm this entry?\n"
-        f"-> Type: {payload.get('event_type') or state.get('intent') or 'PURCHASE'}\n"
+        f"-> Type: {display_type}\n"
+        f"-> Batch: {payload.get('batch_id') or state.get('batch_id') or 'auto-generate'}\n"
+        f"-> Parent Batch: {payload.get('parent_batch_id') or 'none'}\n"
         f"-> Material: {payload.get('material_type') or 'not specified'}\n"
         f"-> Quantity: {payload.get('quantity_kg') or 'not specified'} kg\n"
         f"-> Vendor: {payload.get('vendor_id') or 'not specified'}\n"
+        f"-> Source: {payload.get('source_type') or 'not specified'}\n"
         f"-> Date: {payload.get('date') or now_date_iso()}\n\n"
         "Reply with CONFIRM to proceed or CANCEL to abort."
     )

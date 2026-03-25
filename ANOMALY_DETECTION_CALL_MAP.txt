@@ -1,0 +1,355 @@
+================================================================================
+ANOMALY DETECTION CALL MAP - circulens_nlp_query_agent
+================================================================================
+
+This document maps every location where anomaly detection is called in the
+application, with detailed information about what triggers each call and what
+it does.
+
+================================================================================
+1. ANOMALY DETECTION ENTRY POINT
+================================================================================
+
+File: circulens_nlp_query_agent/agents/nodes/check_anomalies.py
+Function: check_anomalies_node(state: CirkulensState) -> CirkulensState
+Location: async function at line 84
+
+This is the main orchestrator for all anomaly detection. It's called before
+any database operation is executed.
+
+Trigger: Runs for all intents except "OTHER" (QUERY, PURCHASE, PROCESSING, DISPATCH)
+
+================================================================================
+2. ANOMALY DETECTION CALL #1: Domain Rules Check
+================================================================================
+
+Function: domain_engine.check_domain_rules(operation_metadata)
+Location: check_anomalies.py line 159
+Caller: check_anomalies_node()
+
+Applies To: ALL operation types (QUERY, PURCHASE, PROCESSING, DISPATCH)
+Condition: Required for all operations
+
+Implementation File: circulens_nlp_query_agent/safeguards/domain_rules.py
+Class: DomainRuleEngine
+
+What it checks:
+  • GPS coordinate violations (e.g., batches jumping between impossible locations)
+  • Batch status transition validity (e.g., COLLECTION -> SEGREGATION -> RECYCLING sequence)
+  • Weight conservation rules (input ≈ output, loss % within 5-35% range)
+  • Processing time constraints
+  • Material type compatibility
+
+Returns: Anomaly object if violation detected, None otherwise
+
+Example Workflow:
+  1. Operation metadata created with table (collection_events, process_events)
+  2. Domain rules engine called with operation_metadata
+  3. Validates against business rules (e.g., weight loss sanity checks)
+  4. If violation found, Anomaly object returned with type='domain'
+
+================================================================================
+3. ANOMALY DETECTION CALL #2: Baseline Statistics Check
+================================================================================
+
+Function: baseline_calc.check_query_baseline(table, operation_metadata)
+Location: check_anomalies.py line 168
+Caller: check_anomalies_node()
+
+Applies To: QUERY operations ONLY
+Condition: Only if operation_type == OperationType.SELECT.value
+
+Implementation File: circulens_nlp_query_agent/safeguards/baseline_calculator.py
+Class: BaselineCalculator
+
+What it checks:
+  • Statistical anomalies against 30-day rolling baselines
+  • Z-score deviations (alert if |z-score| > 3)
+  • Percentile ranks (unusual if outside normal distribution)
+  • Metric-specific thresholds (loss_pct, yield %, processing time)
+
+Returns: Anomaly object if statistical anomaly detected, None otherwise
+
+Database Query:
+  • Reads from: batches, process_events, collection_events tables
+  • Calculates: mean, std, p50, p95, p99 for key metrics
+  • Caches results for 60 minutes to avoid repeated DB hits
+
+Example Scenario:
+  User queries: "show yield percentage for all batches"
+  1. Query intent recognized → operation_type = SELECT
+  2. Baseline calculator called
+  3. Queries last 30 days of yield_pct data
+  4. If yield_pct = 45% and baseline = 8% ± 2%, flag as anomaly (z-score > 3)
+
+================================================================================
+4. ANOMALY DETECTION CALL #3: XAI Explanation Generation
+================================================================================
+
+Function: xai_explainer.explain_anomalies(anomalies, operation, baselines)
+Location: check_anomalies.py line 176
+Caller: check_anomalies_node()
+
+Applies To: Any operation with detected anomalies
+Condition: Only if anomalies list is not empty
+
+Implementation File: circulens_nlp_query_agent/safeguards/xai_explainer.py
+Class: XAIExplainer
+
+What it does:
+  • Generates human-readable explanations for anomalies
+  • Calculates overall risk level (LOW, MEDIUM, HIGH, CRITICAL)
+  • Extracts top contributing factors
+  • Provides historical context ("First time in 90 days", "5th occurrence this month")
+  • Generates recommendations (APPROVE, APPROVE_AFTER_REVIEW, REJECT, etc.)
+
+Returns: XAIExplanation object with:
+  - risk_level: str (low, medium, high, critical)
+  - anomalies: List[Anomaly]
+  - top_factors: List[Dict] (factor name, contribution %, explanation)
+  - historical_context: str
+  - recommendation: str
+  - summary: str
+
+Risk Calculation Logic:
+  • CRITICAL: Multiple high-deviation anomalies OR z-score > 4
+  • HIGH: Single high-deviation anomaly OR z-score 3-4
+  • MEDIUM: Low-to-moderate deviations OR z-score 2-3
+  • LOW: Minor deviations within expected variance
+
+Example Output:
+  {
+    "risk_level": "HIGH",
+    "summary": "Detected 2 anomalies - weight loss exceeds threshold and processing time unusual",
+    "anomalies": [...],
+    "top_factors": [
+        {"factor": "loss_pct", "contribution": "65%", "explanation": "13% loss vs 8% baseline"},
+        {"factor": "processing_time", "contribution": "35%", "explanation": "120 min vs 85 min average"}
+    ],
+    "historical_context": "First time both metrics deviate simultaneously",
+    "recommendation": "APPROVE_AFTER_REVIEW"
+  }
+
+================================================================================
+5. ANOMALY DETECTION CALL #4-6: Approval Workflow (Conditional)
+================================================================================
+
+These calls are triggered ONLY if anomalies are detected with HIGH/CRITICAL risk.
+
+Location: check_anomalies.py lines 185-197
+Caller: check_anomalies_node()
+
+CALL #4: approval_manager.create_token(operation_id, admin_email)
+  Location: Line 185
+  Creates JWT token for admin to approve/reject operation
+  Returns: token_string
+
+CALL #5: approval_manager.store_pending_operation(...)
+  Location: Line 191
+  Stores pending operation in memory with TTL (24 hours)
+  Tracks: operation_id, token, metadata, XAI explanation, admin_email
+
+CALL #6: email_service.send_approval_request(...)
+  Location: Line 197
+  Sends email to admin with:
+    - Operation details
+    - Anomalies detected
+    - XAI risk assessment
+    - Approval/rejection link (includes token)
+
+================================================================================
+OPERATION FLOW DIAGRAM
+================================================================================
+
+User Input (raw_input, user_id, role)
+    ↓
+Intent Classification (QUERY, PURCHASE, PROCESSING, DISPATCH, or OTHER)
+    ↓
+[If OTHER: Skip anomaly detection] → Proceed
+[If not OTHER: Enter check_anomalies_node]
+    ↓
+├─→ CALL #1: domain_engine.check_domain_rules()
+│   ├─ Returns Anomaly? → Add to anomalies list
+│   └─ Returns None? → Continue
+    ↓
+├─→ [If SELECT operation] CALL #2: baseline_calc.check_query_baseline()
+│   ├─ Returns Anomaly? → Add to anomalies list
+│   └─ Returns None? → Continue
+    ↓
+├─→ [If anomalies detected] CALL #3: xai_explainer.explain_anomalies()
+│   ├─ Returns XAIExplanation with risk_level
+│   └─ If risk=HIGH/CRITICAL:
+│       ├─ CALL #4: create_token()
+│       ├─ CALL #5: store_pending_operation()
+│       ├─ CALL #6: send_approval_request()
+│       └─ Set approval_pending=True → Await admin decision
+│   └─ If risk=LOW/MEDIUM:
+│       └─ Log warning → Continue to execution
+│
+└─→ No anomalies? → Log info → Proceed to execution
+
+================================================================================
+TABLES INVOLVED IN ANOMALY DETECTION
+================================================================================
+
+READ operations (no data modified):
+  • batches: Batch metadata (batch_id, status, material_type, intake_weight)
+  • process_events: Processing history (event_type, input_weight, output_weight, loss_pct)
+  • collection_events: Collection records (vendor_id, weight, location)
+  • ml_predictions: Anomaly predictions from ML models
+  • batch_lineage: Historical transformations for weight conservation
+
+WRITE operations (checked if appropriate):
+  • collection_events: Written by PURCHASE intent
+  • process_events: Written by PROCESSING and DISPATCH intents
+
+NO WRITE happens during anomaly detection. Anomaly detection is READ-ONLY.
+
+================================================================================
+ENVIRONMENT VARIABLES REQUIRED
+================================================================================
+
+ANOMALY_JWT_SECRET
+  - Required: YES
+  - Min length: 32 characters
+  - Used for: Creating/validating approval tokens
+  - If missing: Anomaly detection disabled (logs warning)
+
+NEON_DB_CONNECTION_STRING
+  - Required: YES for anomaly detection
+  - Format: postgresql://user:password@host:port/database
+  - Used by: BaselineCalculator, DomainRuleEngine
+  - If missing: Anomaly detection disabled (logs warning)
+
+ADMIN_EMAIL
+  - Required: For approval workflow (CALL #6)
+  - Used for: Sending approval request emails
+  - If missing: Email step skipped, but anomalies still detected
+
+================================================================================
+PERFORMANCE CHARACTERISTICS
+================================================================================
+
+Domain Rules Check (CALL #1):
+  • Database queries: 1-3 (depends on operation type)
+  • Typical latency: 50-200ms
+  • Cached: No (real-time check required)
+  • Scalability: O(1) - constant time per rule
+
+Baseline Statistics Check (CALL #2):
+  • Database queries: 1 aggregation query
+  • Typical latency: 200-500ms (first call), <50ms (cached)
+  • Cached: YES (60-minute TTL)
+  • Scalability: O(log n) - indexed range queries
+
+XAI Explanation (CALL #3):
+  • Database queries: 0-2 (for historical context)
+  • Typical latency: 100-300ms
+  • Cached: No
+  • Scalability: O(a) where a = number of anomalies (usually 1-5)
+
+Total Check Overhead:
+  • First call: ~500-1000ms
+  • Cached call: ~200-300ms
+  • No high-risk anomalies: ~100-200ms
+
+================================================================================
+LOGGING & MONITORING
+================================================================================
+
+Logger: "circulens.nodes.check_anomalies"
+
+Key log messages:
+  [CHECK_ANOMALIES] Anomaly detection disabled
+  [CHECK_ANOMALIES] Skipping unsupported intent: {intent}
+  [CHECK_ANOMALIES] Domain rule violation: {description}
+  [CHECK_ANOMALIES] Baseline anomaly: {description}
+  [CHECK_ANOMALIES] Detected {count} anomalies - Risk: {risk_level}
+  [CHECK_ANOMALIES] Approval request created: {operation_id}
+  [CHECK_ANOMALIES] No anomalies detected - proceeding
+  [CHECK_ANOMALIES] Error during anomaly check: {error}
+
+================================================================================
+TESTING ANOMALY DETECTION
+================================================================================
+
+Unit Tests Located In:
+  • circulens_nlp_query_agent/safeguards/tests/test_domain_rules.py
+  • circulens_nlp_query_agent/safeguards/tests/test_baseline_calculator.py
+  • circulens_nlp_query_agent/safeguards/tests/test_xai_explainer.py
+  • circulens_nlp_query_agent/safeguards/tests/test_approval_manager.py
+
+Integration Tests:
+  • circulens_nlp_query_agent/safeguards/tests/test_check_anomalies_node.py
+    - Tests real anomaly detection without mocks
+    - Requires database connection
+    - Tests all 6 calls in sequence
+
+How to Run:
+  pytest circulens_nlp_query_agent/safeguards/tests/ -v
+
+Run Specific Test:
+  pytest circulens_nlp_query_agent/safeguards/tests/test_check_anomalies_node.py -v
+
+================================================================================
+TROUBLESHOOTING
+================================================================================
+
+Symptom: Anomaly detection disabled (warning in logs)
+  Cause: ANOMALY_JWT_SECRET not set or < 32 characters
+  Fix: export ANOMALY_JWT_SECRET="your-32-char-minimum-secret-key"
+
+Symptom: Baseline checks always return None
+  Cause: NEON_DB_CONNECTION_STRING not configured
+  Fix: Set PostgreSQL connection string in environment
+
+Symptom: High latency on check_query_baseline()
+  Cause: Database query timeout on large datasets
+  Fix: Check indexes on metric columns (loss_pct, yield_pct, etc.)
+
+Symptom: XAI explanation missing or empty
+  Cause: Database unavailable for historical context lookup
+  Fix: Verify database connection, check db_connection variable
+
+Symptom: Approval emails not sent
+  Cause: Email service configuration missing
+  Fix: Check EMAIL_PROVIDER, EMAIL_API_KEY environment variables
+
+================================================================================
+KEY METRICS TO MONITOR
+================================================================================
+
+1. Anomaly Detection Rate
+   - Count of operations flagged for review per day
+   - Target: <2% of write operations
+
+2. False Positive Rate
+   - Anomalies marked HIGH/CRITICAL but approved without changes
+   - Target: <15%
+
+3. Detection Latency
+   - Time from operation request to anomaly decision
+   - Target: <1000ms (1 second)
+
+4. Cache Hit Rate
+   - Baseline statistics cache hits vs misses
+   - Target: >80%
+
+5. Admin Response Time
+   - Time from anomaly flagged to admin approval/rejection
+   - Target: <30 minutes median
+
+================================================================================
+FUTURE ENHANCEMENTS
+================================================================================
+
+Planned Features:
+  1. Machine learning model integration for pattern detection
+  2. Adaptive baselines that learn from anomalies
+  3. Multi-factor anomaly scoring
+  4. Real-time alerting dashboard
+  5. Anomaly feedback loop to improve ML model
+  6. Custom rule builder UI for domain rules
+  7. Anomaly simulation/sandbox mode
+
+================================================================================

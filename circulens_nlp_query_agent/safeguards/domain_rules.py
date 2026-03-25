@@ -50,6 +50,79 @@ class DomainRuleEngine:
         """Get database connection"""
         return psycopg2.connect(self.db_connection_string)
 
+    def check_domain_rules(self, operation) -> Optional[Anomaly]:
+        """
+        Unified domain-rule entrypoint used by anomaly pipeline.
+
+        Returns first detected anomaly or None.
+        """
+        try:
+            operation_type = str(getattr(operation, 'operation_type', '') or '').lower()
+            if operation_type == 'select':
+                return None
+
+            raw_table = str(getattr(operation, 'table', '') or '').lower()
+            data = getattr(operation, 'data', {}) or {}
+            if not isinstance(data, dict):
+                return None
+
+            # check_anomalies currently passes intent aliases for writes.
+            table_aliases = {
+                'purchase': 'collection_events',
+                'processing': 'process_events',
+                'dispatch': 'process_events',
+            }
+            table = table_aliases.get(raw_table, raw_table)
+
+            # Enum validation: material_type/channel on collection, event_type/material_type on process
+            material_type = data.get('material_type')
+            if material_type is not None:
+                ok, anomaly = self.validate_enum_values(table, 'material_type', material_type)
+                if not ok:
+                    return anomaly
+
+            if table == 'collection_events':
+                channel = data.get('channel')
+                if channel is not None:
+                    ok, anomaly = self.validate_enum_values('collection_events', 'channel', channel)
+                    if not ok:
+                        return anomaly
+
+            if table == 'process_events':
+                event_type = data.get('event_type')
+                if event_type is not None:
+                    ok, anomaly = self.validate_enum_values('process_events', 'event_type', event_type)
+                    if not ok:
+                        return anomaly
+
+                # Weight conservation check when sufficient values are present.
+                input_weight = data.get('input_weight')
+                output_weight = data.get('output_weight')
+                loss_pct = data.get('loss_pct')
+
+                if input_weight is not None and output_weight is not None:
+                    try:
+                        in_w = float(input_weight)
+                        out_w = float(output_weight)
+                        if loss_pct is None:
+                            if in_w > 0:
+                                loss_pct = (1 - (out_w / in_w)) * 100.0
+                            else:
+                                loss_pct = 0.0
+                        l_pct = float(loss_pct)
+                    except (TypeError, ValueError):
+                        return None
+
+                    ok, anomaly = self.validate_weight_conservation(in_w, out_w, l_pct)
+                    if not ok:
+                        return anomaly
+
+            return None
+
+        except Exception as e:
+            logger.error(f"Error checking domain rules: {str(e)}")
+            return None
+
     def validate_batch_status_transition(
         self,
         batch_id: str,

@@ -15,25 +15,55 @@ No explanation. No markdown. No code fences.
 
 Return this exact structure:
 {
+    \"batch_id\": string or null,
+    \"parent_batch_id\": string or null,
   \"event_type\": string or null,
   \"material_type\": string or null,
   \"quantity_kg\": float or null,
   \"vendor_id\": string or null,
     \"buyer_id\": string or null,
+    \"source_type\": string or null,
+    \"qr_stage\": string or null,
+    \"worker_id\": string or null,
+    \"bin_id\": string or null,
+    \"gps_lat\": float or null,
+    \"gps_lng\": float or null,
   \"date\": string or null,
   \"quality_grade\": string or null,
   \"contamination_pct\": float or null,
   \"notes\": string or null
 }
 
-Use null for any field not mentioned. Never guess."""
+Normalization rules:
+- source_type must be one of: PLANT, DAILY_TRUCK, BEACH_CLEANUP.
+- qr_stage must be one of: COLLECTION, SEGREGATION, PROCESSING, DISPATCH.
+- Normalize event_type to one of: SEGREGATION, RECYCLING, PROCESSING, DISPATCH.
+- If the message says generic waste terms such as garbage/trash/mixed waste and no specific material is provided, set material_type to MIXED.
+- Use null for any field not mentioned. Never guess."""
 
 
 async def extract_entities_node(state: CirkulensState) -> CirkulensState:
     logger.info(f"[EXTRACT] raw_input={state.get('raw_input')!r}")
     try:
+        prior = state.get("prior_messages") or []
+        history_lines = []
+        for msg in prior[-6:]:
+            role = (msg.get("role") or "user").upper()
+            content = (msg.get("content") or "").strip()
+            if content:
+                history_lines.append(f"{role}: {content}")
+
+        prompt = state.get("raw_input", "")
+        if history_lines:
+            prompt = (
+                "Use conversation history only to resolve omitted references like 'same batch' or 'that vendor'. "
+                "If conflict exists, prioritize the latest USER message.\n\n"
+                f"Conversation history:\n" + "\n".join(history_lines) + "\n\n"
+                f"Latest user message:\n{state.get('raw_input', '')}"
+            )
+
         raw = await call_gemini(
-            prompt=state.get("raw_input", ""),
+            prompt=prompt,
             system_prompt=ENTITY_SYSTEM_PROMPT,
             temperature=0.1,
             max_tokens=512,
