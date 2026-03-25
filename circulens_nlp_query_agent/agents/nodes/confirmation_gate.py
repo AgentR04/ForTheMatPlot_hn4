@@ -1,8 +1,13 @@
+import logging
+
 from circulens_nlp_query_agent.agents.nodes.common import now_date_iso
 from circulens_nlp_query_agent.agents.state import CirkulensState
 
+logger = logging.getLogger("circulens.nodes.confirmation_gate")
+
 
 async def confirmation_gate_node(state: CirkulensState) -> CirkulensState:
+    logger.info(f"[CONFIRM_GATE] confirmed={state.get('confirmed')} | pending={state.get('confirmation_pending')}")
     if state.get("cancellation_requested"):
         state["confirmation_pending"] = False
         state["confirmed"] = False
@@ -26,4 +31,5 @@ async def confirmation_gate_node(state: CirkulensState) -> CirkulensState:
     )
     state["response_to_user"] = message
     state["confirmation_pending"] = True
+    logger.info("[CONFIRM_GATE] confirmation message sent to user")
     return state

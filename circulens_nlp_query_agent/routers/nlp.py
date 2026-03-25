@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import logging
 from typing import Any
 from uuid import uuid4
 
@@ -9,6 +10,8 @@ from circulens_nlp_query_agent.agents.nodes.common import new_trace_id
 from circulens_nlp_query_agent.agents.state import CirkulensState
 from circulens_nlp_query_agent.models.schemas import NLPProcessRequest, NLPProcessResponse
 from circulens_nlp_query_agent.utils.db import execute_query
+
+logger = logging.getLogger("circulens.router")
 
 router = APIRouter(prefix="/api/nlp", tags=["nlp"])
 
@@ -29,6 +32,7 @@ def _cleanup_pending_states() -> None:
 
 @router.post("/process", response_model=NLPProcessResponse)
 async def process_nlp(request: NLPProcessRequest, background_tasks: BackgroundTasks) -> NLPProcessResponse:
+    logger.info(f"[ROUTER] POST /api/nlp/process | user={request.user_id} | role={request.role} | confirmed={request.confirmed}")
     background_tasks.add_task(_cleanup_pending_states)
 
     if request.state_token:
@@ -76,13 +80,16 @@ async def process_nlp(request: NLPProcessRequest, background_tasks: BackgroundTa
     elif request.state_token:
         pending_states.pop(request.state_token, None)
 
-    return NLPProcessResponse(
+    response = NLPProcessResponse(
         response=final_state.get("response_to_user") or "Unable to process request.",
         confirmation_pending=bool(final_state.get("confirmation_pending", False)),
         state_token=response_token,
         intent=final_state.get("intent", "OTHER"),
         trace_id=final_state.get("trace_id", ""),
     )
+    logger.info(f"[ROUTER] response intent={response.intent} | confirmation_pending={response.confirmation_pending}")
+    logger.info(f"[ROUTER] state_token={'resumed' if request.state_token else 'new'}")
+    return response
 
 
 @router.get("/history/{user_id}")
@@ -90,10 +97,10 @@ async def get_history(user_id: str) -> dict[str, Any]:
     sql = """
     SELECT trace_id, user_id, role, raw_input, intent, extracted_json,
            generated_sql, retry_count, confirmed, created_at
-        FROM agent_traces
-        WHERE user_id = :user_id
+    FROM agent_traces
+    WHERE user_id = :user_id
     ORDER BY created_at DESC
     LIMIT 20
     """
-        rows = execute_query(sql, {"user_id": user_id})
+    rows = execute_query(sql, {"user_id": user_id})
     return {"user_id": user_id, "history": rows}

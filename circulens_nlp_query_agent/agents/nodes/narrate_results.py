@@ -1,7 +1,10 @@
 import json
+import logging
 
 from circulens_nlp_query_agent.agents.state import CirkulensState
 from circulens_nlp_query_agent.utils.gemini import call_gemini
+
+logger = logging.getLogger("circulens.nodes.narrate_results")
 
 
 NARRATE_SYSTEM_PROMPT = (
@@ -17,6 +20,7 @@ async def narrate_results_node(state: CirkulensState) -> CirkulensState:
         return state
 
     results = state.get("query_results", [])
+    logger.info(f"[NARRATE] row_count={len(results)}")
     row_count = len(results)
     sample_rows = results[:5]
 
@@ -53,7 +57,9 @@ async def narrate_results_node(state: CirkulensState) -> CirkulensState:
         )
         state["narrative"] = narrative.strip()
         state["response_to_user"] = state["narrative"]
+        logger.debug(f"[NARRATE] narrative={state.get('narrative')!r}")
     except Exception:
         state["response_to_user"] = f"Query executed successfully with {row_count} result rows."
+        logger.debug(f"[NARRATE] narrative={state.get('response_to_user')!r}")
 
     return state
