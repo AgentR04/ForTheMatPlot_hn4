@@ -9,7 +9,16 @@ const footerLinks = {
 export default function LandingFooter() {
   const navigate = useNavigate()
   return (
-    <footer style={{ background: 'var(--bg)', position: 'relative' }}>
+    <footer
+      style={{
+        background: `
+          radial-gradient(700px 320px at 12% -10%, rgba(20,212,168,0.14), transparent 68%),
+          radial-gradient(620px 320px at 88% 110%, rgba(96,165,250,0.12), transparent 68%),
+          var(--bg)
+        `,
+        position: 'relative',
+      }}
+    >
       {/* Teal gradient top line */}
       <div style={{ height: 1, background: 'linear-gradient(to right, transparent 0%, var(--teal) 30%, var(--teal-light) 50%, var(--teal) 70%, transparent 100%)' }} />
 

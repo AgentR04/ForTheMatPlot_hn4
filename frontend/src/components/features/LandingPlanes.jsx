@@ -80,8 +80,23 @@ const planes = [
 
 export default function LandingPlanes() {
   return (
-    <section id="how-it-works" className="py-24 px-6" style={{ background: 'var(--bg)' }}>
-      <div className="max-w-6xl mx-auto">
+    <section
+      id="how-it-works"
+      className="py-24 px-6 relative overflow-hidden"
+      style={{
+        background: `
+          radial-gradient(740px 420px at 85% 8%, rgba(20, 212, 168, 0.10), transparent 62%),
+          radial-gradient(620px 360px at 12% 86%, rgba(96, 165, 250, 0.10), transparent 62%),
+          var(--bg)
+        `,
+      }}
+    >
+      <div
+        aria-hidden
+        className="absolute inset-0 pointer-events-none"
+        style={{ background: 'linear-gradient(130deg, rgba(167,139,250,0.03), transparent 42%, rgba(10,126,110,0.03) 100%)', zIndex: 0 }}
+      />
+      <div className="max-w-6xl mx-auto relative z-10">
         <motion.div variants={reveal} initial="initial" whileInView="animate" viewport={{ once: true }} className="text-center mb-16">
           <p style={{ color: 'var(--teal-light)', fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.12em', marginBottom: 12 }}>
             How CIRCULENS Works
@@ -98,16 +113,16 @@ export default function LandingPlanes() {
               variants={reveal} initial="initial" whileInView="animate" viewport={{ once: true }}
               transition={{ delay: i * 0.15 }}
               className="p-7 rounded-2xl flex flex-col"
-              style={{ background: p.bg, border: `1px solid ${p.border}`, minHeight: 320 }}
+              style={{ background: p.bg, border: `1px solid ${p.border}`, minHeight: 320, boxShadow: 'var(--shadow-md)' }}
             >
               {p.icon}
-              <p style={{ color: p.accent, fontSize: 10, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 10, opacity: p.id === 'intelligence' ? 0.7 : 0.6 }}>
+              <p style={{ color: p.accent, fontSize: 10, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 10, opacity: p.id === 'intelligence' ? 0.9 : 0.8 }}>
                 {p.tag}
               </p>
               <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 22, fontWeight: 900, color: p.id === 'intelligence' ? '#fff' : 'var(--text-primary)', marginBottom: 12, letterSpacing: '-0.3px', lineHeight: 1.2 }}>
                 {p.title}
               </h3>
-              <p style={{ color: p.id === 'intelligence' ? 'rgba(255,255,255,0.75)' : 'var(--text-secondary)', fontSize: 13, lineHeight: 1.7, flex: 1, marginBottom: 16 }}>
+              <p style={{ color: p.id === 'intelligence' ? 'rgba(255,255,255,0.92)' : 'var(--text-secondary)', fontSize: 13, lineHeight: 1.7, flex: 1, marginBottom: 16 }}>
                 {p.body}
               </p>
               <div className="pt-4 mt-auto" style={{ borderTop: `1px solid ${p.border}` }}>

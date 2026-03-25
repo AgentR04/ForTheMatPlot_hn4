@@ -27,8 +27,23 @@ export default function LandingBrands() {
   const { isDark } = useTheme()
 
   return (
-    <section id="for-brands" className="py-24 px-6" style={{ background: 'var(--surface)' }}>
-      <div className="max-w-6xl mx-auto">
+    <section
+      id="for-brands"
+      className="py-24 px-6 relative overflow-hidden"
+      style={{
+        background: `
+          radial-gradient(900px 500px at 15% 18%, rgba(20,212,168,0.08), transparent 66%),
+          radial-gradient(640px 380px at 88% 22%, rgba(96,165,250,0.10), transparent 68%),
+          var(--surface)
+        `,
+      }}
+    >
+      <div
+        aria-hidden
+        className="absolute inset-0 pointer-events-none"
+        style={{ background: 'linear-gradient(180deg, rgba(10,126,110,0.02) 0%, transparent 45%, rgba(59,130,246,0.025) 100%)', zIndex: 0 }}
+      />
+      <div className="max-w-6xl mx-auto relative z-10">
         <motion.div variants={reveal} initial="initial" whileInView="animate" viewport={{ once: true }} className="text-center mb-16">
           <p style={{ color: 'var(--teal-light)', fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.12em', marginBottom: 12 }}>
             Built For Both Sides

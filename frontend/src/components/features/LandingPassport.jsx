@@ -137,8 +137,22 @@ function PassportCard() {
 export default function LandingPassport() {
   const navigate = useNavigate()
   return (
-    <section className="py-24 px-6" style={{ background: 'var(--bg)' }}>
-      <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-16 items-center">
+    <section
+      className="py-24 px-6 relative overflow-hidden"
+      style={{
+        background: `
+          radial-gradient(880px 460px at 8% 16%, rgba(20, 212, 168, 0.10), transparent 64%),
+          radial-gradient(760px 420px at 90% 84%, rgba(96, 165, 250, 0.08), transparent 66%),
+          var(--bg)
+        `,
+      }}
+    >
+      <div
+        aria-hidden
+        className="absolute inset-0 pointer-events-none"
+        style={{ background: 'linear-gradient(155deg, transparent 0%, rgba(20,212,168,0.03) 45%, rgba(124,58,237,0.03) 100%)', zIndex: 0 }}
+      />
+      <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-16 items-center relative z-10">
         {/* Left — explanation */}
         <motion.div variants={reveal} initial="initial" whileInView="animate" viewport={{ once: true }}>
           <p style={{ color: 'var(--teal-light)', fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.12em', marginBottom: 16 }}>

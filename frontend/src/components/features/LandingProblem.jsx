@@ -107,8 +107,22 @@ function CIRCULENSChain() {
 
 export default function LandingProblem() {
   return (
-    <section className="py-24 px-6" style={{ background: 'var(--surface)' }}>
-      <div className="max-w-6xl mx-auto">
+    <section
+      className="py-24 px-6 relative overflow-hidden"
+      style={{
+        background: `
+          radial-gradient(900px 500px at 8% 12%, var(--danger-dim), transparent 65%),
+          radial-gradient(800px 420px at 88% 82%, var(--amber-dim), transparent 72%),
+          var(--surface)
+        `,
+      }}
+    >
+      <div
+        aria-hidden
+        className="absolute inset-0 pointer-events-none"
+        style={{ background: 'linear-gradient(160deg, rgba(10,126,110,0.03), transparent 45%, rgba(224,123,0,0.025) 100%)', zIndex: 0 }}
+      />
+      <div className="max-w-6xl mx-auto relative z-10">
         <motion.div
           variants={reveal} initial="initial" whileInView="animate" viewport={{ once: true }}
           className="text-center mb-16"
