@@ -8,6 +8,7 @@ from .write_bigquery import write_to_bigquery_node
 from .extract_query_filter import extract_query_filter_node
 from .build_sql import build_sql_node
 from .validate_sql import validate_sql_guardrails_node
+from .check_anomalies import check_anomalies_node
 from .execute_query import execute_query_node
 from .narrate_results import narrate_results_node
 from .log_trace import log_trace_node

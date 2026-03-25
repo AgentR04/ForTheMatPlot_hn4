@@ -27,6 +27,14 @@ class CirkulensState(TypedDict, total=False):
     query_params: list[dict[str, Any]]
     narrative: str
 
+    # Anomaly detection fields
+    approval_pending: bool
+    pending_operation_id: str
+    anomalies: list[dict[str, Any]]
+    xai_explanation: dict[str, Any]
+    user_email: str
+    validated_data: dict[str, Any]
+
     # Shared
     response_to_user: str
     error: str

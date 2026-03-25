@@ -2,6 +2,7 @@ from langgraph.graph import END, START, StateGraph
 
 from circulens_nlp_query_agent.agents.nodes import (
     build_sql_node,
+    check_anomalies_node,
     check_role_permission_node,
     classify_intent_node,
     confirmation_gate_node,
@@ -64,7 +65,7 @@ def _route_after_confirmation(state: CirkulensState) -> str:
     if state.get("confirmation_pending"):
         return END
     if state.get("confirmed"):
-        return "write_to_bigquery_node"
+        return "check_anomalies_node"
     if state.get("error"):
         return "log_trace_node"
     return END
@@ -73,7 +74,30 @@ def _route_after_confirmation(state: CirkulensState) -> str:
 def _route_after_sql_validation(state: CirkulensState) -> str:
     if state.get("error"):
         return "error_node"
-    return "execute_query_node"
+    return "check_anomalies_node"
+
+
+def _route_after_anomaly_check(state: CirkulensState) -> str:
+    """Route after anomaly check - handles both QUERY and WRITE paths"""
+    if state.get("error"):
+        return "error_node"
+
+    # If anomalies detected and approval is pending
+    if state.get("approval_pending"):
+        return "confirmation_gate_node"
+
+    # Route based on intent/operation context
+    intent = state.get("intent", "OTHER")
+
+    # QUERY path: go to execute_query
+    if intent == "QUERY":
+        return "execute_query_node"
+
+    # WRITE path: go to write_to_bigquery
+    if intent in {"PURCHASE", "PROCESSING", "DISPATCH"}:
+        return "write_to_bigquery_node"
+
+    return "error_node"
 
 
 def build_graph():
@@ -89,6 +113,7 @@ def build_graph():
     graph.add_node("extract_query_filter_node", extract_query_filter_node)
     graph.add_node("build_sql_node", build_sql_node)
     graph.add_node("validate_sql_guardrails_node", validate_sql_guardrails_node)
+    graph.add_node("check_anomalies_node", check_anomalies_node)
     graph.add_node("execute_query_node", execute_query_node)
     graph.add_node("narrate_results_node", narrate_results_node)
     graph.add_node("log_trace_node", log_trace_node)
@@ -125,12 +150,11 @@ def build_graph():
         "confirmation_gate_node",
         _route_after_confirmation,
         {
-            "write_to_bigquery_node": "write_to_bigquery_node",
+            "check_anomalies_node": "check_anomalies_node",
             "log_trace_node": "log_trace_node",
             END: END,
         },
     )
-    graph.add_edge("write_to_bigquery_node", "log_trace_node")
 
     graph.add_edge("extract_query_filter_node", "build_sql_node")
     graph.add_edge("build_sql_node", "validate_sql_guardrails_node")
@@ -138,12 +162,25 @@ def build_graph():
         "validate_sql_guardrails_node",
         _route_after_sql_validation,
         {
+            "check_anomalies_node": "check_anomalies_node",
+            "error_node": "error_node",
+        },
+    )
+
+    # Single routing for check_anomalies_node - handles both QUERY and WRITE paths
+    graph.add_conditional_edges(
+        "check_anomalies_node",
+        _route_after_anomaly_check,
+        {
             "execute_query_node": "execute_query_node",
+            "write_to_bigquery_node": "write_to_bigquery_node",
+            "confirmation_gate_node": "confirmation_gate_node",
             "error_node": "error_node",
         },
     )
     graph.add_edge("execute_query_node", "narrate_results_node")
     graph.add_edge("narrate_results_node", "log_trace_node")
+    graph.add_edge("write_to_bigquery_node", "log_trace_node")
 
     graph.add_edge("error_node", "log_trace_node")
     graph.add_edge("log_trace_node", END)
