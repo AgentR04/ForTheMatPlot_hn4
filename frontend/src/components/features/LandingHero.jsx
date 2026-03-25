@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowRight, Play } from 'lucide-react'
+import { useTheme } from '../../context/ThemeContext.jsx'
 
 const stagger = {
   animate: { transition: { staggerChildren: 0.1 } },
@@ -35,7 +36,7 @@ const statCards = [
     label: 'Operations',
     value: '12 batches · 5 vendors',
     sub: 'Active this month',
-    color: '#60A5FA',
+    color: 'var(--blue)',
     delay: 0.9,
     offset: 'translate(-32px, 48px)',
     zIndex: 1,
@@ -47,6 +48,7 @@ const dotGridBg = `url("data:image/svg+xml,%3Csvg width='28' height='28' viewBox
 
 export default function LandingHero() {
   const navigate = useNavigate()
+  const { isDark } = useTheme()
 
   return (
     <section
@@ -57,25 +59,36 @@ export default function LandingHero() {
       <div
         className="absolute inset-0 pointer-events-none breathe"
         style={{
-          background: 'radial-gradient(ellipse 80% 60% at 40% 50%, rgba(13,43,69,0.9) 0%, transparent 70%)',
+          background: isDark
+            ? 'radial-gradient(ellipse 80% 60% at 40% 50%, rgba(13,43,69,0.9) 0%, transparent 70%)'
+            : 'radial-gradient(ellipse 80% 60% at 40% 50%, rgba(10,126,110,0.06) 0%, transparent 70%)',
         }}
       />
 
       {/* Dot grid */}
-      <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: dotGridBg }} />
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{ backgroundImage: dotGridBg, opacity: isDark ? 1 : 0.4 }}
+      />
 
-      {/* Floating orbs */}
+      {/* Floating orbs — intensity adapts to theme */}
       <div className="orb-float-1 absolute pointer-events-none"
         style={{ top: '15%', left: '55%', width: 400, height: 400, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(10,126,110,0.14) 0%, transparent 70%)',
+          background: isDark
+            ? 'radial-gradient(circle, rgba(10,126,110,0.14) 0%, transparent 70%)'
+            : 'radial-gradient(circle, rgba(10,126,110,0.06) 0%, transparent 70%)',
           filter: 'blur(40px)' }} />
       <div className="orb-float-2 absolute pointer-events-none"
         style={{ top: '55%', left: '70%', width: 300, height: 300, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(10,126,110,0.10) 0%, transparent 70%)',
+          background: isDark
+            ? 'radial-gradient(circle, rgba(10,126,110,0.10) 0%, transparent 70%)'
+            : 'radial-gradient(circle, rgba(10,126,110,0.04) 0%, transparent 70%)',
           filter: 'blur(60px)' }} />
       <div className="orb-float-3 absolute pointer-events-none"
         style={{ top: '-5%', left: '30%', width: 250, height: 250, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(13,43,69,0.6) 0%, transparent 70%)',
+          background: isDark
+            ? 'radial-gradient(circle, rgba(13,43,69,0.6) 0%, transparent 70%)'
+            : 'radial-gradient(circle, rgba(10,126,110,0.04) 0%, transparent 70%)',
           filter: 'blur(50px)' }} />
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 pt-24 pb-16 w-full">
@@ -128,7 +141,7 @@ export default function LandingHero() {
                 whileHover={{ scale: 1.02 }}
                 onClick={() => navigate('/login')}
                 className="flex items-center gap-2 px-6 py-3.5 rounded-xl font-semibold text-sm"
-                style={{ background: 'var(--teal)', color: '#fff', border: 'none', cursor: 'pointer', boxShadow: '0 0 32px rgba(10,126,110,0.4)' }}
+                style={{ background: 'var(--teal)', color: '#fff', border: 'none', cursor: 'pointer', boxShadow: 'var(--shadow-teal)' }}
               >
                 See the Dashboard <ArrowRight size={16} />
               </motion.button>
@@ -160,7 +173,9 @@ export default function LandingHero() {
                   borderRadius: 16,
                   padding: '18px 22px',
                   backdropFilter: 'blur(12px)',
-                  boxShadow: `0 0 30px rgba(10,126,110,0.15), 0 8px 32px rgba(0,0,0,0.5)`,
+                  boxShadow: isDark
+                    ? '0 0 30px rgba(10,126,110,0.15), 0 8px 32px rgba(0,0,0,0.5)'
+                    : 'var(--shadow-lg)',
                   minWidth: 200,
                   maxWidth: 260,
                 }}

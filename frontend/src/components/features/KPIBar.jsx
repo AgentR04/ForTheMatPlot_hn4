@@ -96,7 +96,7 @@ function KPICardSpark({ card, cardIdx, flashIdx, flashKey }) {
       transition={{ duration: 0.35, delay: cardIdx * 0.05 }}
       className="rounded-xl p-5 flex flex-col justify-between"
       style={{
-        background: isFlashing ? 'rgba(224,123,0,0.12)' : 'var(--card)',
+        background: isFlashing ? 'var(--amber-dim)' : 'var(--card)',
         border: '1px solid var(--border)',
         borderLeft: '4px solid var(--teal)',
         transition: 'background 0.8s ease, box-shadow 0.2s ease',
@@ -192,7 +192,7 @@ export default function KPIBar({ flashIdx = -1, flashKey = 0 }) {
       deltaPositive: true,
       sparkData: weeklyProcessed,
       sparkType: 'bar',
-      sparkColor: '#0FB99F',
+      sparkColor: 'var(--teal-light)',
     },
     {
       label: 'Overall Yield Rate',
@@ -203,7 +203,7 @@ export default function KPIBar({ flashIdx = -1, flashKey = 0 }) {
       deltaPositive: false,
       sparkData: weeklyYield,
       sparkType: 'line',
-      sparkColor: '#60A5FA',
+      sparkColor: 'var(--blue)',
     },
     {
       label: 'Carbon Avoided · This Month',
@@ -214,7 +214,7 @@ export default function KPIBar({ flashIdx = -1, flashKey = 0 }) {
       sub: '≈ planting 117 trees',
       sparkData: weeklyCarbon,
       sparkType: 'area',
-      sparkColor: '#0FB99F',
+      sparkColor: 'var(--teal-light)',
     },
     {
       label: 'EPR Tonnage Verified',
@@ -224,7 +224,7 @@ export default function KPIBar({ flashIdx = -1, flashKey = 0 }) {
       deltaText: 'On track',
       sparkData: weeklyEPR,
       sparkType: 'step',
-      sparkColor: '#22C55E',
+      sparkColor: 'var(--success)',
     },
   ]
 

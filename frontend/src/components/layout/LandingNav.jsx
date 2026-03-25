@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X } from 'lucide-react'
+import { Menu, X, Sun, Moon } from 'lucide-react'
+import { useTheme } from '../../context/ThemeContext.jsx'
 
 const navLinks = [
   { label: 'How It Works', href: '#how-it-works' },
@@ -12,6 +13,7 @@ const navLinks = [
 
 export default function LandingNav() {
   const navigate = useNavigate()
+  const { isDark, toggleTheme } = useTheme()
   const [scrolled, setScrolled]   = useState(false)
   const [menuOpen, setMenuOpen]   = useState(false)
 
@@ -32,9 +34,9 @@ export default function LandingNav() {
       <nav
         className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
         style={{
-          background: scrolled ? 'rgba(7,17,29,0.85)' : 'transparent',
+          background: scrolled ? 'var(--glass)' : 'transparent',
           backdropFilter: scrolled ? 'blur(16px)' : 'none',
-          borderBottom: scrolled ? '1px solid rgba(10,126,110,0.2)' : '1px solid transparent',
+          borderBottom: scrolled ? '1px solid var(--glass-border)' : '1px solid transparent',
         }}
       >
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
@@ -55,18 +57,25 @@ export default function LandingNav() {
                 key={l.label}
                 onClick={() => scrollTo(l.href)}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: 14 }}
-                className="hover:text-white transition-colors duration-200"
               >
                 {l.label}
               </button>
             ))}
           </div>
 
-          {/* CTA buttons */}
+          {/* CTA + theme */}
           <div className="hidden md:flex items-center gap-3">
             <button
+              onClick={toggleTheme}
+              className="p-2 rounded-xl"
+              style={{ color: 'var(--text-secondary)', background: 'none', border: 'none', cursor: 'pointer' }}
+              title={isDark ? 'Light mode' : 'Dark mode'}
+            >
+              {isDark ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
+            <button
               onClick={() => navigate('/login')}
-              className="px-4 py-2 rounded-lg text-sm transition-all hover:opacity-80"
+              className="px-4 py-2 rounded-xl text-sm transition-all"
               style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-secondary)', cursor: 'pointer' }}
             >
               Sign In
@@ -74,21 +83,30 @@ export default function LandingNav() {
             <motion.button
               whileTap={{ scale: 0.97 }}
               onClick={() => navigate('/login')}
-              className="px-4 py-2 rounded-lg text-sm font-medium"
-              style={{ background: 'var(--teal)', color: '#fff', border: 'none', cursor: 'pointer' }}
+              className="px-4 py-2 rounded-xl text-sm font-medium"
+              style={{ background: 'var(--teal)', color: '#fff', border: 'none', cursor: 'pointer', boxShadow: 'var(--shadow-sm)' }}
             >
-              Get Access →
+              Get Access
             </motion.button>
           </div>
 
-          {/* Hamburger */}
-          <button
-            className="md:hidden p-2"
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
+          {/* Mobile menu */}
+          <div className="flex md:hidden items-center gap-2">
+            <button
+              onClick={toggleTheme}
+              className="p-2"
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
+            >
+              {isDark ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+            <button
+              className="p-2"
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -99,8 +117,7 @@ export default function LandingNav() {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="fixed top-16 left-0 right-0 z-40 md:hidden py-4"
-            style={{ background: 'rgba(15,30,46,0.97)', backdropFilter: 'blur(16px)', borderBottom: '1px solid var(--border)' }}
+            className="fixed top-16 left-0 right-0 z-40 md:hidden py-4 glass-panel"
           >
             {navLinks.map((l) => (
               <button
@@ -113,8 +130,12 @@ export default function LandingNav() {
               </button>
             ))}
             <div className="px-6 pt-3 pb-2 flex flex-col gap-2">
-              <button onClick={() => navigate('/login')} className="w-full py-2.5 rounded-lg text-sm" style={{ background: 'var(--card)', color: 'var(--text-primary)', border: '1px solid var(--border)', cursor: 'pointer' }}>Sign In</button>
-              <button onClick={() => navigate('/login')} className="w-full py-2.5 rounded-lg text-sm font-medium" style={{ background: 'var(--teal)', color: '#fff', border: 'none', cursor: 'pointer' }}>Get Access →</button>
+              <button onClick={() => navigate('/login')} className="w-full py-2.5 rounded-xl text-sm" style={{ background: 'var(--card)', color: 'var(--text-primary)', border: '1px solid var(--border)', cursor: 'pointer' }}>
+                Sign In
+              </button>
+              <button onClick={() => navigate('/login')} className="w-full py-2.5 rounded-xl text-sm font-medium" style={{ background: 'var(--teal)', color: '#fff', border: 'none', cursor: 'pointer' }}>
+                Get Access
+              </button>
             </div>
           </motion.div>
         )}

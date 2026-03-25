@@ -73,7 +73,7 @@ export default function Dashboard() {
           className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm"
           style={{
             background: 'var(--teal-dim)',
-            border: '1px solid rgba(10,126,110,0.3)',
+            border: '1px solid var(--teal)',
             color: 'var(--teal-light)',
             cursor: 'pointer',
             fontFamily: 'var(--font-sans)',

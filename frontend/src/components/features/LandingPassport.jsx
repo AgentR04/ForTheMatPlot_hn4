@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowRight, CheckCircle } from 'lucide-react'
+import { useTheme } from '../../context/ThemeContext.jsx'
 
 const reveal = {
   initial: { opacity: 0, y: 40 },
@@ -14,7 +15,7 @@ function TrustGauge({ score = 91 }) {
   const dash = (score / 100) * circ
   return (
     <svg width="72" height="72" viewBox="0 0 72 72">
-      <circle cx="36" cy="36" r={r} fill="none" stroke="rgba(10,126,110,0.2)" strokeWidth="5"/>
+      <circle cx="36" cy="36" r={r} fill="none" stroke="var(--teal-dim)" strokeWidth="5"/>
       <circle
         cx="36" cy="36" r={r}
         fill="none"
@@ -42,7 +43,7 @@ function CustodyTimeline() {
   ]
   return (
     <div className="relative pl-4">
-      <div className="absolute left-2 top-0 bottom-0 w-px" style={{ background: 'rgba(10,126,110,0.3)' }}/>
+      <div className="absolute left-2 top-0 bottom-0 w-px" style={{ background: 'var(--teal)' }}/>
       {steps.map((s, i) => (
         <div key={s.label} className={i < steps.length - 1 ? 'mb-3' : ''}>
           <div className="absolute" style={{ left: -2, marginTop: i === 0 ? 0 : undefined }}>
@@ -60,6 +61,7 @@ function CustodyTimeline() {
 
 /** The mock passport card */
 function PassportCard() {
+  const { isDark } = useTheme()
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95, rotateY: -5 }}
@@ -70,13 +72,15 @@ function PassportCard() {
       style={{
         background: 'var(--card)',
         border: '1px solid var(--border)',
-        boxShadow: '0 0 40px rgba(10,126,110,0.2), 0 24px 64px rgba(0,0,0,0.6)',
+        boxShadow: isDark
+          ? '0 0 40px rgba(10,126,110,0.2), 0 24px 64px rgba(0,0,0,0.6)'
+          : 'var(--shadow-xl)',
         maxWidth: 360,
         width: '100%',
       }}
     >
       {/* Teal header band */}
-      <div className="px-5 py-4 flex items-center justify-between" style={{ background: 'linear-gradient(135deg, var(--teal), rgba(10,126,110,0.6))' }}>
+      <div className="px-5 py-4 flex items-center justify-between" style={{ background: 'linear-gradient(135deg, var(--teal), var(--teal-light))' }}>
         <div>
           <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 9, fontFamily: 'var(--font-mono)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
             MATERIAL PASSPORT

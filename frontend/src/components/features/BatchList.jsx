@@ -187,7 +187,7 @@ function MLPredictionsBox({ batchId }) {
   return (
     <div
       className="rounded-xl p-4"
-      style={{ background: 'rgba(10,126,110,0.07)', border: '1px solid var(--border)' }}
+      style={{ background: 'var(--teal-dim)', border: '1px solid var(--border)' }}
     >
       <p style={{ color: 'var(--text-secondary)', fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12 }}>
         Yield Prediction
@@ -197,12 +197,12 @@ function MLPredictionsBox({ batchId }) {
       <div className="mb-3">
         <div className="flex justify-between mb-1">
           <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>Predicted</span>
-          <span style={{ color: '#60A5FA', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
+          <span style={{ color: 'var(--blue)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
             {fmtPct(pred.predicted_value)}
           </span>
         </div>
         <div style={{ height: 6, background: 'var(--border-dim)', borderRadius: 3, overflow: 'hidden' }}>
-          <div style={{ width: `${(pred.predicted_value / maxVal) * 100}%`, height: '100%', background: '#60A5FA', borderRadius: 3 }} />
+          <div style={{ width: `${(pred.predicted_value / maxVal) * 100}%`, height: '100%', background: 'var(--blue)', borderRadius: 3 }} />
         </div>
       </div>
 
@@ -234,7 +234,7 @@ function CarbonBox({ batch }) {
   return (
     <div
       className="rounded-xl p-4 flex items-center gap-3"
-      style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.2)' }}
+      style={{ background: 'var(--success-dim)', border: '1px solid var(--success-dim)' }}
     >
       <Leaf size={18} style={{ color: 'var(--success)', flexShrink: 0 }} />
       <div>
@@ -267,7 +267,7 @@ function BatchDetailDrawer({ batch, onClose }) {
             transition={{ duration: 0.25 }}
             onClick={onClose}
             className="fixed inset-0 z-40"
-            style={{ background: 'rgba(7,17,29,0.72)', backdropFilter: 'blur(2px)' }}
+            style={{ background: 'var(--overlay)', backdropFilter: 'blur(2px)' }}
           />
 
           {/* Drawer panel */}
@@ -283,7 +283,7 @@ function BatchDetailDrawer({ batch, onClose }) {
               maxWidth: '95vw',
               background: 'var(--surface)',
               borderLeft: '1px solid var(--border)',
-              boxShadow: '-8px 0 40px rgba(0,0,0,0.55)',
+              boxShadow: 'var(--shadow-xl)',
             }}
           >
             {/* Header */}
@@ -374,7 +374,7 @@ function BatchDetailDrawer({ batch, onClose }) {
                   style={{
                     background: 'var(--amber-dim)',
                     color: 'var(--amber)',
-                    border: '1px solid rgba(224,123,0,0.3)',
+                    border: '1px solid var(--amber-dim)',
                     cursor: 'pointer',
                     fontFamily: 'var(--font-sans)',
                   }}
@@ -452,7 +452,7 @@ export default function BatchList() {
                 style={{
                   background: active ? 'var(--teal-dim)' : 'transparent',
                   color: active ? 'var(--teal-light)' : 'var(--text-muted)',
-                  border: active ? '1px solid rgba(10,126,110,0.35)' : '1px solid transparent',
+                  border: active ? '1px solid var(--border-active)' : '1px solid transparent',
                   cursor: 'pointer',
                   fontFamily: 'var(--font-mono)',
                   transition: 'all 0.15s',

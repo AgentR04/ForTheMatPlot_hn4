@@ -1,6 +1,9 @@
 import { motion } from 'framer-motion'
 import { Shield, CheckCircle, Download, ExternalLink } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import {
+  RadialBarChart, RadialBar, ResponsiveContainer, Legend, Tooltip,
+} from 'recharts'
 import PageWrapper from '../components/layout/PageWrapper.jsx'
 import Card from '../components/ui/Card.jsx'
 import Badge from '../components/ui/Badge.jsx'
@@ -10,120 +13,321 @@ import { totalCarbonSavedKg } from '../data/carbon.js'
 import { fmtKg, fmtDate, fmtNumber } from '../utils/formatters.js'
 
 const TOTAL_KG = dispatchedBatches.reduce((a, b) => a + b.current_weight, 0)
-const AVG_TRUST = Math.round(dispatchedBatches.reduce((a, b) => a + b.trust_score, 0) / dispatchedBatches.length)
+
+const radialData = [
+  { name: 'PET', value: 1117, fill: '#3B82F6' },
+  { name: 'HDPE', value: 414, fill: 'var(--teal)' },
+  { name: 'CARDBOARD', value: 540, fill: '#92400E' },
+  { name: 'MIXED', value: 183, fill: '#8B5CF6' },
+  { name: 'EWASTE', value: 74, fill: 'var(--amber)' },
+].sort((a, b) => a.value - b.value)
+
+const RadialTooltip = ({ active, payload }) => {
+  if (!active || !payload?.length) return null
+  return (
+    <div
+      style={{
+        background: 'var(--card)',
+        border: '1px solid var(--border)',
+        borderRadius: 8,
+        padding: '6px 10px',
+      }}
+    >
+      <p style={{ color: payload[0].payload.fill, fontSize: 12, fontWeight: 600 }}>
+        {payload[0].payload.name}: {fmtKg(payload[0].value)}
+      </p>
+    </div>
+  )
+}
 
 export default function Verify() {
   const navigate = useNavigate()
 
   return (
-    <PageWrapper title="Brand Verification Portal" subtitle="Verified EPR tonnage — read-only certified view">
-      {/* Trust banner */}
+    <PageWrapper>
+      {/* Hero banner */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mb-6 p-6 rounded-2xl text-center"
-        style={{ background: 'linear-gradient(135deg, rgba(10,126,110,0.2), rgba(34,197,94,0.08))', border: '2px solid var(--teal)' }}
+        className="mb-8 p-8 rounded-2xl text-center"
+        style={{
+          background: 'linear-gradient(135deg, var(--teal-dim), rgba(34,197,94,0.06))',
+          border: '2px solid var(--teal)',
+        }}
       >
-        <div className="inline-flex p-4 rounded-2xl mb-4" style={{ background: 'var(--teal-dim)' }}>
-          <Shield size={36} style={{ color: 'var(--teal-light)' }} />
-        </div>
-        <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 24, fontWeight: 900, color: 'var(--teal-light)', margin: '0 0 8px' }}>
-          Chain of Custody — Verified
-        </h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: 14, maxWidth: 480, margin: '0 auto 16px' }}>
-          All recycled material claimed in this report has complete, unbroken digital custody records
-          from collection point to dispatch. No gaps. No estimates.
+        <p
+          style={{
+            fontFamily: 'var(--font-mono)',
+            fontSize: 10,
+            color: 'var(--text-muted)',
+            textTransform: 'uppercase',
+            letterSpacing: '0.12em',
+            marginBottom: 12,
+          }}
+        >
+          VERIFIED MATERIAL PARTNER
         </p>
-        <Badge variant="success" dot>CIRCULENS CERTIFIED · March 2025</Badge>
+        <h1
+          style={{
+            fontFamily: 'var(--font-serif)',
+            fontSize: 28,
+            fontWeight: 900,
+            color: 'var(--teal-light)',
+            margin: '0 0 8px',
+          }}
+        >
+          CIRCULENS-Verified Recycling Data
+        </h1>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 16 }}>
+          March 2026
+        </p>
+        <div className="flex items-center justify-center gap-3 mb-4">
+          <Badge variant="success" dot>✓ EPR Compliant</Badge>
+          <Badge variant="success" dot>✓ Carbon Verified</Badge>
+        </div>
+        <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+          Issued to: <strong style={{ color: 'var(--text-primary)' }}>GreenBrands India Pvt Ltd</strong>
+        </p>
       </motion.div>
 
-      {/* Summary numbers — brand-safe (no vendor names, no prices) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      {/* Summary stats */}
+      <div className="grid grid-cols-3 gap-4 mb-8">
         {[
-          { label: 'Verified Tonnage',    value: `${(TOTAL_KG / 1000).toFixed(3)} t`,              color: 'var(--teal-light)' },
-          { label: 'CO₂ Avoided',         value: `${(totalCarbonSavedKg / 1000).toFixed(2)} t CO₂e`, color: 'var(--success)' },
-          { label: 'Avg Trust Score',     value: `${AVG_TRUST}/100`,                               color: 'var(--amber)' },
-          { label: 'Batches Dispatched',  value: dispatchedBatches.length,                          color: 'var(--text-primary)' },
-        ].map((s) => (
-          <Card key={s.label} className="p-4 text-center">
-            <p style={{ color: 'var(--text-muted)', fontSize: 10, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>{s.label}</p>
-            <p style={{ fontFamily: 'var(--font-serif)', fontSize: 26, fontWeight: 900, color: s.color, letterSpacing: '-0.5px' }}>{s.value}</p>
-          </Card>
+          { label: 'Verified Recycled Material', value: fmtKg(TOTAL_KG), sub: 'March 2026', color: 'var(--teal-light)' },
+          { label: 'Carbon Avoidance Verified', value: `${fmtNumber(totalCarbonSavedKg)} kg CO₂`, sub: '', color: 'var(--success)' },
+          { label: 'Immutable Chain-of-Custody', value: `${dispatchedBatches.length} Passports`, sub: '', color: 'var(--text-primary)' },
+        ].map((s, i) => (
+          <motion.div
+            key={s.label}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 + i * 0.08 }}
+          >
+            <Card className="p-5 text-center" style={{ borderColor: 'var(--teal)' }}>
+              <p
+                style={{
+                  fontFamily: 'var(--font-serif)',
+                  fontSize: 28,
+                  fontWeight: 900,
+                  color: s.color,
+                  letterSpacing: '-0.5px',
+                  margin: '0 0 4px',
+                }}
+              >
+                {s.value}
+              </p>
+              <p style={{ color: 'var(--text-muted)', fontSize: 11, lineHeight: 1.4 }}>
+                {s.label}
+              </p>
+              {s.sub && (
+                <p style={{ color: 'var(--text-muted)', fontSize: 10, marginTop: 2 }}>{s.sub}</p>
+              )}
+            </Card>
+          </motion.div>
         ))}
       </div>
 
-      {/* Material breakdown (no vendor detail) */}
-      <Card className="p-5 mb-6">
-        <h3 style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, marginBottom: 16 }}>
-          Verified Recycled Material by Type
-        </h3>
-        <div className="flex flex-col gap-3">
-          {['PET', 'HDPE', 'EWASTE', 'CARDBOARD', 'MIXED'].map((mat) => {
-            const total = dispatchedBatches.filter((b) => b.material_type === mat).reduce((a, b) => a + b.current_weight, 0)
-            if (!total) return null
-            const pct = ((total / TOTAL_KG) * 100).toFixed(0)
-            return (
-              <div key={mat}>
-                <div className="flex justify-between mb-1.5">
-                  <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{mat}</span>
-                  <div className="flex items-center gap-3">
-                    <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>{pct}%</span>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: materialColors[mat], fontWeight: 600 }}>
-                      {fmtKg(total)}
-                    </span>
-                    <Badge variant="success">Verified</Badge>
-                  </div>
-                </div>
-                <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--surface)' }}>
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${pct}%` }}
-                    transition={{ duration: 0.8, delay: 0.2 }}
-                    className="h-full rounded-full"
-                    style={{ background: materialColors[mat] }}
-                  />
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </Card>
-
-      {/* Passport links */}
+      {/* Data Completeness Bar */}
       <Card className="p-5 mb-6">
         <h3 style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
-          Material Passports (Public, Shareable)
+          Data Integrity Score · March 2026
         </h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          {dispatchedBatches.slice(0, 8).map((b) => (
-            <button
-              key={b.batch_id}
-              onClick={() => navigate(`/passport/${b.batch_id}`)}
-              className="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs transition-all hover:opacity-80"
-              style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--teal-light)', fontFamily: 'var(--font-mono)', cursor: 'pointer' }}
-            >
-              {b.batch_id.replace('BCH-2025-', '')}
-              <ExternalLink size={10} />
-            </button>
+        <div className="h-3 rounded-full overflow-hidden mb-3" style={{ background: 'var(--surface)' }}>
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: '94.2%' }}
+            transition={{ duration: 1 }}
+            className="h-full rounded-full"
+            style={{ background: 'var(--success)' }}
+          />
+        </div>
+        <p style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
+          94.2%{' '}
+          <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>
+            of material weight is GPS + weighbridge verified
+          </span>
+        </p>
+        <div className="flex items-center gap-4 mt-2">
+          {[
+            { color: 'var(--teal)', label: 'GPS-verified collection' },
+            { color: 'var(--success)', label: 'Weighbridge-confirmed intake' },
+            { color: '#3B82F6', label: 'Sealed passport' },
+          ].map((l) => (
+            <span key={l.label} className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-muted)' }}>
+              <span className="inline-block w-2 h-2 rounded-sm" style={{ background: l.color }} />
+              {l.label}
+            </span>
           ))}
         </div>
       </Card>
 
-      {/* EPR export */}
-      <Card className="p-5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl" style={{ background: 'var(--teal-dim)' }}>
-            <CheckCircle size={18} style={{ color: 'var(--teal-light)' }} />
-          </div>
-          <div>
-            <p style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>Download Full EPR Report</p>
-            <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>Certified PDF for PWM Rules 2022 submission</p>
-          </div>
+      <div className="grid lg:grid-cols-3 gap-6 mb-6">
+        {/* Batch verification table */}
+        <div className="lg:col-span-2">
+          <Card>
+            <div className="px-5 py-4" style={{ borderBottom: '1px solid var(--border-dim)' }}>
+              <h3 style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, margin: 0 }}>
+                Verified Batches · March 2026
+              </h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr style={{ borderBottom: '1px solid var(--border-dim)' }}>
+                    {['Batch ID', 'Material', 'Verified kg', 'Seal Date', 'Passport'].map((h) => (
+                      <th
+                        key={h}
+                        className="px-4 py-3 text-left text-xs"
+                        style={{
+                          color: 'var(--text-muted)',
+                          fontFamily: 'var(--font-mono)',
+                          fontWeight: 500,
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.05em',
+                        }}
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {dispatchedBatches.map((b, i) => (
+                    <tr
+                      key={b.batch_id}
+                      style={{
+                        borderBottom: '1px solid var(--border-dim)',
+                        background: i % 2 === 1 ? 'var(--surface)' : 'transparent',
+                      }}
+                    >
+                      <td className="px-4 py-3">
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-primary)' }}>
+                          {b.batch_id}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className="text-xs px-2 py-0.5 rounded"
+                          style={{
+                            background: `${materialColors[b.material_type]}22`,
+                            color: materialColors[b.material_type],
+                            fontFamily: 'var(--font-mono)',
+                          }}
+                        >
+                          {b.material_type}
+                        </span>
+                      </td>
+                      <td
+                        className="px-4 py-3"
+                        style={{
+                          fontFamily: 'var(--font-mono)',
+                          color: 'var(--teal-light)',
+                          fontSize: 12,
+                          fontWeight: 600,
+                        }}
+                      >
+                        {fmtKg(b.current_weight)}
+                      </td>
+                      <td className="px-4 py-3" style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
+                        {fmtDate(b.dispatch_date)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <button
+                          onClick={() => navigate(`/passport/${b.batch_id}`)}
+                          className="flex items-center gap-1.5 text-xs transition-opacity hover:opacity-80"
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: 'var(--teal-light)',
+                            cursor: 'pointer',
+                            fontFamily: 'var(--font-mono)',
+                          }}
+                        >
+                          View → <ExternalLink size={10} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="px-4 py-3" style={{ color: 'var(--text-muted)', fontSize: 11, lineHeight: 1.6 }}>
+              All weights confirmed on certified weighbridges. Batch passports are permanent public records.
+            </p>
+          </Card>
         </div>
-        <Button onClick={() => navigate('/epr')}>
-          <Download size={14} /> EPR Report
-        </Button>
+
+        {/* Material Composition RadialBarChart */}
+        <div>
+          <Card className="p-5">
+            <h3 style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
+              Material Composition · Verified
+            </h3>
+            <ResponsiveContainer width="100%" height={260}>
+              <RadialBarChart
+                cx="50%"
+                cy="50%"
+                innerRadius="20%"
+                outerRadius="90%"
+                data={radialData}
+                startAngle={180}
+                endAngle={0}
+                barSize={14}
+              >
+                <RadialBar
+                  background={{ fill: 'var(--surface)' }}
+                  dataKey="value"
+                  cornerRadius={4}
+                />
+                <Tooltip content={<RadialTooltip />} />
+              </RadialBarChart>
+            </ResponsiveContainer>
+            <div className="flex flex-wrap gap-x-4 gap-y-2 mt-2">
+              {radialData.map((d) => (
+                <span key={d.name} className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                  <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: d.fill }} />
+                  {d.name} ({fmtKg(d.value)})
+                </span>
+              ))}
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {/* EPR Download */}
+      <Card className="p-5 mb-6">
+        <button
+          onClick={() => navigate('/epr')}
+          className="w-full py-4 rounded-xl text-sm font-medium flex items-center justify-center gap-3"
+          style={{
+            background: 'var(--teal)',
+            border: 'none',
+            color: '#fff',
+            cursor: 'pointer',
+            fontSize: 14,
+            fontFamily: 'var(--font-sans)',
+          }}
+        >
+          <Download size={16} />
+          Download EPR Compliance Report (PDF)
+        </button>
+        <p className="text-center mt-3" style={{ color: 'var(--text-muted)', fontSize: 11 }}>
+          For MoEFCC submission. Includes batch-level passport QR codes.
+        </p>
       </Card>
+
+      {/* Disclaimer footer */}
+      <div
+        className="p-4 rounded-xl mb-4"
+        style={{ background: 'var(--surface)', border: '1px solid var(--border-dim)' }}
+      >
+        <p style={{ color: 'var(--text-muted)', fontSize: 11, lineHeight: 1.7 }}>
+          This data represents verified material flows tracked by CIRCULENS. Verification is
+          based on digital records from facility operations. All weights confirmed on certified
+          industrial weighbridges. Anomalies are automatically flagged and reviewed by facility
+          management before EPR certification.
+        </p>
+      </div>
     </PageWrapper>
   )
 }

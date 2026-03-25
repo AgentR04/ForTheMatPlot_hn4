@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { useTheme } from '../../context/ThemeContext.jsx'
 
 const reveal = {
   initial: { opacity: 0, y: 50 },
@@ -8,8 +9,8 @@ const reveal = {
 /** Simplified static KPI card for the mock dashboard */
 function MockKPI({ label, value, color = 'var(--teal-light)', delta }) {
   return (
-    <div className="rounded-lg p-3 flex flex-col gap-1" style={{ background: 'rgba(22,36,54,0.9)', border: '1px solid rgba(10,126,110,0.15)' }}>
-      <p style={{ color: 'rgba(136,153,170,0.7)', fontSize: 8, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</p>
+    <div className="rounded-lg p-3 flex flex-col gap-1" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+      <p style={{ color: 'var(--text-muted)', fontSize: 8, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</p>
       <p style={{ fontFamily: 'var(--font-serif)', fontSize: 16, fontWeight: 900, color, lineHeight: 1 }}>{value}</p>
       {delta && <p style={{ color: 'var(--success)', fontSize: 7 }}>↑ {delta}</p>}
     </div>
@@ -29,7 +30,7 @@ function MockSankey() {
       ].map((b) => (
         <g key={b.label}>
           <rect x="8" y={b.y} width={b.w} height={b.h} rx="2" fill="rgba(10,126,110,0.6)"/>
-          <text x="22" y={b.y + b.h / 2 + 3} fontSize="6" fill="rgba(136,153,170,0.7)" fontFamily="DM Mono, monospace">{b.label}</text>
+          <text x="22" y={b.y + b.h / 2 + 3} fontSize="6" fill="var(--text-muted)" fontFamily="DM Mono, monospace">{b.label}</text>
         </g>
       ))}
       {/* Flow paths */}
@@ -39,7 +40,7 @@ function MockSankey() {
       <path d="M18 74 C 80 74, 80 44, 120 44" fill="none" stroke="rgba(10,126,110,0.10)" strokeWidth="8"/>
       {/* Collection sorting */}
       <rect x="118" y="12" width="10" height="64" rx="2" fill="rgba(10,126,110,0.7)"/>
-      <text x="132" y="50" fontSize="6" fill="rgba(136,153,170,0.7)" fontFamily="DM Mono, monospace">Sort</text>
+      <text x="132" y="50" fontSize="6" fill="var(--text-muted)" fontFamily="DM Mono, monospace">Sort</text>
       {/* Segregation */}
       <path d="M128 20 C 175 20, 175 30, 200 30" fill="none" stroke="rgba(59,130,246,0.3)" strokeWidth="20"/>
       <path d="M128 50 C 175 50, 175 60, 200 60" fill="none" stroke="rgba(10,126,110,0.3)" strokeWidth="14"/>
@@ -55,11 +56,11 @@ function MockSankey() {
       <path d="M206 78 C 240 78, 240 88, 268 88" fill="none" stroke="rgba(192,57,43,0.3)" strokeWidth="8"/>
       {/* Output bars */}
       <rect x="266" y="26" width="8" height="24" rx="2" fill="rgba(59,130,246,0.6)"/>
-      <text x="278" y="40" fontSize="6" fill="rgba(136,153,170,0.7)" fontFamily="DM Mono, monospace">PET</text>
+      <text x="278" y="40" fontSize="6" fill="var(--text-muted)" fontFamily="DM Mono, monospace">PET</text>
       <rect x="266" y="44" width="8" height="14" rx="2" fill="rgba(10,126,110,0.6)"/>
-      <text x="278" y="54" fontSize="6" fill="rgba(136,153,170,0.7)" fontFamily="DM Mono, monospace">HDPE</text>
+      <text x="278" y="54" fontSize="6" fill="var(--text-muted)" fontFamily="DM Mono, monospace">HDPE</text>
       <rect x="266" y="84" width="8" height="10" rx="2" fill="rgba(192,57,43,0.5)"/>
-      <text x="278" y="92" fontSize="6" fill="rgba(192,57,43,0.6)" fontFamily="DM Mono, monospace">Waste</text>
+      <text x="278" y="92" fontSize="6" fill="var(--danger)" fontFamily="DM Mono, monospace">Waste</text>
     </svg>
   )
 }
@@ -70,12 +71,12 @@ function Callout({ text, x, y, arrow = 'left' }) {
     <div
       style={{
         position: 'absolute', top: y, left: x,
-        background: 'rgba(22,36,54,0.95)',
+        background: 'var(--glass)',
         border: '1px solid var(--border)',
         borderRadius: 8, padding: '6px 10px',
         fontSize: 10, color: 'var(--text-primary)',
         fontFamily: 'var(--font-sans)',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.5)',
+        boxShadow: 'var(--shadow-lg)',
         whiteSpace: 'nowrap', zIndex: 10,
       }}
     >
@@ -86,6 +87,8 @@ function Callout({ text, x, y, arrow = 'left' }) {
 }
 
 export default function LandingDemo() {
+  const { isDark } = useTheme()
+
   return (
     <section className="py-24 px-6" style={{ background: 'var(--surface)' }}>
       <div className="max-w-5xl mx-auto">
@@ -113,14 +116,16 @@ export default function LandingDemo() {
           <div
             className="rounded-2xl overflow-hidden mx-auto"
             style={{
-              background: 'rgba(15,30,46,0.95)',
+              background: 'var(--surface)',
               border: '1px solid var(--border)',
-              boxShadow: '0 0 60px rgba(10,126,110,0.15), 0 24px 80px rgba(0,0,0,0.6)',
+              boxShadow: isDark
+                ? '0 0 60px rgba(10,126,110,0.15), 0 24px 80px rgba(0,0,0,0.6)'
+                : 'var(--shadow-xl)',
               maxWidth: 720,
             }}
           >
             {/* Fake browser chrome */}
-            <div className="flex items-center gap-3 px-4 py-3" style={{ background: 'rgba(7,17,29,0.8)', borderBottom: '1px solid var(--border-dim)' }}>
+            <div className="flex items-center gap-3 px-4 py-3" style={{ background: 'var(--bg)', borderBottom: '1px solid var(--border-dim)' }}>
               <div className="flex items-center gap-1.5">
                 {['#C0392B', '#E07B00', '#22C55E'].map((c) => (
                   <div key={c} style={{ width: 10, height: 10, borderRadius: '50%', background: c, opacity: 0.8 }} />
@@ -156,11 +161,11 @@ export default function LandingDemo() {
 
               {/* Sankey + batch list */}
               <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2 rounded-lg p-3" style={{ background: 'rgba(22,36,54,0.9)', border: '1px solid rgba(10,126,110,0.12)' }}>
+                <div className="col-span-2 rounded-lg p-3" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
                   <p style={{ color: 'var(--text-secondary)', fontSize: 8, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>Material Flow</p>
                   <MockSankey />
                 </div>
-                <div className="rounded-lg p-3 flex flex-col gap-1.5" style={{ background: 'rgba(22,36,54,0.9)', border: '1px solid rgba(10,126,110,0.12)' }}>
+                <div className="rounded-lg p-3 flex flex-col gap-1.5" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
                   <p style={{ color: 'var(--text-secondary)', fontSize: 8, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Active Batches</p>
                   {[
                     { id: 'BCH-001', mat: 'PET',  status: 'QC',         ok: true },
@@ -168,7 +173,7 @@ export default function LandingDemo() {
                     { id: 'BCH-003', mat: 'MIXED',status: 'SEGREGATED', ok: false },
                     { id: 'BCH-004', mat: 'PET',  status: 'PROCESSING',  ok: true },
                   ].map((b) => (
-                    <div key={b.id} className="flex items-center justify-between px-2 py-1.5 rounded" style={{ background: b.ok ? 'transparent' : 'rgba(192,57,43,0.08)', border: `1px solid ${b.ok ? 'var(--border-dim)' : 'rgba(192,57,43,0.2)'}` }}>
+                    <div key={b.id} className="flex items-center justify-between px-2 py-1.5 rounded" style={{ background: b.ok ? 'transparent' : 'var(--danger-dim)', border: `1px solid ${b.ok ? 'var(--border-dim)' : 'var(--danger-dim)'}` }}>
                       <span style={{ fontFamily: 'var(--font-mono)', fontSize: 7, color: 'var(--text-muted)' }}>{b.id}</span>
                       <span style={{ fontSize: 7, color: b.ok ? 'var(--text-secondary)' : 'var(--amber)' }}>{b.ok ? b.status : '⚠ ' + b.status}</span>
                     </div>
@@ -179,7 +184,12 @@ export default function LandingDemo() {
           </div>
 
           {/* Glow under frame */}
-          <div style={{ position: 'absolute', bottom: -20, left: '50%', transform: 'translateX(-50%)', width: 400, height: 40, background: 'rgba(10,126,110,0.15)', filter: 'blur(20px)', borderRadius: '50%' }} />
+          <div style={{
+            position: 'absolute', bottom: -20, left: '50%', transform: 'translateX(-50%)',
+            width: 400, height: 40,
+            background: isDark ? 'rgba(10,126,110,0.15)' : 'rgba(10,126,110,0.06)',
+            filter: 'blur(20px)', borderRadius: '50%',
+          }} />
         </motion.div>
       </div>
     </section>

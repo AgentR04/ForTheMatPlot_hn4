@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { CheckCircle, Shield } from 'lucide-react'
+import { useTheme } from '../../context/ThemeContext.jsx'
 
 const reveal = {
   initial: { opacity: 0, y: 40 },
@@ -23,6 +24,8 @@ function BadgeRow({ badges, color }) {
 }
 
 export default function LandingBrands() {
+  const { isDark } = useTheme()
+
   return (
     <section id="for-brands" className="py-24 px-6" style={{ background: 'var(--surface)' }}>
       <div className="max-w-6xl mx-auto">
@@ -44,7 +47,7 @@ export default function LandingBrands() {
             style={{ background: 'var(--card)', border: '1px solid var(--border)', position: 'relative', overflow: 'hidden' }}
           >
             {/* Background accent */}
-            <div style={{ position: 'absolute', top: -40, right: -40, width: 160, height: 160, borderRadius: '50%', background: 'rgba(10,126,110,0.06)', filter: 'blur(30px)' }} />
+            <div style={{ position: 'absolute', top: -40, right: -40, width: 160, height: 160, borderRadius: '50%', background: 'var(--teal-dim)', filter: 'blur(30px)' }} />
 
             <div className="mb-5 inline-flex p-3 rounded-xl" style={{ background: 'var(--teal-dim)' }}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--teal-light)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -75,13 +78,13 @@ export default function LandingBrands() {
             className="p-8 rounded-2xl"
             style={{ background: 'var(--card)', border: '1px solid var(--border)', position: 'relative', overflow: 'hidden' }}
           >
-            <div style={{ position: 'absolute', top: -40, right: -40, width: 160, height: 160, borderRadius: '50%', background: 'rgba(96,165,250,0.05)', filter: 'blur(30px)' }} />
+            <div style={{ position: 'absolute', top: -40, right: -40, width: 160, height: 160, borderRadius: '50%', background: 'var(--blue-dim)', filter: 'blur(30px)' }} />
 
-            <div className="mb-5 inline-flex p-3 rounded-xl" style={{ background: 'rgba(96,165,250,0.1)' }}>
-              <Shield size={22} style={{ color: '#60A5FA' }} />
+            <div className="mb-5 inline-flex p-3 rounded-xl" style={{ background: 'var(--blue-dim)' }}>
+              <Shield size={22} style={{ color: 'var(--blue)' }} />
             </div>
 
-            <p style={{ color: '#60A5FA', fontSize: 10, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 10 }}>
+            <p style={{ color: 'var(--blue)', fontSize: 10, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 10 }}>
               For Regulators
             </p>
             <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 26, fontWeight: 900, color: 'var(--text-primary)', letterSpacing: '-0.5px', margin: '0 0 14px', lineHeight: 1.15 }}>
@@ -93,7 +96,7 @@ export default function LandingBrands() {
             </p>
             <BadgeRow
               badges={['Tamper-evident', 'AI-flagged anomalies', 'Public passports']}
-              color="#60A5FA"
+              color="var(--blue)"
             />
           </motion.div>
         </div>

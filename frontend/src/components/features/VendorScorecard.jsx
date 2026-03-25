@@ -177,15 +177,15 @@ export default function VendorScorecard() {
                 <tr
                   key={row.vendor_id}
                   style={{
-                    background: isEven ? 'transparent' : 'rgba(255,255,255,0.018)',
+                    background: isEven ? 'transparent' : 'var(--border-dim)',
                     borderBottom: '1px solid var(--border-dim)',
                     transition: 'background 0.15s',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.background = 'rgba(10,126,110,0.07)'
+                    e.currentTarget.style.background = 'var(--teal-dim)'
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.background = isEven ? 'transparent' : 'rgba(255,255,255,0.018)'
+                    e.currentTarget.style.background = isEven ? 'transparent' : 'var(--border-dim)'
                   }}
                 >
                   {/* Vendor name */}

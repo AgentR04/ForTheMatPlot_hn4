@@ -69,6 +69,44 @@ export const weeklyCarbonTrend = [
   { week: 'W4 Mar', kg_saved: 637, target: 650 },
 ]
 
+/** 30-day daily carbon trend (Feb 22 – Mar 23) */
+export const dailyCarbonTrend = [
+  { date: 'Feb 22', kg_saved: 62 },
+  { date: 'Feb 23', kg_saved: 71 },
+  { date: 'Feb 24', kg_saved: 55 },
+  { date: 'Feb 25', kg_saved: 88 },
+  { date: 'Feb 26', kg_saved: 94 },
+  { date: 'Feb 27', kg_saved: 67 },
+  { date: 'Feb 28', kg_saved: 45 },
+  { date: 'Mar 01', kg_saved: 82 },
+  { date: 'Mar 02', kg_saved: 73 },
+  { date: 'Mar 03', kg_saved: 91 },
+  { date: 'Mar 04', kg_saved: 68 },
+  { date: 'Mar 05', kg_saved: 85 },
+  { date: 'Mar 06', kg_saved: 77 },
+  { date: 'Mar 07', kg_saved: 52 },
+  { date: 'Mar 08', kg_saved: 96 },
+  { date: 'Mar 09', kg_saved: 84 },
+  { date: 'Mar 10', kg_saved: 72 },
+  { date: 'Mar 11', kg_saved: 108 },
+  { date: 'Mar 12', kg_saved: 63 },
+  { date: 'Mar 13', kg_saved: 79 },
+  { date: 'Mar 14', kg_saved: 41 },
+  { date: 'Mar 15', kg_saved: 87 },
+  { date: 'Mar 16', kg_saved: 92 },
+  { date: 'Mar 17', kg_saved: 76 },
+  { date: 'Mar 18', kg_saved: 64 },
+  { date: 'Mar 19', kg_saved: 99 },
+  { date: 'Mar 20', kg_saved: 81 },
+  { date: 'Mar 21', kg_saved: 70 },
+  { date: 'Mar 22', kg_saved: 88 },
+  { date: 'Mar 23', kg_saved: 102 },
+]
+
+export const dailyAvgCarbon = Math.round(
+  dailyCarbonTrend.reduce((a, d) => a + d.kg_saved, 0) / dailyCarbonTrend.length
+)
+
 /** Cumulative YTD */
 export const ytdCarbon = {
   total_kg: 10977,

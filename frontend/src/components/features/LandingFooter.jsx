@@ -41,8 +41,8 @@ export default function LandingFooter() {
                   <li key={link} style={{ marginBottom: 10 }}>
                     <button
                       onClick={() => navigate('/login')}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 13, padding: 0, textAlign: 'left' }}
-                      className="hover:text-white transition-colors duration-150"
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, padding: 0, textAlign: 'left' }}
+                      className="text-(--text-muted) hover:text-(--text-primary) transition-colors duration-150"
                     >
                       {link}
                     </button>

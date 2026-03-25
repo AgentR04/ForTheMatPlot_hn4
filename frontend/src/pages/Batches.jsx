@@ -169,7 +169,7 @@ export default function Batches() {
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="fixed inset-0 z-40"
-              style={{ background: 'rgba(7,17,29,0.75)', backdropFilter: 'blur(4px)' }}
+              style={{ background: 'var(--overlay)', backdropFilter: 'blur(4px)' }}
               onClick={() => setSelectedBatch(null)}
             />
             <motion.div

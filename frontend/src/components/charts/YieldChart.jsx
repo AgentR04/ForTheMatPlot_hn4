@@ -60,7 +60,7 @@ function YieldTooltip({ active, payload, label }) {
         {label}
       </p>
       {pred != null && (
-        <p style={{ color: '#0FB99F', fontSize: 12, margin: '2px 0', fontFamily: 'var(--font-mono)' }}>
+        <p style={{ color: 'var(--teal-light)', fontSize: 12, margin: '2px 0', fontFamily: 'var(--font-mono)' }}>
           Predicted: {pred.toFixed(1)}%
         </p>
       )}
@@ -88,7 +88,7 @@ function YieldLegend() {
   return (
     <div className="flex items-center gap-5 text-xs" style={{ fontFamily: 'var(--font-mono)' }}>
       <span className="flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
-        <span style={{ display: 'inline-block', width: 20, height: 2, background: '#0FB99F', opacity: 0.7, borderTop: '2px dashed #0FB99F', verticalAlign: 'middle' }} />
+        <span style={{ display: 'inline-block', width: 20, height: 2, background: 'var(--teal-light)', opacity: 0.7, borderTop: '2px dashed var(--teal-light)', verticalAlign: 'middle' }} />
         Predicted
       </span>
       <span className="flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
@@ -142,7 +142,7 @@ export default function YieldChart() {
           className="flex items-center gap-2 rounded-lg px-3 py-2 mb-3 text-xs"
           style={{
             background: 'var(--danger-dim)',
-            border: '1px solid rgba(192,57,43,0.3)',
+            border: '1px solid var(--danger)',
             color: 'var(--danger)',
             fontFamily: 'var(--font-mono)',
           }}
@@ -157,14 +157,14 @@ export default function YieldChart() {
         <AreaChart data={YIELD_DATA} margin={{ top: 8, right: 8, bottom: 0, left: -10 }}>
           <defs>
             <linearGradient id="actualAreaFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0A7E6E" stopOpacity={0.18} />
-              <stop offset="100%" stopColor="#0A7E6E" stopOpacity={0.02} />
+              <stop offset="0%" stopColor="var(--teal)" stopOpacity={0.18} />
+              <stop offset="100%" stopColor="var(--teal)" stopOpacity={0.02} />
             </linearGradient>
           </defs>
 
           <CartesianGrid
             strokeDasharray="3 3"
-            stroke="rgba(255,255,255,0.04)"
+            stroke="var(--border-dim)"
             vertical={false}
           />
 
@@ -205,13 +205,13 @@ export default function YieldChart() {
           <Area
             type="monotone"
             dataKey="predicted"
-            stroke="#0FB99F"
+            stroke="var(--teal-light)"
             strokeWidth={1.5}
             strokeDasharray="5 3"
             strokeOpacity={0.7}
             fill="none"
             dot={false}
-            activeDot={{ r: 3, fill: '#0FB99F' }}
+            activeDot={{ r: 3, fill: 'var(--teal-light)' }}
           />
 
           {/* Actual — solid white with teal area fill below */}

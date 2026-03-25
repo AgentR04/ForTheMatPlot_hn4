@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { plotlySankeyData } from '../../data/sankey.js'
 import Skeleton from '../ui/Skeleton.jsx'
+import { useTheme } from '../../context/ThemeContext.jsx'
 
 /** Legend dot for a node group category */
 function LegendDot({ color, label }) {
@@ -24,6 +25,7 @@ export default function SankeyDiagram() {
   const containerRef = useRef(null)
   const [loading, setLoading]  = useState(true)
   const [error, setError]      = useState(null)
+  const { isDark } = useTheme()
 
   useEffect(() => {
     let cancelled = false
@@ -43,7 +45,7 @@ export default function SankeyDiagram() {
             margin: { t: 16, b: 8, l: 8, r: 8 },
             font: {
               family: 'DM Mono, ui-monospace, monospace',
-              color: '#8899AA',
+              color: isDark ? '#94A3B8' : '#475569',
               size: 11,
             },
           },
@@ -77,7 +79,7 @@ export default function SankeyDiagram() {
       cancelled = true
       if (observer) observer.disconnect()
     }
-  }, [])
+  }, [isDark])
 
   if (error) {
     return (
@@ -100,7 +102,7 @@ export default function SankeyDiagram() {
   return (
     <div
       className="rounded-2xl flex flex-col"
-      style={{ background: 'var(--card)', border: '1px solid rgba(10,126,110,0.15)', height: '100%' }}
+      style={{ background: 'var(--card)', border: '1px solid var(--teal-dim)', height: '100%' }}
     >
       {/* Title row */}
       <div className="px-4 pt-4 pb-2" style={{ borderBottom: '1px solid var(--border-dim)' }}>
@@ -123,10 +125,10 @@ export default function SankeyDiagram() {
 
           {/* Node-group legend */}
           <div className="flex items-center gap-4 flex-wrap">
-            <LegendDot color="#0FB99F"  label="Vendor" />
-            <LegendDot color="#1E3A5F"  label="Processing" />
-            <LegendDot color="#22C55E"  label="Output" />
-            <LegendDot color="#C0392B"  label="Waste" />
+            <LegendDot color="var(--teal-light)"  label="Vendor" />
+            <LegendDot color="var(--navy)"       label="Processing" />
+            <LegendDot color="var(--success)"     label="Output" />
+            <LegendDot color="var(--danger)"      label="Waste" />
           </div>
         </div>
       </div>

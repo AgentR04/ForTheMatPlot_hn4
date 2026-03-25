@@ -56,7 +56,7 @@ function BrokenChain() {
         <div key={node} className="flex items-center flex-1">
           <div className="flex flex-col items-center flex-1">
             <div className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium"
-              style={{ background: 'rgba(192,57,43,0.1)', border: '1.5px dashed var(--danger)', color: 'var(--danger)' }}>
+              style={{ background: 'var(--danger-dim)', border: '1.5px dashed var(--danger)', color: 'var(--danger)' }}>
               {i + 1}
             </div>
             <p style={{ color: 'var(--text-muted)', fontSize: 10, marginTop: 6, textAlign: 'center', fontFamily: 'var(--font-mono)' }}>{node}</p>
@@ -133,7 +133,7 @@ export default function LandingProblem() {
               variants={reveal} initial="initial" whileInView="animate" viewport={{ once: true }}
               transition={{ delay: i * 0.12 }}
               className="p-6 rounded-2xl"
-              style={{ background: 'var(--card)', border: '1px solid rgba(192,57,43,0.2)' }}
+              style={{ background: 'var(--card)', border: '1px solid var(--danger-dim)' }}
             >
               <div className="mb-4" style={{ color: 'var(--danger)' }}>{p.icon}</div>
               <h3 style={{ color: 'var(--text-primary)', fontSize: 15, fontWeight: 600, marginBottom: 8 }}>{p.title}</h3>
@@ -149,7 +149,7 @@ export default function LandingProblem() {
           style={{ border: '1px solid var(--border)' }}
         >
           <div className="grid md:grid-cols-2">
-            <div className="p-6" style={{ borderRight: '1px solid var(--border-dim)', background: 'rgba(192,57,43,0.04)' }}>
+            <div className="p-6" style={{ borderRight: '1px solid var(--border-dim)', background: 'var(--danger-dim)' }}>
               <p style={{ color: 'var(--danger)', fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 16 }}>
                 Without CIRCULENS
               </p>
@@ -158,7 +158,7 @@ export default function LandingProblem() {
                 Broken custody. No audit trail. Unverifiable claims.
               </p>
             </div>
-            <div className="p-6" style={{ background: 'rgba(10,126,110,0.04)' }}>
+            <div className="p-6" style={{ background: 'var(--teal-dim)' }}>
               <p style={{ color: 'var(--teal-light)', fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 16 }}>
                 With CIRCULENS
               </p>
