@@ -9,6 +9,8 @@ import clsx from 'clsx'
 import Sidebar from './Sidebar.jsx'
 import Topbar from './Topbar.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
+import { fieldWorkerCopy } from '../../i18n/fieldWorkerCopy.js'
 
 const BOTTOM_TABS = {
   manager: [
@@ -29,6 +31,8 @@ const BOTTOM_TABS = {
 
 export default function AppLayout() {
   const { user, role } = useAuth()
+  const { lang } = useLanguage()
+  const fw = fieldWorkerCopy[lang] ?? fieldWorkerCopy.en
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(false)
 
@@ -80,7 +84,9 @@ export default function AppLayout() {
             >
               <Icon size={20} strokeWidth={1.6} />
               <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                {label}
+                {role === 'worker'
+                  ? (to === '/tasks' ? (fw.tasksTabLabelShort ?? fw.tasksTabLabelLong) : (fw.scanTabLabelShort ?? fw.scanTabLabelLong))
+                  : label}
               </span>
             </NavLink>
           ))}

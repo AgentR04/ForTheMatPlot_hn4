@@ -4,6 +4,8 @@ import { Bell, ChevronDown, LogOut, User, Sun, Moon } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useTheme } from '../../context/ThemeContext.jsx'
 import { flaggedBatches } from '../../data/batches.js'
+import { useLanguage } from '../../context/LanguageContext.jsx'
+import { fieldWorkerCopy } from '../../i18n/fieldWorkerCopy.js'
 
 const ROUTE_TITLES = {
   '/dashboard': 'Operations Overview',
@@ -16,10 +18,12 @@ const ROUTE_TITLES = {
 }
 
 export default function Topbar() {
-  const { user, logout } = useAuth()
+  const { user, logout, role } = useAuth()
   const { isDark, toggleTheme } = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
+  const { lang, setLang } = useLanguage()
+  const fw = fieldWorkerCopy[lang] ?? fieldWorkerCopy.en
 
   const [bellOpen, setBellOpen]     = useState(false)
   const [avatarOpen, setAvatarOpen] = useState(false)
@@ -27,9 +31,11 @@ export default function Topbar() {
   const bellRef   = useRef(null)
   const avatarRef = useRef(null)
 
-  const pageTitle = location.pathname.startsWith('/scan/')
-    ? 'Scan Collection Point'
-    : (ROUTE_TITLES[location.pathname] ?? 'CIRCULENS')
+  const pageTitle = role === 'worker'
+    ? (location.pathname.startsWith('/scan/') ? fw.scanTitle : fw.myTasksTitle)
+    : (location.pathname.startsWith('/scan/')
+      ? 'Scan Collection Point'
+      : (ROUTE_TITLES[location.pathname] ?? 'CIRCULENS'))
 
   const alerts = flaggedBatches.slice(0, 3)
 
@@ -65,7 +71,7 @@ export default function Topbar() {
         <div className="hidden sm:flex items-center gap-1.5 mr-2">
           <span className="live-dot" />
           <span style={{ color: 'var(--teal-light)', fontSize: 10, fontFamily: 'var(--font-mono)', fontWeight: 600, letterSpacing: '0.08em' }}>
-            LIVE
+            {role === 'worker' ? fw.liveLabel : 'LIVE'}
           </span>
         </div>
 
@@ -79,13 +85,53 @@ export default function Topbar() {
           {isDark ? <Sun size={17} strokeWidth={1.6} /> : <Moon size={17} strokeWidth={1.6} />}
         </button>
 
+        {/* Language toggle (Field Worker demo only) */}
+        {role === 'worker' && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              border: '1px solid var(--border)',
+              borderRadius: 12,
+              overflow: 'hidden',
+              background: 'var(--glass)',
+            }}
+          >
+            {['en', 'hi', 'mr'].map((l) => {
+              const active = l === lang
+              const label = (fieldWorkerCopy[l]?.languageName ?? l).toString()
+              return (
+                <button
+                  key={l}
+                  onClick={() => setLang(l)}
+                  aria-pressed={active}
+                  title={`Language: ${label}`}
+                  style={{
+                    padding: '8px 10px',
+                    border: 'none',
+                    background: active ? 'var(--teal-dim)' : 'transparent',
+                    color: active ? 'var(--teal-light)' : 'var(--text-muted)',
+                    cursor: 'pointer',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    letterSpacing: '0.03em',
+                  }}
+                >
+                  {label === 'हिंदी' ? 'हिं' : label === 'मराठी' ? 'मर' : 'EN'}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
         {/* Notification bell */}
         <div className="relative" ref={bellRef}>
           <button
             onClick={() => { setBellOpen(o => !o); setAvatarOpen(false) }}
             className="relative p-2 rounded-xl transition-colors"
             style={{ color: 'var(--text-secondary)', background: 'none', border: 'none', cursor: 'pointer' }}
-            aria-label="Notifications"
+            aria-label={role === 'worker' ? 'Notifications' : 'Notifications'}
           >
             <Bell size={17} strokeWidth={1.6} />
             {alerts.length > 0 && (
@@ -104,14 +150,18 @@ export default function Topbar() {
               style={{ width: 300, background: 'var(--card)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-lg)', zIndex: 50 }}
             >
               <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
-                <span style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>Anomaly Alerts</span>
+                <span style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>
+                  {role === 'worker' ? fw.anomalyAlertsTitle : 'Anomaly Alerts'}
+                </span>
                 <span className="px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: 'var(--danger-dim)', color: 'var(--danger)', fontFamily: 'var(--font-mono)' }}>
                   {alerts.length} open
                 </span>
               </div>
 
               {alerts.length === 0 ? (
-                <p className="px-4 py-4 text-center" style={{ color: 'var(--text-muted)', fontSize: 13 }}>No open anomalies</p>
+                <p className="px-4 py-4 text-center" style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+                  {role === 'worker' ? fw.noOpenAnomalies : 'No open anomalies'}
+                </p>
               ) : (
                 alerts.map((b) => (
                   <button
@@ -163,7 +213,7 @@ export default function Topbar() {
                 style={{ color: 'var(--text-secondary)', background: 'none', border: 'none', cursor: 'pointer' }}
               >
                 <User size={13} strokeWidth={1.6} />
-                My Profile
+                {role === 'worker' ? fw.myProfileLabel : 'My Profile'}
               </button>
 
               <button
@@ -172,7 +222,7 @@ export default function Topbar() {
                 style={{ color: 'var(--danger)', borderTop: '1px solid var(--border)', background: 'none', border: 'none', borderTop: '1px solid var(--border)', cursor: 'pointer' }}
               >
                 <LogOut size={13} strokeWidth={1.6} />
-                Sign Out
+                {role === 'worker' ? fw.signOutLabel : 'Sign Out'}
               </button>
             </div>
           )}

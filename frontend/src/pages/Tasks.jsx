@@ -8,6 +8,8 @@ import Card from '../components/ui/Card.jsx'
 import Badge from '../components/ui/Badge.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { fmtKg } from '../utils/formatters.js'
+import { useLanguage } from '../context/LanguageContext.jsx'
+import { fieldWorkerCopy } from '../i18n/fieldWorkerCopy.js'
 
 const INITIAL_TASKS = [
   {
@@ -51,6 +53,8 @@ const materialColorMap = { PET: '#3B82F6', HDPE: '#0A7E6E', MIXED: '#8B5CF6', EW
 
 export default function Tasks() {
   const { user } = useAuth()
+  const { lang } = useLanguage()
+  const c = fieldWorkerCopy[lang] ?? fieldWorkerCopy.en
   const navigate = useNavigate()
   const [tasks, setTasks] = useState(INITIAL_TASKS)
   const [sheetTask, setSheetTask] = useState(null)
@@ -59,6 +63,20 @@ export default function Tasks() {
   const pending = tasks.filter((t) => t.status === 'PENDING')
   const completed = tasks.filter((t) => t.status === 'COMPLETED')
   const allDone = pending.length === 0
+
+  // Stored values remain English; we localize display labels only.
+  const weightDisplay = (v) => {
+    switch (v) {
+      case 'Under 50 kg':
+        return c.weightUnder50Label
+      case '50–200 kg':
+        return c.weight50To200Label
+      case 'Over 200 kg':
+        return c.weightOver200Label
+      default:
+        return v
+    }
+  }
 
   const openSheet = (task) => setSheetTask(task)
   const closeSheet = () => setSheetTask(null)
@@ -69,9 +87,9 @@ export default function Tasks() {
     )
     closeSheet()
     const batchId = `B-20260325-${String(Math.floor(Math.random() * 9000) + 1000)}`
-    setToast(`✓ Pickup logged · Batch ${batchId} created`)
+    setToast(c.pickupLoggedToast(batchId))
     setTimeout(() => setToast(null), 3000)
-  }, [])
+  }, [c])
 
   const totalEstKg = completed.length * 227
   const totalCO2 = Math.round(totalEstKg * 1.8)
@@ -124,12 +142,12 @@ export default function Tasks() {
             letterSpacing: '-0.5px',
           }}
         >
-          Good morning, {user?.name?.split(' ')[0] ?? 'Worker'} 👋
+          {c.goodMorning(user?.name?.split(' ')[0] ?? 'Worker')}
         </h1>
         <p style={{ color: 'var(--text-muted)', fontSize: 13, fontFamily: 'var(--font-mono)', marginBottom: 4 }}>
-          Wednesday, 25 March 2026
+          {c.dateLine}
         </p>
-        <Badge variant="default">Field Worker · Andheri Zone</Badge>
+        <Badge variant="default">{c.workerZoneBadge}</Badge>
       </div>
 
       {/* All done congratulations */}
@@ -154,14 +172,14 @@ export default function Tasks() {
               <CheckCircle size={48} style={{ color: 'var(--success)' }} />
             </motion.div>
             <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 22, fontWeight: 900, color: 'var(--text-primary)', marginBottom: 8 }}>
-              All pickups logged for today! ✓
+              {c.allDoneTitle}
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 16 }}>
-              Your supervisor has been notified.
+              {c.allDoneSub}
             </p>
             <div className="flex items-center justify-center gap-6 text-sm" style={{ color: 'var(--text-muted)' }}>
-              <span>{completed.length} pickups</span>
-              <span>~{fmtKg(totalEstKg)} estimated</span>
+              <span>{c.pickupsCount(completed.length)}</span>
+              <span>~{fmtKg(totalEstKg)} {c.estimatedLabel}</span>
               <span style={{ color: 'var(--success)' }}>{fmtKg(totalCO2)} CO₂</span>
             </div>
           </motion.div>
@@ -179,7 +197,7 @@ export default function Tasks() {
           marginBottom: 12,
         }}
       >
-        Today's Tasks · {pending.length} remaining
+        {c.todayTasks(pending.length)}
       </p>
 
       <div className="flex flex-col gap-3 mb-6">
@@ -217,7 +235,7 @@ export default function Tasks() {
                           {task.location}
                         </span>
                       </div>
-                      <Badge variant="success">DONE</Badge>
+                      <Badge variant="success">{c.doneLabel}</Badge>
                     </div>
                   ) : (
                     /* Expanded pending card — large tap target */
@@ -237,7 +255,7 @@ export default function Tasks() {
                             {task.address}
                           </p>
                         </div>
-                        <Badge variant="warning">PENDING</Badge>
+                        <Badge variant="warning">{c.pendingLabel}</Badge>
                       </div>
 
                       <div className="flex items-center gap-3 mb-4">
@@ -253,7 +271,7 @@ export default function Tasks() {
                           {task.material_expected}
                         </span>
                         <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                          Est: {task.weight_range}
+                          {c.estPrefix} {weightDisplay(task.weight_range)}
                         </span>
                       </div>
 
@@ -272,7 +290,7 @@ export default function Tasks() {
                           }}
                         >
                           <Navigation size={16} />
-                          📍 Navigate
+                          📍 {c.navigateCta}
                         </a>
                         <button
                           onClick={() => openSheet(task)}
@@ -286,7 +304,7 @@ export default function Tasks() {
                           }}
                         >
                           <CheckCircle size={16} />
-                          ✓ Log Pickup
+                          ✓ {c.logPickupCta}
                         </button>
                       </div>
                     </div>
@@ -305,6 +323,7 @@ export default function Tasks() {
             task={sheetTask}
             onClose={closeSheet}
             onSubmit={completeTask}
+            copy={c}
           />
         )}
       </AnimatePresence>
@@ -313,13 +332,27 @@ export default function Tasks() {
 }
 
 /** Bottom sheet log pickup flow */
-function BottomSheet({ task, onClose, onSubmit }) {
+function BottomSheet({ task, onClose, onSubmit, copy }) {
   const [material, setMaterial] = useState(task.material_expected)
   const [weightRange, setWeightRange] = useState(task.weight_range)
   const [gps, setGps] = useState(null)
   const [gpsLoading, setGpsLoading] = useState(true)
   const [photoTaken, setPhotoTaken] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+
+  // Stored weight option values stay in English; only the UI label is localized.
+  const weightDisplay = (v) => {
+    switch (v) {
+      case 'Under 50 kg':
+        return copy.weightUnder50Label ?? v
+      case '50–200 kg':
+        return copy.weight50To200Label ?? v
+      case 'Over 200 kg':
+        return copy.weightOver200Label ?? v
+      default:
+        return v
+    }
+  }
 
   useEffect(() => {
     if (navigator.geolocation) {
@@ -382,7 +415,7 @@ function BottomSheet({ task, onClose, onSubmit }) {
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
             <h2 style={{ color: 'var(--text-primary)', fontSize: 18, fontWeight: 700 }}>
-              Log Pickup — {task.bin_id}
+              {copy.logPickupSheetTitle(task.bin_id)}
             </h2>
             <button
               onClick={onClose}
@@ -404,7 +437,7 @@ function BottomSheet({ task, onClose, onSubmit }) {
                 marginBottom: 8,
               }}
             >
-              1. GPS Location
+              {copy.stepGps}
             </p>
             <div
               className="flex items-center gap-3 p-3 rounded-lg"
@@ -417,7 +450,7 @@ function BottomSheet({ task, onClose, onSubmit }) {
                 <MapPin size={18} style={{ color: gpsLoading ? 'var(--amber)' : 'var(--success)' }} />
               </motion.div>
               {gpsLoading ? (
-                <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>Fetching location...</span>
+                <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>{copy.gpsFetching}</span>
               ) : (
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-primary)' }}>
                   📍 {gps?.lat}° N, {gps?.lng}° E
@@ -438,7 +471,7 @@ function BottomSheet({ task, onClose, onSubmit }) {
                 marginBottom: 8,
               }}
             >
-              2. Confirm Material
+              {copy.stepMaterial}
             </p>
             <div className="flex flex-wrap gap-2">
               {MATERIALS.map((m) => (
@@ -472,7 +505,7 @@ function BottomSheet({ task, onClose, onSubmit }) {
                 marginBottom: 8,
               }}
             >
-              3. Weight Estimate
+              {copy.stepWeight}
             </p>
             <div className="flex flex-col gap-2">
               {WEIGHT_OPTIONS.map((w) => (
@@ -488,7 +521,7 @@ function BottomSheet({ task, onClose, onSubmit }) {
                     cursor: 'pointer',
                   }}
                 >
-                  {w}
+                  {weightDisplay(w)}
                 </button>
               ))}
             </div>
@@ -506,7 +539,7 @@ function BottomSheet({ task, onClose, onSubmit }) {
                 marginBottom: 8,
               }}
             >
-              4. Photo (Optional)
+              {copy.stepPhoto}
             </p>
             <button
               onClick={() => setPhotoTaken(!photoTaken)}
@@ -520,7 +553,7 @@ function BottomSheet({ task, onClose, onSubmit }) {
             >
               <Camera size={24} />
               <span style={{ fontSize: 12 }}>
-                {photoTaken ? '✓ Photo captured' : 'Tap to add photo (optional)'}
+                {photoTaken ? copy.photoCaptured : copy.tapToAddPhotoOptional}
               </span>
             </button>
           </div>
@@ -548,7 +581,7 @@ function BottomSheet({ task, onClose, onSubmit }) {
                 style={{ width: 20, height: 20, borderRadius: '50%', border: '2px solid #fff', borderTopColor: 'transparent' }}
               />
             ) : (
-              <>LOG PICKUP ✓</>
+              <>{copy.logPickupSubmit}</>
             )}
           </motion.button>
         </div>

@@ -9,6 +9,8 @@ import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useTheme } from '../../context/ThemeContext.jsx'
 import { flaggedBatches } from '../../data/batches.js'
+import { useLanguage } from '../../context/LanguageContext.jsx'
+import { fieldWorkerCopy } from '../../i18n/fieldWorkerCopy.js'
 
 const ROLE_BADGE = {
   manager: { bg: 'var(--teal-dim)', color: 'var(--teal-light)', label: 'Plant Manager' },
@@ -41,10 +43,12 @@ const NAV_BY_ROLE = { manager: MANAGER_NAV, worker: WORKER_NAV, brand: BRAND_NAV
 export default function Sidebar({ collapsed, onToggle }) {
   const { user, role, logout } = useAuth()
   const { theme, toggleTheme, isDark } = useTheme()
+  const { lang } = useLanguage()
+  const c = fieldWorkerCopy[lang] ?? fieldWorkerCopy.en
   const navigate = useNavigate()
 
   const nav = NAV_BY_ROLE[role] ?? []
-  const badge = ROLE_BADGE[role]
+  const badge = role === 'worker' ? { ...ROLE_BADGE[role], label: c.workerRoleBadgeLabel } : ROLE_BADGE[role]
   const anomalyCount = flaggedBatches.length
 
   const handleLogout = () => {
@@ -98,7 +102,7 @@ export default function Sidebar({ collapsed, onToggle }) {
                 CIRCULENS
               </span>
               <p style={{ color: 'var(--text-muted)', fontSize: 9, marginTop: 1, fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-                Traceability
+                {role === 'worker' ? c.traceabilityLabel : 'Traceability'}
               </p>
             </div>
           </div>
@@ -149,7 +153,13 @@ export default function Sidebar({ collapsed, onToggle }) {
                 href={to}
                 target="_blank"
                 rel="noopener noreferrer"
-                title={collapsed ? label : undefined}
+                title={
+                  collapsed
+                    ? role === 'worker'
+                      ? (to === '/tasks' ? c.tasksTabLabelLong : c.scanTabLabelLong)
+                      : label
+                    : undefined
+                }
                 className={clsx(
                   'flex items-center rounded-xl mb-0.5 transition-all',
                   collapsed ? 'justify-center w-10 h-10 mx-auto' : 'gap-3 px-3 py-2.5',
@@ -157,7 +167,13 @@ export default function Sidebar({ collapsed, onToggle }) {
                 style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}
               >
                 {iconEl}
-                {!collapsed && <span className="text-sm">{label}</span>}
+                {!collapsed && (
+                  <span className="text-sm">
+                    {role === 'worker'
+                      ? (to === '/tasks' ? c.tasksTabLabelLong : c.scanTabLabelLong)
+                      : label}
+                  </span>
+                )}
               </a>
             )
           }
@@ -166,7 +182,13 @@ export default function Sidebar({ collapsed, onToggle }) {
             <NavLink
               key={to}
               to={to}
-              title={collapsed ? label : undefined}
+              title={
+                collapsed
+                  ? role === 'worker'
+                    ? (to === '/tasks' ? c.tasksTabLabelLong : c.scanTabLabelLong)
+                    : label
+                  : undefined
+              }
               className={({ isActive }) =>
                 clsx(
                   'flex items-center rounded-xl mb-0.5 transition-all relative',
@@ -180,7 +202,13 @@ export default function Sidebar({ collapsed, onToggle }) {
               })}
             >
               {iconEl}
-              {!collapsed && <span className="text-sm">{label}</span>}
+              {!collapsed && (
+                <span className="text-sm">
+                  {role === 'worker'
+                    ? (to === '/tasks' ? c.tasksTabLabelLong : c.scanTabLabelLong)
+                    : label}
+                </span>
+              )}
               {!collapsed && showDot && (
                 <span
                   className="ml-auto px-1.5 py-0.5 rounded-full text-xs font-semibold"
@@ -208,7 +236,7 @@ export default function Sidebar({ collapsed, onToggle }) {
             style={{ color: 'var(--text-secondary)', background: 'none', border: 'none', cursor: 'pointer' }}
           >
             {isDark ? <Sun size={16} strokeWidth={1.6} /> : <Moon size={16} strokeWidth={1.6} />}
-            {!collapsed && <span className="text-sm">{isDark ? 'Light mode' : 'Dark mode'}</span>}
+            {!collapsed && <span className="text-sm">{isDark ? c.lightModeLabel : c.darkModeLabel}</span>}
           </button>
         </div>
 
@@ -234,7 +262,7 @@ export default function Sidebar({ collapsed, onToggle }) {
         <div className={clsx('px-2 pb-1', collapsed && 'flex justify-center')}>
           <button
             onClick={handleLogout}
-            title={collapsed ? 'Sign out' : undefined}
+            title={collapsed ? c.signOutLabel : undefined}
             className={clsx(
               'flex items-center rounded-xl transition-all',
               collapsed ? 'justify-center w-10 h-10' : 'gap-3 px-3 py-2 w-full',
@@ -242,14 +270,14 @@ export default function Sidebar({ collapsed, onToggle }) {
             style={{ color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}
           >
             <LogOut size={15} strokeWidth={1.6} />
-            {!collapsed && <span className="text-sm">Sign out</span>}
+            {!collapsed && <span className="text-sm">{c.signOutLabel}</span>}
           </button>
         </div>
 
         <div className={clsx('px-2 pb-4', collapsed && 'flex justify-center')}>
           <button
             onClick={onToggle}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? c.expandSidebarLabel : c.collapseSidebarLabel}
             className={clsx(
               'flex items-center rounded-xl transition-all',
               collapsed ? 'justify-center w-10 h-10' : 'gap-2 px-3 py-2 w-full',
@@ -259,7 +287,7 @@ export default function Sidebar({ collapsed, onToggle }) {
             {collapsed ? <ChevronRight size={15} strokeWidth={1.6} /> : (
               <>
                 <ChevronLeft size={15} strokeWidth={1.6} />
-                <span className="text-xs">Collapse</span>
+                <span className="text-xs">{c.collapseLabel}</span>
               </>
             )}
           </button>
