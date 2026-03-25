@@ -2,17 +2,32 @@ import { useEffect, useRef, useState } from 'react'
 import { plotlySankeyData } from '../../data/sankey.js'
 import Skeleton from '../ui/Skeleton.jsx'
 
+/** Legend dot for a node group category */
+function LegendDot({ color, label }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+      <span style={{ width: 8, height: 8, borderRadius: '50%', background: color, display: 'inline-block', flexShrink: 0 }} />
+      {label}
+    </span>
+  )
+}
+
 /**
- * Plotly Sankey diagram — the centerpiece material flow visual.
+ * SankeyDiagram — Plotly.js sankey chart showing the full material flow.
+ * This is the centrepiece visual of the Plant Manager Dashboard.
+ *
+ * Self-contained: includes its own title row, node-group legend, and subtitle.
  * Loaded dynamically to avoid blocking initial render.
+ * Uses ResizeObserver so the chart fills its container on window resize.
  */
 export default function SankeyDiagram() {
   const containerRef = useRef(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [loading, setLoading]  = useState(true)
+  const [error, setError]      = useState(null)
 
   useEffect(() => {
     let cancelled = false
+    let observer  = null
 
     const renderSankey = async () => {
       try {
@@ -25,9 +40,9 @@ export default function SankeyDiagram() {
           {
             paper_bgcolor: 'transparent',
             plot_bgcolor:  'transparent',
-            margin: { t: 20, b: 10, l: 10, r: 10 },
+            margin: { t: 16, b: 8, l: 8, r: 8 },
             font: {
-              family: 'DM Sans, system-ui, sans-serif',
+              family: 'DM Mono, ui-monospace, monospace',
               color: '#8899AA',
               size: 11,
             },
@@ -38,6 +53,15 @@ export default function SankeyDiagram() {
             scrollZoom: false,
           }
         )
+
+        // Keep chart sized to container whenever the element resizes
+        observer = new ResizeObserver(() => {
+          if (containerRef.current) {
+            Plotly.Plots.resize(containerRef.current)
+          }
+        })
+        observer.observe(containerRef.current)
+
         if (!cancelled) setLoading(false)
       } catch (err) {
         if (!cancelled) {
@@ -48,12 +72,19 @@ export default function SankeyDiagram() {
     }
 
     renderSankey()
-    return () => { cancelled = true }
+
+    return () => {
+      cancelled = true
+      if (observer) observer.disconnect()
+    }
   }, [])
 
   if (error) {
     return (
-      <div className="flex items-center justify-center h-64 rounded-xl" style={{ background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 13 }}>
+      <div
+        className="flex items-center justify-center h-64 rounded-2xl"
+        style={{ background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 13 }}
+      >
         {error}
         <button
           className="ml-3 text-xs underline"
@@ -67,17 +98,52 @@ export default function SankeyDiagram() {
   }
 
   return (
-    <div className="relative w-full rounded-xl overflow-hidden" style={{ background: 'var(--card)', border: '1px solid var(--border)', minHeight: 380 }}>
-      {loading && (
-        <div className="absolute inset-0 flex flex-col gap-3 p-5">
-          <Skeleton className="h-5 w-48" />
-          <Skeleton style={{ height: '80%', width: '100%', opacity: 0.6 }} />
+    <div
+      className="rounded-2xl flex flex-col"
+      style={{ background: 'var(--card)', border: '1px solid rgba(10,126,110,0.15)', height: '100%' }}
+    >
+      {/* Title row */}
+      <div className="px-4 pt-4 pb-2" style={{ borderBottom: '1px solid var(--border-dim)' }}>
+        <div className="flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, margin: 0 }}>
+                Material Flow · Live
+              </h3>
+              {/* Live indicator pulse */}
+              <span className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--success)', fontFamily: 'var(--font-mono)' }}>
+                <span className="animate-pulse" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--success)', display: 'inline-block' }} />
+                LIVE
+              </span>
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: 11, margin: '2px 0 0' }}>
+              Drag nodes to rearrange. Hover for weight details.
+            </p>
+          </div>
+
+          {/* Node-group legend */}
+          <div className="flex items-center gap-4 flex-wrap">
+            <LegendDot color="#0FB99F"  label="Vendor" />
+            <LegendDot color="#1E3A5F"  label="Processing" />
+            <LegendDot color="#22C55E"  label="Output" />
+            <LegendDot color="#C0392B"  label="Waste" />
+          </div>
         </div>
-      )}
-      <div
-        ref={containerRef}
-        style={{ width: '100%', minHeight: 380, opacity: loading ? 0 : 1, transition: 'opacity 0.3s' }}
-      />
+      </div>
+
+      {/* Plotly canvas area */}
+      <div className="relative flex-1" style={{ minHeight: 360 }}>
+        {loading && (
+          <div className="absolute inset-0 flex flex-col gap-3 p-5">
+            <Skeleton className="h-5 w-48" />
+            <Skeleton style={{ height: '80%', width: '100%', opacity: 0.5 }} />
+          </div>
+        )}
+        <div
+          ref={containerRef}
+          style={{ width: '100%', height: '100%', minHeight: 360, opacity: loading ? 0 : 1, transition: 'opacity 0.3s' }}
+        />
+      </div>
     </div>
   )
 }

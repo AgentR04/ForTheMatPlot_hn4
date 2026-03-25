@@ -1,155 +1,108 @@
-import { motion } from 'framer-motion'
-import { Layers, Leaf, AlertTriangle, TrendingUp, Activity } from 'lucide-react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { RefreshCw } from 'lucide-react'
 import PageWrapper from '../components/layout/PageWrapper.jsx'
-import KPICard from '../components/features/KPICard.jsx'
+import KPIBar from '../components/features/KPIBar.jsx'
 import SankeyDiagram from '../components/charts/SankeyDiagram.jsx'
-import Card from '../components/ui/Card.jsx'
-import Badge from '../components/ui/Badge.jsx'
-import { activeBatches, flaggedBatches, statusColors, materialColors } from '../data/batches.js'
-import { totalCarbonSavedKg } from '../data/carbon.js'
-import { sankeyStats } from '../data/sankey.js'
-import { fmtKg, fmtDate } from '../utils/formatters.js'
-import { trustColor, trustLabel } from '../utils/trustScore.js'
+import BatchList from '../components/features/BatchList.jsx'
+import YieldChart from '../components/charts/YieldChart.jsx'
+import VendorScorecard from '../components/features/VendorScorecard.jsx'
 
-const statusVariant = {
-  INTAKE:     'muted',
-  SEGREGATED: 'warning',
-  PROCESSING: 'info',
-  QC:         'default',
-  DISPATCHED: 'success',
-}
-
+/**
+ * Plant Manager Dashboard — the primary data-rich view.
+ *
+ * Layout (12-column CSS grid):
+ *   Row 1: KPIBar (full 12 cols)
+ *   Row 2: SankeyDiagram (8 cols) + BatchList (4 cols)
+ *   Row 3: YieldChart (6 cols) + VendorScorecard (6 cols)
+ *
+ * Live simulation: every 30 seconds, a random KPI card flashes yellow→normal
+ * (800ms transition) to signal a simulated real-time data refresh.
+ */
 export default function Dashboard() {
-  const avgTrust = Math.round(
-    activeBatches.reduce((a, b) => a + b.trust_score, 0) / activeBatches.length
-  )
+  const [lastUpdated, setLastUpdated] = useState(() => new Date())
+  const [flashIdx,    setFlashIdx]    = useState(-1)
+  const [flashKey,    setFlashKey]    = useState(0)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const flashClearRef = useRef(null)
+
+  // ─── Live simulation — fires every 30 seconds ─────────────────────────────
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const idx = Math.floor(Math.random() * 4)
+      setFlashIdx(idx)
+      setFlashKey((k) => k + 1)
+      setLastUpdated(new Date())
+    }, 30_000)
+    return () => clearInterval(interval)
+  }, [])
+
+  // ─── Manual refresh button ─────────────────────────────────────────────────
+  const handleRefresh = useCallback(() => {
+    if (isRefreshing) return
+    setIsRefreshing(true)
+    const idx = Math.floor(Math.random() * 4)
+    setFlashIdx(idx)
+    setFlashKey((k) => k + 1)
+    setLastUpdated(new Date())
+    // Simulate a brief loading state
+    clearTimeout(flashClearRef.current)
+    flashClearRef.current = setTimeout(() => setIsRefreshing(false), 800)
+  }, [isRefreshing])
+
+  const formattedTime = lastUpdated.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  })
 
   return (
-    <PageWrapper title="Dashboard" subtitle="Material flow overview — March 2025">
-      {/* KPI row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <KPICard
-          label="Active Batches"
-          value={activeBatches.length}
-          unit="batches"
-          delta={8}
-          sub="vs last month"
-          icon={Layers}
-        />
-        <KPICard
-          label="CO₂ Avoided"
-          value="2,347"
-          unit="kg"
-          delta={11.7}
-          sub="this month"
-          icon={Leaf}
-          iconColor="var(--success)"
-        />
-        <KPICard
-          label="Anomalies"
-          value={flaggedBatches.length}
-          unit="open"
-          delta={-1}
-          sub="vs last week"
-          icon={AlertTriangle}
-          iconColor="var(--amber)"
-        />
-        <KPICard
-          label="Avg Trust Score"
-          value={avgTrust}
-          unit="/ 100"
-          delta={3.2}
-          sub="across all batches"
-          icon={Activity}
-          iconColor={trustColor(avgTrust)}
-        />
+    <PageWrapper>
+      {/* ── Page header ──────────────────────────────────────────────────────── */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 style={{ fontFamily: 'var(--font-sans)', color: 'var(--text-primary)', fontSize: 22, fontWeight: 600, margin: 0, letterSpacing: '-0.3px' }}>
+            Operations Overview
+          </h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: 12, fontFamily: 'var(--font-mono)', margin: '4px 0 0' }}>
+            Last updated: {formattedTime}
+          </p>
+        </div>
+        <button
+          onClick={handleRefresh}
+          className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm"
+          style={{
+            background: 'var(--teal-dim)',
+            border: '1px solid rgba(10,126,110,0.3)',
+            color: 'var(--teal-light)',
+            cursor: 'pointer',
+            fontFamily: 'var(--font-sans)',
+          }}
+        >
+          <RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />
+          Refresh
+        </button>
       </div>
 
-      {/* Sankey + batch list */}
-      <div className="grid lg:grid-cols-5 gap-6 mb-6">
-        {/* Sankey — takes 3 cols */}
-        <div className="lg:col-span-3">
-          <div className="flex items-center justify-between mb-3">
-            <h2 style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, margin: 0 }}>
-              Material Flow — This Month
-            </h2>
-            <div className="flex items-center gap-4 text-xs" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-              <span>{fmtKg(sankeyStats.totalIntake)} in</span>
-              <span style={{ color: 'var(--teal-light)' }}>{fmtKg(sankeyStats.totalOutput)} out</span>
-              <span style={{ color: 'var(--danger)' }}>{fmtKg(sankeyStats.totalWaste)} waste</span>
-            </div>
-          </div>
+      {/* ── Row 1: KPI header bar ─────────────────────────────────────────────── */}
+      <div className="mb-6">
+        <KPIBar flashIdx={flashIdx} flashKey={flashKey} />
+      </div>
+
+      {/* ── Row 2: Sankey (8 cols) + BatchList (4 cols) ──────────────────────── */}
+      <div className="grid lg:grid-cols-12 gap-5 mb-5" style={{ minHeight: 460 }}>
+        <div className="lg:col-span-8">
           <SankeyDiagram />
         </div>
-
-        {/* Active batch list — 2 cols */}
-        <div className="lg:col-span-2">
-          <h2 style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, marginBottom: 12 }}>
-            Active Batches
-          </h2>
-          <div className="flex flex-col gap-2 overflow-y-auto" style={{ maxHeight: 420 }}>
-            {activeBatches.map((b, i) => (
-              <motion.div
-                key={b.batch_id}
-                initial={{ opacity: 0, x: 12 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.04 }}
-              >
-                <Card className="px-4 py-3" hover>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 500, fontFamily: 'var(--font-mono)', marginBottom: 3 }}>
-                        {b.batch_id}
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="text-xs px-1.5 py-0.5 rounded"
-                          style={{ background: `${materialColors[b.material_type]}22`, color: materialColors[b.material_type], fontFamily: 'var(--font-mono)', fontSize: 10 }}
-                        >
-                          {b.material_type}
-                        </span>
-                        <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{fmtKg(b.intake_weight)}</span>
-                      </div>
-                    </div>
-                    <div className="flex flex-col items-end gap-1.5 shrink-0">
-                      <Badge variant={statusVariant[b.status]} dot>{b.status}</Badge>
-                      {b.anomaly_flag && (
-                        <Badge variant="danger">
-                          <AlertTriangle size={9} />
-                          FLAG
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between mt-2.5">
-                    <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{fmtDate(b.updated_at)}</span>
-                    <span className="text-xs font-semibold" style={{ color: trustColor(b.trust_score), fontFamily: 'var(--font-mono)' }}>
-                      {b.trust_score} — {trustLabel(b.trust_score)}
-                    </span>
-                  </div>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
+        <div className="lg:col-span-4">
+          <BatchList />
         </div>
       </div>
 
-      {/* Sankey summary strip */}
-      <div className="grid grid-cols-3 gap-4">
-        {[
-          { label: 'Total Intake', value: fmtKg(sankeyStats.totalIntake), color: 'var(--text-primary)' },
-          { label: 'Useful Output', value: fmtKg(sankeyStats.totalOutput), color: 'var(--teal-light)' },
-          { label: 'Overall Yield', value: `${sankeyStats.overallYield}%`, color: 'var(--success)' },
-        ].map((s) => (
-          <Card key={s.label} className="px-5 py-4 text-center">
-            <p style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
-              {s.label}
-            </p>
-            <p style={{ fontFamily: 'var(--font-serif)', fontSize: 28, fontWeight: 900, color: s.color, letterSpacing: '-0.5px' }}>
-              {s.value}
-            </p>
-          </Card>
-        ))}
+      {/* ── Row 3: YieldChart (6 cols) + VendorScorecard (6 cols) ────────────── */}
+      <div className="grid lg:grid-cols-2 gap-5" style={{ minHeight: 320 }}>
+        <YieldChart />
+        <VendorScorecard />
       </div>
     </PageWrapper>
   )
