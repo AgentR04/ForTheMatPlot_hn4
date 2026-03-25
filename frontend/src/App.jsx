@@ -16,6 +16,10 @@ import Scan      from './pages/Scan.jsx'
 import Tasks     from './pages/Tasks.jsx'
 import Verify    from './pages/Verify.jsx'
 import Network   from './pages/Network.jsx'
+import PrivacyPolicy from './pages/PrivacyPolicy.jsx'
+import TermsOfUse    from './pages/TermsOfUse.jsx'
+import DataPolicy    from './pages/DataPolicy.jsx'
+import Contact       from './pages/Contact.jsx'
 
 /**
  * Router structure:
@@ -44,6 +48,10 @@ const router = createBrowserRouter([
   { path: '/',             element: <Landing /> },
   { path: '/login',        element: <Login /> },
   { path: '/passport/:id', element: <Passport /> },
+  { path: '/privacy-policy', element: <PrivacyPolicy /> },
+  { path: '/terms-of-use',   element: <TermsOfUse /> },
+  { path: '/data-policy',    element: <DataPolicy /> },
+  { path: '/contact',        element: <Contact /> },
 
   // ── Authenticated — AppLayout provides sidebar + topbar ────────
   {
