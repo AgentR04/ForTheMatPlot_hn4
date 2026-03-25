@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowRight, Play } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext.jsx'
+import { useMemo, useRef } from 'react'
 
 const stagger = {
   animate: { transition: { staggerChildren: 0.1 } },
@@ -49,12 +50,41 @@ const dotGridBg = `url("data:image/svg+xml,%3Csvg width='28' height='28' viewBox
 export default function LandingHero() {
   const navigate = useNavigate()
   const { isDark } = useTheme()
+  const sectionRef = useRef(null)
+
+  const supportsFinePointer = useMemo(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+    return window.matchMedia('(pointer: fine)').matches && window.matchMedia('(hover: hover)').matches
+  }, [])
+
+  const handleMouseMove = (e) => {
+    if (!supportsFinePointer) return
+    const el = sectionRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const x = ((e.clientX - r.left) / r.width) * 100
+    const y = ((e.clientY - r.top) / r.height) * 100
+    el.style.setProperty('--mx', `${x.toFixed(2)}%`)
+    el.style.setProperty('--my', `${y.toFixed(2)}%`)
+  }
 
   return (
     <section
+      ref={sectionRef}
+      onMouseMove={handleMouseMove}
       className="relative min-h-screen flex items-center overflow-hidden"
-      style={{ background: 'var(--bg)' }}
+      style={{
+        background: 'var(--bg)',
+        // Defaults for spotlight before first mouse move
+        '--mx': '52%',
+        '--my': '38%',
+      }}
     >
+      {/* Animated aurora + reactive spotlight + noise grain */}
+      <div className="hero-aurora" />
+      <div className="hero-spotlight" style={{ opacity: supportsFinePointer ? 1 : 0.65 }} />
+      <div className="hero-noise" />
+
       {/* Breathing radial gradient */}
       <div
         className="absolute inset-0 pointer-events-none breathe"
@@ -168,17 +198,21 @@ export default function LandingHero() {
                   position: 'absolute',
                   transform: card.offset,
                   zIndex: card.zIndex,
-                  background: 'var(--card)',
+                  background: isDark
+                    ? 'linear-gradient(180deg, rgba(21,32,58,0.78) 0%, rgba(21,32,58,0.58) 100%)'
+                    : 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.78) 100%)',
                   border: '1px solid var(--border)',
                   borderRadius: 16,
                   padding: '18px 22px',
                   backdropFilter: 'blur(12px)',
+                  WebkitBackdropFilter: 'blur(12px)',
                   boxShadow: isDark
                     ? '0 0 30px rgba(10,126,110,0.15), 0 8px 32px rgba(0,0,0,0.5)'
                     : 'var(--shadow-lg)',
                   minWidth: 200,
                   maxWidth: 260,
                 }}
+                whileHover={{ y: -3, scale: 1.01 }}
               >
                 <p style={{ color: 'var(--text-muted)', fontSize: 10, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>
                   {card.label}
