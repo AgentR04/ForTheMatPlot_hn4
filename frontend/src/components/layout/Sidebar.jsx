@@ -2,12 +2,13 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   LayoutDashboard, Package, AlertTriangle, Leaf, FileText,
-  LogOut, ClipboardList, QrCode, ShieldCheck,
+  LogOut, ClipboardList, QrCode, ShieldCheck, MessageSquare,
   ChevronLeft, ChevronRight, Sun, Moon, Truck, Users, ShoppingBag
 } from 'lucide-react'
 
 import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { useAssistant } from '../../context/AssistantContext.jsx'
 import { useNotificationsRead } from '../../context/NotificationsReadContext.jsx'
 import { useTheme } from '../../context/ThemeContext.jsx'
 import { flaggedBatches } from '../../data/batches.js'
@@ -32,6 +33,7 @@ const MANAGER_NAV = [
   { to: '/epr',       label: 'EPR Export', icon: FileText },
   { divider: true },
   { to: '/passports', label: 'Passports', icon: QrCode },
+  { assistant: true, label: 'Assistant', icon: MessageSquare },
 ]
 
 const WORKER_NAV = [
@@ -43,6 +45,7 @@ const BRAND_NAV = [
   { to: '/verify', label: 'Verification', icon: ShieldCheck },
   { to: '/epr',    label: 'EPR Report',   icon: FileText },
   { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
+  { assistant: true, label: 'Assistant', icon: MessageSquare },
 ]
 
 const PARTNER_NAV = [
@@ -55,6 +58,7 @@ const NAV_BY_ROLE = { manager: MANAGER_NAV, worker: WORKER_NAV, brand: BRAND_NAV
 
 export default function Sidebar({ collapsed, onToggle }) {
   const { user, role, logout } = useAuth()
+  const { openAssistant } = useAssistant()
   const { resetReadState } = useNotificationsRead()
   const { theme, toggleTheme, isDark } = useTheme()
   const { lang } = useLanguage()
@@ -164,8 +168,29 @@ export default function Sidebar({ collapsed, onToggle }) {
             )
           }
 
-          const { to, label, icon: Icon, hasRedDot, external } = item
+          const { to, label, icon: Icon, hasRedDot, external, assistant } = item
           const showDot = hasRedDot && anomalyCount > 0
+
+          if (assistant) {
+            return (
+              <button
+                key="assistant-nav"
+                type="button"
+                onClick={() => openAssistant()}
+                title={collapsed ? label : undefined}
+                className={clsx(
+                  'flex w-full items-center rounded-xl mb-0.5 transition-all text-left',
+                  collapsed ? 'justify-center w-10 h-10 mx-auto' : 'gap-3 px-3 py-2.5',
+                )}
+                style={{ color: 'var(--text-secondary)', background: 'none', border: 'none', cursor: 'pointer' }}
+              >
+                <span className="relative shrink-0">
+                  <Icon size={18} strokeWidth={1.6} />
+                </span>
+                {!collapsed && <span className="text-sm">{label}</span>}
+              </button>
+            )
+          }
 
           const iconEl = (
             <span className="relative shrink-0">

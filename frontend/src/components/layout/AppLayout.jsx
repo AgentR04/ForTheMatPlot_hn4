@@ -9,7 +9,9 @@ import {
 import clsx from 'clsx'
 import Sidebar from './Sidebar.jsx'
 import Topbar from './Topbar.jsx'
+import AssistantDock from '../features/AssistantDock.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { ASSISTANT_ROLES } from '../../context/AssistantContext.jsx'
 import { useLanguage } from '../../context/LanguageContext.jsx'
 import { fieldWorkerCopy } from '../../i18n/fieldWorkerCopy.js'
 
@@ -74,6 +76,8 @@ export default function AppLayout() {
       </div>
 
       {/* Mobile bottom tab bar */}
+      {role && ASSISTANT_ROLES.includes(role) && <AssistantDock />}
+
       {tabs.length > 0 && (
         <nav
           className="fixed bottom-0 left-0 right-0 flex md:hidden z-40 glass-panel"

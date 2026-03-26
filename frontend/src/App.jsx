@@ -2,6 +2,7 @@ import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { LanguageProvider } from './context/LanguageContext.jsx'
 import { NotificationsReadProvider } from './context/NotificationsReadContext.jsx'
+import { AssistantProvider } from './context/AssistantContext.jsx'
 import AppLayout  from './components/layout/AppLayout.jsx'
 import RoleGuard  from './components/layout/RoleGuard.jsx'
 
@@ -48,6 +49,9 @@ import Contact       from './pages/Contact.jsx'
  *     /scan/:bin_id  → worker only
  *     /verify        → brand only
  *     /passports     → manager + brand (list → /passport/:id)
+ *
+ *   In-app batch assistant (manager + brand): FAB + sidebar open the same panel
+ *   (AssistantDock); state lives in AssistantProvider.
  */
 const router = createBrowserRouter([
   // ── Public (no shell) ──────────────────────────────────────────
@@ -179,7 +183,9 @@ export default function App() {
     <LanguageProvider>
       <AuthProvider>
         <NotificationsReadProvider>
-          <RouterProvider router={router} />
+          <AssistantProvider>
+            <RouterProvider router={router} />
+          </AssistantProvider>
         </NotificationsReadProvider>
       </AuthProvider>
     </LanguageProvider>
