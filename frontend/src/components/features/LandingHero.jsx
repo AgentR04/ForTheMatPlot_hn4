@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowRight, Play } from 'lucide-react'
-import Spline from '@splinetool/react-spline'
 import { useTheme } from '../../context/ThemeContext.jsx'
-import { useMemo, useRef, useState, useCallback, useEffect } from 'react'
+import { useMemo, useRef, useState, useCallback, useEffect, lazy, Suspense } from 'react'
+const Spline = lazy(() => import('@splinetool/react-spline'))
 
 /** Home hero 3D scene (Spline) — same URL as marketing layout reference */
 const HERO_SPLINE_SCENE =
@@ -77,16 +77,31 @@ export default function LandingHero() {
     return window.matchMedia('(pointer: fine)').matches && window.matchMedia('(hover: hover)').matches
   }, [])
 
+  const rafRef = useRef(null)
   const handleMouseMove = (e) => {
     if (!supportsFinePointer) return
-    const el = sectionRef.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    const x = ((e.clientX - r.left) / r.width) * 100
-    const y = ((e.clientY - r.top) / r.height) * 100
-    el.style.setProperty('--mx', `${x.toFixed(2)}%`)
-    el.style.setProperty('--my', `${y.toFixed(2)}%`)
+    if (rafRef.current) return
+
+    rafRef.current = requestAnimationFrame(() => {
+      const el = sectionRef.current
+      if (!el) {
+        rafRef.current = null
+        return
+      }
+      const r = el.getBoundingClientRect()
+      const x = ((e.clientX - r.left) / r.width) * 100
+      const y = ((e.clientY - r.top) / r.height) * 100
+      el.style.setProperty('--mx', `${x.toFixed(2)}%`)
+      el.style.setProperty('--my', `${y.toFixed(2)}%`)
+      rafRef.current = null
+    })
   }
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    }
+  }, [])
 
   return (
     <section
@@ -107,11 +122,11 @@ export default function LandingHero() {
 
       {/* Breathing radial gradient */}
       <div
-        className="absolute inset-0 pointer-events-none breathe"
+        className="absolute inset-0 pointer-events-none"
         style={{
           background: isDark
-            ? 'radial-gradient(ellipse 80% 60% at 40% 50%, rgba(13,43,69,0.9) 0%, transparent 70%)'
-            : 'radial-gradient(ellipse 80% 60% at 40% 50%, rgba(10,126,110,0.06) 0%, transparent 70%)',
+            ? 'radial-gradient(ellipse 80% 60% at 40% 50%, rgba(13,43,69,0.8) 0%, transparent 70%)'
+            : 'radial-gradient(ellipse 80% 60% at 40% 50%, rgba(10,126,110,0.04) 0%, transparent 70%)',
         }}
       />
 
@@ -124,22 +139,25 @@ export default function LandingHero() {
       {/* Floating orbs — intensity adapts to theme */}
       <div className="orb-float-1 absolute pointer-events-none"
         style={{ top: '15%', left: '55%', width: 400, height: 400, borderRadius: '50%',
+          willChange: 'transform',
           background: isDark
-            ? 'radial-gradient(circle, rgba(10,126,110,0.14) 0%, transparent 70%)'
-            : 'radial-gradient(circle, rgba(10,126,110,0.06) 0%, transparent 70%)',
-          filter: 'blur(40px)' }} />
+            ? 'radial-gradient(circle, rgba(16,185,129,0.12) 0%, transparent 70%)'
+            : 'radial-gradient(circle, rgba(16,185,129,0.04) 0%, transparent 70%)',
+          filter: 'blur(20px)' }} />
       <div className="orb-float-2 absolute pointer-events-none"
         style={{ top: '55%', left: '70%', width: 300, height: 300, borderRadius: '50%',
+          willChange: 'transform',
           background: isDark
-            ? 'radial-gradient(circle, rgba(10,126,110,0.10) 0%, transparent 70%)'
-            : 'radial-gradient(circle, rgba(10,126,110,0.04) 0%, transparent 70%)',
-          filter: 'blur(60px)' }} />
+            ? 'radial-gradient(circle, rgba(16,185,129,0.10) 0%, transparent 70%)'
+            : 'radial-gradient(circle, rgba(16,185,129,0.03) 0%, transparent 70%)',
+          filter: 'blur(30px)' }} />
       <div className="orb-float-3 absolute pointer-events-none"
         style={{ top: '-5%', left: '30%', width: 250, height: 250, borderRadius: '50%',
+          willChange: 'transform',
           background: isDark
-            ? 'radial-gradient(circle, rgba(13,43,69,0.6) 0%, transparent 70%)'
-            : 'radial-gradient(circle, rgba(10,126,110,0.04) 0%, transparent 70%)',
-          filter: 'blur(50px)' }} />
+            ? 'radial-gradient(circle, rgba(13,43,69,0.5) 0%, transparent 70%)'
+            : 'radial-gradient(circle, rgba(10,126,110,0.03) 0%, transparent 70%)',
+          filter: 'blur(25px)' }} />
 
       {/* Full hero Spline canvas; translated left so right-side cube stays fully visible */}
       <motion.div
@@ -153,11 +171,13 @@ export default function LandingHero() {
           pointerEvents: 'none',
         }}
       >
-        <Spline
-          scene={HERO_SPLINE_SCENE}
-          onLoad={handleSplineLoad}
-          style={{ width: '100%', height: '100%' }}
-        />
+        <Suspense fallback={null}>
+          <Spline
+            scene={HERO_SPLINE_SCENE}
+            onLoad={handleSplineLoad}
+            style={{ width: '100%', height: '100%' }}
+          />
+        </Suspense>
       </motion.div>
 
       {/* Left content overlay */}
@@ -220,15 +240,7 @@ export default function LandingHero() {
           </motion.div>
         </motion.div>
 
-        {/* Mask on left to keep text highly readable over Spline */}
-        <div
-          className="pointer-events-none absolute inset-y-0 left-0 w-[68%] z-1"
-          style={{
-            background: isDark
-              ? 'linear-gradient(90deg, rgba(11,16,26,0.94) 0%, rgba(11,16,26,0.7) 42%, rgba(11,16,26,0.2) 70%, rgba(11,16,26,0) 100%)'
-              : 'linear-gradient(90deg, rgba(247,250,252,0.93) 0%, rgba(247,250,252,0.68) 42%, rgba(247,250,252,0.16) 70%, rgba(247,250,252,0) 100%)',
-          }}
-        />
+        {/* Removed readability mask to eliminate 'container' look */}
 
         {/* Scroll cue */}
         <motion.div

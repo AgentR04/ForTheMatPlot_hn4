@@ -35,7 +35,7 @@ export default function ConversationInterface() {
   const listRef = useRef(null);
   const inputRef = useRef(null);
 
-  const enabled = user && role;
+  const enabled = user && role === 'manager';
 
   // Map frontend roles to backend roles
   const getRoleForBackend = (frontendRole) => {

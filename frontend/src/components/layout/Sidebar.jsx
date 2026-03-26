@@ -23,8 +23,6 @@ const ROLE_BADGE = {
 }
 
 const MANAGER_NAV = [
-  { to: '/community', label: 'Community', icon: Users },
-  { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { to: '/network',   label: 'Network',  icon: Truck },
   { to: '/batches',   label: 'Batches', icon: Package },
@@ -45,7 +43,6 @@ const BRAND_NAV = [
   { to: '/verify', label: 'Verification', icon: ShieldCheck },
   { to: '/epr',    label: 'EPR Report',   icon: FileText },
   { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
-  { assistant: true, label: 'Assistant', icon: MessageSquare },
 ]
 
 const PARTNER_NAV = [
@@ -112,26 +109,20 @@ export default function Sidebar({ collapsed, onToggle }) {
         style={{ borderBottom: '1px solid var(--border)' }}
       >
         {collapsed ? (
-          <div
-            className="flex items-center justify-center rounded-xl"
-            style={{ width: 36, height: 36, background: 'var(--teal)', boxShadow: 'var(--shadow-teal)' }}
-          >
-            <span style={{ color: '#fff', fontSize: 14, fontWeight: 900, fontFamily: 'var(--font-mono)' }}>C</span>
-          </div>
+          <img
+            src="/logo.svg"
+            alt="Logo"
+            style={{ width: 32, height: 32, objectFit: 'contain' }}
+          />
         ) : (
           <div className="flex items-center gap-3">
-            <div
-              className="flex items-center justify-center rounded-xl shrink-0"
-              style={{ width: 36, height: 36, background: 'var(--teal)', boxShadow: 'var(--shadow-teal)' }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2L2 7l10 5 10-5-10-5z" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M2 17l10 5 10-5" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M2 12l10 5 10-5" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </div>
+            <img
+              src="/logo.svg"
+              alt="Circulens Logo"
+              style={{ width: 36, height: 36, objectFit: 'contain' }}
+            />
             <div>
-              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)', fontSize: 15, fontWeight: 700, letterSpacing: '-0.3px' }}>
+              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)', fontSize: 16, fontWeight: 800, letterSpacing: '-0.3px', textTransform: 'uppercase' }}>
                 CIRCULENS
               </span>
               <p style={{ color: 'var(--text-muted)', fontSize: 9, marginTop: 1, fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>

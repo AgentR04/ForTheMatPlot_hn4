@@ -44,8 +44,14 @@ export default function LandingNav() {
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+            className="flex items-center gap-2.5"
           >
-            <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--teal-light)', fontSize: 18, fontWeight: 700, letterSpacing: '0.06em' }}>
+            <img
+              src="/logo.svg"
+              alt="Logo"
+              style={{ width: 32, height: 32, objectFit: 'contain' }}
+            />
+            <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--teal-light)', fontSize: 18, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
               CIRCULENS
             </span>
           </button>
