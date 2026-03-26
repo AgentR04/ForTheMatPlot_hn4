@@ -10,6 +10,7 @@ import clsx from 'clsx'
 import Sidebar from './Sidebar.jsx'
 import Topbar from './Topbar.jsx'
 import AssistantDock from '../features/AssistantDock.jsx'
+import ConversationInterface from '../features/ConversationInterface.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { ASSISTANT_ROLES } from '../../context/AssistantContext.jsx'
 import { useLanguage } from '../../context/LanguageContext.jsx'
@@ -77,6 +78,9 @@ export default function AppLayout() {
 
       {/* Assistant FAB */}
       {role && ASSISTANT_ROLES.includes(role) && <AssistantDock />}
+
+      {/* NLP Conversation Interface */}
+      <ConversationInterface />
 
       {tabs.length > 0 && (
         <nav
