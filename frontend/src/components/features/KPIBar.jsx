@@ -199,7 +199,6 @@ export default function KPIBar({ flashIdx = -1, flashKey = 0 }) {
       value: '84.3',
       unit: '%',
       delta: 1.2,
-      // Lower yield is bad — deltaPositive false means red arrow
       deltaPositive: false,
       sparkData: weeklyYield,
       sparkType: 'line',
@@ -229,7 +228,7 @@ export default function KPIBar({ flashIdx = -1, flashKey = 0 }) {
   ]
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 gap-4">
       {cards.map((card, i) => (
         <KPICardSpark
           key={card.label}

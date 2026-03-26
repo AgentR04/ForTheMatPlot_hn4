@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   AlertTriangle, QrCode, Shuffle, Play, Zap,
@@ -9,7 +10,7 @@ import Badge from '../ui/Badge.jsx'
 import { useBatches } from '../../hooks/useBatches.js'
 import { getEventsByBatch, eventTypeLabel } from '../../data/processEvents.js'
 import { getPredictionsByBatch } from '../../data/mlPredictions.js'
-import { materialColors } from '../../data/batches.js'
+import MaterialChip from '../ui/MaterialChip.jsx'
 import { trustColor, trustLabel } from '../../utils/trustScore.js'
 import { fmtKg, fmtPct, fmtDateTime } from '../../utils/formatters.js'
 
@@ -303,27 +304,11 @@ function BatchDetailDrawer({ batch, onClose }) {
                   >
                     {batch.batch_id}
                   </span>
-                  <span
-                    className="text-xs px-2 py-0.5 rounded"
-                    style={{
-                      background: `${materialColors[batch.material_type]}22`,
-                      color: materialColors[batch.material_type],
-                      fontFamily: 'var(--font-mono)',
-                    }}
-                  >
-                    {batch.material_type}
-                  </span>
+                  <MaterialChip material={batch.material_type} />
                   <Badge variant={STATUS_VARIANT[batch.status]} dot>
                     {batch.status}
                   </Badge>
                 </div>
-                <a
-                  href={`/passport/${batch.batch_id}`}
-                  className="inline-flex items-center gap-1 text-xs"
-                  style={{ color: 'var(--teal-light)', textDecoration: 'none' }}
-                >
-                  View Full Passport <ExternalLink size={10} />
-                </a>
               </div>
               <button
                 onClick={onClose}
@@ -341,6 +326,23 @@ function BatchDetailDrawer({ batch, onClose }) {
 
             {/* Body */}
             <div className="p-5 flex flex-col gap-6">
+              {/* Primary action — full material passport (replaces legacy dual CTAs) */}
+              <Link
+                to={`/passport/${batch.batch_id}`}
+                className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-95 shrink-0"
+                style={{
+                  background: 'var(--teal)',
+                  color: '#fff',
+                  textDecoration: 'none',
+                  fontFamily: 'var(--font-sans)',
+                  border: '1px solid var(--teal)',
+                  boxShadow: 'var(--shadow-teal)',
+                }}
+              >
+                View full passport
+                <ExternalLink size={14} strokeWidth={2} />
+              </Link>
+
               {/* Process event timeline */}
               <section>
                 <p style={{ color: 'var(--text-secondary)', fontSize: 12, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 14 }}>
@@ -354,34 +356,6 @@ function BatchDetailDrawer({ batch, onClose }) {
 
               {/* Carbon savings */}
               <CarbonBox batch={batch} />
-
-              {/* Actions */}
-              <div className="flex gap-3 pt-2">
-                <button
-                  className="flex-1 py-2.5 rounded-xl text-sm font-semibold"
-                  style={{
-                    background: 'var(--teal)',
-                    color: 'white',
-                    border: 'none',
-                    cursor: 'pointer',
-                    fontFamily: 'var(--font-sans)',
-                  }}
-                >
-                  Generate Passport
-                </button>
-                <button
-                  className="flex-1 py-2.5 rounded-xl text-sm font-semibold"
-                  style={{
-                    background: 'var(--amber-dim)',
-                    color: 'var(--amber)',
-                    border: '1px solid var(--amber-dim)',
-                    cursor: 'pointer',
-                    fontFamily: 'var(--font-sans)',
-                  }}
-                >
-                  Flag for Review
-                </button>
-              </div>
             </div>
           </motion.aside>
         </>
@@ -469,78 +443,81 @@ export default function BatchList() {
 
         {/* Batch cards — scrollable */}
         <div className="flex flex-col gap-2 p-3 overflow-y-auto" style={{ flex: 1 }}>
-          <AnimatePresence initial={false}>
-            {filteredBatches.map((batch, i) => (
-              <motion.div
-                key={batch.batch_id}
-                initial={{ opacity: 0, x: 10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                transition={{ delay: i * 0.03, duration: 0.2 }}
-                onClick={() => setSelectedBatch(batch)}
-              >
-                <Card hover glow className="px-3 py-2.5">
-                  <div className="flex items-start gap-2">
-                    {/* Material chip */}
-                    <div
-                      className="shrink-0 text-xs font-semibold px-1.5 py-0.5 rounded mt-0.5"
-                      style={{
-                        background: `${materialColors[batch.material_type]}22`,
-                        color: materialColors[batch.material_type],
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: 10,
-                        minWidth: 46,
-                        textAlign: 'center',
-                      }}
-                    >
-                      {batch.material_type}
-                    </div>
-
-                    {/* Middle: ID + weight */}
-                    <div className="flex-1 min-w-0">
-                      <p style={{ color: 'var(--text-primary)', fontSize: 12, fontFamily: 'var(--font-mono)', fontWeight: 500, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {batch.batch_id}
-                      </p>
-                      <p style={{ color: 'var(--text-muted)', fontSize: 11, margin: '1px 0 0' }}>
-                        {fmtKg(batch.intake_weight)} intake
-                      </p>
-                      {/* 5-stage progress bar */}
-                      <StageBar status={batch.status} />
-                    </div>
-
-                    {/* Right: trust dot + anomaly badge */}
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <div className="flex items-center gap-1">
-                        <span
-                          style={{
-                            width: 8,
-                            height: 8,
-                            borderRadius: '50%',
-                            background: trustColor(batch.trust_score),
-                            display: 'inline-block',
-                          }}
-                        />
-                        <span style={{ color: trustColor(batch.trust_score), fontSize: 11, fontFamily: 'var(--font-mono)' }}>
-                          {batch.trust_score}
-                        </span>
+          <AnimatePresence mode="popLayout" initial={false}>
+            {filteredBatches.length > 0 ? (
+              filteredBatches.map((batch) => (
+                <motion.div
+                  key={batch.batch_id}
+                  layout
+                  initial={{ opacity: 0, scale: 0.98, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.15 } }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 400,
+                    damping: 30,
+                    mass: 0.8
+                  }}
+                  onClick={() => setSelectedBatch(batch)}
+                >
+                  <Card hover glow className="px-3 py-2.5">
+                    <div className="flex items-start gap-2">
+                      {/* Material chip */}
+                      <div className="shrink-0 mt-0.5 [&_span]:text-[10px] [&_span]:min-w-[46px] [&_span]:text-center [&_span]:font-semibold">
+                        <MaterialChip material={batch.material_type} />
                       </div>
-                      {batch.anomaly_flag && (
-                        <Badge variant="danger">
-                          <AlertTriangle size={8} /> FLAG
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                </Card>
-              </motion.div>
-            ))}
-          </AnimatePresence>
 
-          {filteredBatches.length === 0 && (
-            <div className="flex items-center justify-center py-10" style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-              No batches match this filter.
-            </div>
-          )}
+                      {/* Middle: ID + weight */}
+                      <div className="flex-1 min-w-0">
+                        <p style={{ color: 'var(--text-primary)', fontSize: 12, fontFamily: 'var(--font-mono)', fontWeight: 500, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {batch.batch_id}
+                        </p>
+                        <p style={{ color: 'var(--text-muted)', fontSize: 11, margin: '1px 0 0' }}>
+                          {fmtKg(batch.intake_weight)} intake
+                        </p>
+                        {/* 5-stage progress bar */}
+                        <StageBar status={batch.status} />
+                      </div>
+
+                      {/* Right: trust dot + anomaly badge */}
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <div className="flex items-center gap-1">
+                          <span
+                            style={{
+                              width: 8,
+                              height: 8,
+                              borderRadius: '50%',
+                              background: trustColor(batch.trust_score),
+                              display: 'inline-block',
+                            }}
+                          />
+                          <span style={{ color: trustColor(batch.trust_score), fontSize: 11, fontFamily: 'var(--font-mono)' }}>
+                            {batch.trust_score}
+                          </span>
+                        </div>
+                        {batch.anomaly_flag && (
+                          <Badge variant="danger">
+                            <AlertTriangle size={8} /> FLAG
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                </motion.div>
+              ))
+            ) : (
+              <motion.div
+                key="empty-state"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="flex items-center justify-center py-10"
+                style={{ color: 'var(--text-muted)', fontSize: 13 }}
+              >
+                No batches match this filter.
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 

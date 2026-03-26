@@ -8,6 +8,7 @@ const ACCOUNTS = {
   'worker@circulens.app':  { name: 'Arvind Singh',    role: 'worker',  worker_id: 'WRK-001', avatar: 'AS' },
   'manager@circulens.app': { name: 'Deepika Nair',    role: 'manager', avatar: 'DN' },
   'brand@circulens.app':   { name: 'Priya Analytics', role: 'brand',   avatar: 'PA' },
+  'partner@circulens.app': { name: 'Rohan Gupta',    role: 'partner', avatar: 'RG' },
 }
 const DEMO_PASSWORD = 'demo'
 

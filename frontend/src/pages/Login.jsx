@@ -2,17 +2,18 @@ import { useState, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Spline from '@splinetool/react-spline'
 import { useAuth } from '../context/AuthContext.jsx'
-import { HardHat, BarChart2, ShieldCheck, ChevronRight } from 'lucide-react'
+import { HardHat, BarChart2, ShieldCheck, ChevronRight, Users } from 'lucide-react'
 
 /* ─── Google Fonts: Inter (scoped to right panel only) ─── */
 const INTER_LINK = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap'
 
-const ROLE_HOME = { manager: '/dashboard', worker: '/tasks', brand: '/verify' }
+const ROLE_HOME = { manager: '/dashboard', worker: '/tasks', brand: '/verify', partner: '/community' }
 
 const DEMO_ACCOUNTS = [
   { role: 'Field Worker',      email: 'worker@circulens.app',  Icon: HardHat,    hint: 'worker tasks & scanning' },
   { role: 'Plant Manager',     email: 'manager@circulens.app', Icon: BarChart2,   hint: 'dashboard & batches' },
   { role: 'Brand / Regulator', email: 'brand@circulens.app',   Icon: ShieldCheck, hint: 'passport verification' },
+  { role: 'Verified User/Partner', email: 'partner@circulens.app', Icon: Users, hint: 'community & awareness' },
 ]
 
 /* ─── Leaf SVG icon ─── */
@@ -190,7 +191,7 @@ export default function Login() {
         <div
           style={{
             position: 'relative',
-            width: '50%',
+            width: '65%',
             height: '100vh',
             overflow: 'hidden',
             flexShrink: 0,
@@ -267,7 +268,7 @@ export default function Login() {
         ════════════════════════════════════════ */}
         <div
           style={{
-            width: '50%',
+            width: '35%',
             height: '100vh',
             background: '#0F1A12',
             display: 'flex',

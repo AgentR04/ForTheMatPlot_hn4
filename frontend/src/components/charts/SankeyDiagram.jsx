@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { plotlySankeyData } from '../../data/sankey.js'
+import { plotlySankeyData, sankeyStats } from '../../data/sankey.js'
+import { fmtNumber } from '../../utils/formatters.js'
 import Skeleton from '../ui/Skeleton.jsx'
 import { useTheme } from '../../context/ThemeContext.jsx'
 
@@ -110,7 +111,7 @@ export default function SankeyDiagram() {
           <div>
             <div className="flex items-center gap-2">
               <h3 style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, margin: 0 }}>
-                Material Flow · Live
+                Material Flow Overview
               </h3>
               {/* Live indicator pulse */}
               <span className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--success)', fontFamily: 'var(--font-mono)' }}>
@@ -118,18 +119,45 @@ export default function SankeyDiagram() {
                 LIVE
               </span>
             </div>
-            <p style={{ color: 'var(--text-muted)', fontSize: 11, margin: '2px 0 0' }}>
-              Drag nodes to rearrange. Hover for weight details.
+            <p style={{ color: 'var(--text-muted)', fontSize: 11, margin: '2px 0 0', maxWidth: 520, lineHeight: 1.45 }}>
+              Follow material from suppliers through sorting and processing to salable product and rejects. Thicker bands mean more kilograms; hover any band for exact weights.
             </p>
           </div>
 
           {/* Node-group legend */}
           <div className="flex items-center gap-4 flex-wrap">
-            <LegendDot color="var(--teal-light)"  label="Vendor" />
-            <LegendDot color="var(--navy)"       label="Processing" />
-            <LegendDot color="var(--success)"     label="Output" />
-            <LegendDot color="var(--danger)"      label="Waste" />
+            <LegendDot color="#CBD5E1"  label="Vendor" />
+            <LegendDot color="#6366F1"  label="Processing" />
+            <LegendDot color="#10B981"  label="Output" />
+            <LegendDot color="#EF4444"  label="Waste" />
           </div>
+        </div>
+
+        {/* Month snapshot — ties the diagram to headline numbers */}
+        <div
+          className="mt-3 pb-3 grid grid-cols-2 lg:grid-cols-4 gap-2"
+          style={{ borderBottom: '1px solid var(--border-dim)' }}
+        >
+          {[
+            { label: 'Total in (month)', value: `${fmtNumber(sankeyStats.totalIntake)} kg`, hint: 'Weighed at intake' },
+            { label: 'Salable output', value: `${fmtNumber(sankeyStats.totalOutput)} kg`, hint: 'Flakes & pellets' },
+            { label: 'Reject / loss', value: `${fmtNumber(sankeyStats.totalWaste)} kg`, hint: 'Sorting + process waste' },
+            { label: 'Recovery rate', value: `${sankeyStats.overallYield}%`, hint: 'Output ÷ intake' },
+          ].map((s) => (
+            <div
+              key={s.label}
+              className="rounded-xl px-3 py-2.5"
+              style={{ background: 'var(--surface)', border: '1px solid var(--border-dim)' }}
+            >
+              <p style={{ color: 'var(--text-muted)', fontSize: 9, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: 0 }}>
+                {s.label}
+              </p>
+              <p style={{ color: 'var(--text-primary)', fontSize: 15, fontWeight: 700, fontFamily: 'var(--font-mono)', margin: '4px 0 2px' }}>
+                {s.value}
+              </p>
+              <p style={{ color: 'var(--text-muted)', fontSize: 10, margin: 0, lineHeight: 1.35 }}>{s.hint}</p>
+            </div>
+          ))}
         </div>
       </div>
 

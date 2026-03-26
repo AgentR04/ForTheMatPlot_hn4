@@ -9,14 +9,6 @@ import VendorScorecard from '../components/features/VendorScorecard.jsx'
 
 /**
  * Plant Manager Dashboard — the primary data-rich view.
- *
- * Layout (12-column CSS grid):
- *   Row 1: KPIBar (full 12 cols)
- *   Row 2: SankeyDiagram (8 cols) + BatchList (4 cols)
- *   Row 3: YieldChart (6 cols) + VendorScorecard (6 cols)
- *
- * Live simulation: every 30 seconds, a random KPI card flashes yellow→normal
- * (800ms transition) to signal a simulated real-time data refresh.
  */
 export default function Dashboard() {
   const [lastUpdated, setLastUpdated] = useState(() => new Date())
@@ -44,7 +36,6 @@ export default function Dashboard() {
     setFlashIdx(idx)
     setFlashKey((k) => k + 1)
     setLastUpdated(new Date())
-    // Simulate a brief loading state
     clearTimeout(flashClearRef.current)
     flashClearRef.current = setTimeout(() => setIsRefreshing(false), 800)
   }, [isRefreshing])
@@ -84,22 +75,22 @@ export default function Dashboard() {
         </button>
       </div>
 
-      {/* ── Row 1: KPI header bar ─────────────────────────────────────────────── */}
-      <div className="mb-6">
-        <KPIBar flashIdx={flashIdx} flashKey={flashKey} />
-      </div>
-
-      {/* ── Row 2: Sankey (8 cols) + BatchList (4 cols) ──────────────────────── */}
-      <div className="grid lg:grid-cols-12 gap-5 mb-5" style={{ minHeight: 460 }}>
+      {/* ── Row 2: KPIBar (2x2) + BatchList (Shortened & Scrollable) ─────────── */}
+      <div className="grid lg:grid-cols-12 gap-5 mb-5 items-start">
         <div className="lg:col-span-8">
-          <SankeyDiagram />
+          <KPIBar flashIdx={flashIdx} flashKey={flashKey} />
         </div>
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-4" style={{ height: 350 }}>
           <BatchList />
         </div>
       </div>
 
-      {/* ── Row 3: YieldChart (6 cols) + VendorScorecard (6 cols) ────────────── */}
+      {/* ── Row 3: Material Flow (Full Width) ────────────────────────────────── */}
+      <div className="mb-5" style={{ minHeight: 460 }}>
+        <SankeyDiagram />
+      </div>
+
+      {/* ── Row 4: Secondary Charts ─────────────────────────────────────────── */}
       <div className="grid lg:grid-cols-2 gap-5" style={{ minHeight: 320 }}>
         <YieldChart />
         <VendorScorecard />

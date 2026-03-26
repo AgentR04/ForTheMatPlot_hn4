@@ -2,12 +2,14 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  CheckCircle, Package, MapPin, ArrowLeft, Camera,
+  CheckCircle, MapPin, ArrowLeft,
 } from 'lucide-react'
 import Card from '../components/ui/Card.jsx'
 import Badge from '../components/ui/Badge.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { fmtDateTime } from '../utils/formatters.js'
+import { useLanguage } from '../context/LanguageContext.jsx'
+import { fieldWorkerCopy } from '../i18n/fieldWorkerCopy.js'
 
 const BIN_DATA = {
   'BIN-042': { location: 'Andheri East', address: 'Near Chakala Metro, Bin #42', material: 'PET', gps_lat: 19.1136, gps_lng: 72.8697 },
@@ -21,7 +23,27 @@ const WEIGHT_OPTIONS = ['Under 50 kg', '50–200 kg', 'Over 200 kg']
 export default function Scan() {
   const { bin_id } = useParams()
   const { user } = useAuth()
+  const { lang } = useLanguage()
+  const c = fieldWorkerCopy[lang] ?? fieldWorkerCopy.en
   const navigate = useNavigate()
+
+  const displayName = user?.email === 'worker@circulens.app'
+    ? (c.demoWorkerName ?? user?.name)
+    : user?.name
+
+  const displayLocation = (binId, fallback) => {
+    if (binId === 'BIN-042') return c.locationAndheriEast ?? fallback
+    if (binId === 'BIN-017') return c.locationJogeshwari ?? fallback
+    if (binId === 'BIN-091') return c.locationGoregaon ?? fallback
+    return fallback
+  }
+
+  const displayAddress = (binId, fallback) => {
+    if (binId === 'BIN-042') return c.addressBIN042 ?? fallback
+    if (binId === 'BIN-017') return c.addressBIN017 ?? fallback
+    if (binId === 'BIN-091') return c.addressBIN091 ?? fallback
+    return fallback
+  }
 
   const bin = BIN_DATA[bin_id] ?? {
     location: 'Unknown Bin',
@@ -33,11 +55,24 @@ export default function Scan() {
 
   const [material, setMaterial] = useState(bin.material)
   const [weightRange, setWeightRange] = useState('50–200 kg')
-  const [photoTaken, setPhotoTaken] = useState(false)
   const [gps, setGps] = useState(null)
   const [gpsLoading, setGpsLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(null)
+
+  // Stored values remain English; we localize the display of weight ranges.
+  const weightDisplay = (v) => {
+    switch (v) {
+      case 'Under 50 kg':
+        return c.weightUnder50Label
+      case '50–200 kg':
+        return c.weight50To200Label
+      case 'Over 200 kg':
+        return c.weightOver200Label
+      default:
+        return v
+    }
+  }
 
   useEffect(() => {
     if (navigator.geolocation) {
@@ -63,7 +98,7 @@ export default function Scan() {
     setTimeout(() => {
       setSubmitted({
         batch_id: `B-20260325-${String(Math.floor(Math.random() * 9000) + 1000)}`,
-        worker: user?.name ?? 'Field Worker',
+        worker: displayName ?? c.workerLabel,
         timestamp: new Date().toISOString(),
         material,
         weight_range: weightRange,
@@ -101,13 +136,23 @@ export default function Scan() {
               margin: 0,
             }}
           >
-            Log Collection
+            {c.logCollectionTitle}
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'var(--font-mono)', marginTop: 2 }}>
             {bin_id}
           </p>
         </div>
       </div>
+
+      <p
+        style={{
+          margin: '0 0 16px',
+          fontSize: 12,
+          color: 'var(--text-muted)',
+        }}
+      >
+        {c.scanSectionOneLiner ?? c.scanScreenHelp}
+      </p>
 
       <AnimatePresence mode="wait">
         {!submitted ? (
@@ -125,9 +170,9 @@ export default function Scan() {
                 </div>
                 <div>
                   <p style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600 }}>
-                    {bin.location}
+                    {displayLocation(bin_id, bin.location)}
                   </p>
-                  <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>{bin.address}</p>
+                  <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>{displayAddress(bin_id, bin.address)}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -150,7 +195,7 @@ export default function Scan() {
                   marginBottom: 8,
                 }}
               >
-                GPS Location
+                {c.gpsLocationLabel}
               </p>
               <div
                 className="flex items-center gap-3 p-3 rounded-lg"
@@ -163,7 +208,7 @@ export default function Scan() {
                   <MapPin size={18} style={{ color: gpsLoading ? 'var(--amber)' : 'var(--success)' }} />
                 </motion.div>
                 {gpsLoading ? (
-                  <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>Fetching location...</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>{c.gpsFetching}</span>
                 ) : (
                   <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-primary)' }}>
                     📍 {gps?.lat}° N, {gps?.lng}° E
@@ -184,7 +229,7 @@ export default function Scan() {
                   marginBottom: 8,
                 }}
               >
-                Confirm Material
+                {c.confirmMaterialLabel}
               </p>
               <div className="flex flex-wrap gap-2">
                 {MATERIALS.map((m) => (
@@ -218,7 +263,7 @@ export default function Scan() {
                   marginBottom: 8,
                 }}
               >
-                Weight Estimate
+                {c.weightEstimateLabel}
               </p>
               <div className="flex flex-col gap-2">
                 {WEIGHT_OPTIONS.map((w) => (
@@ -234,41 +279,10 @@ export default function Scan() {
                       cursor: 'pointer',
                     }}
                   >
-                    {w}
+                    {weightDisplay(w)}
                   </button>
                 ))}
               </div>
-            </div>
-
-            {/* Photo */}
-            <div className="mb-6">
-              <p
-                style={{
-                  color: 'var(--text-muted)',
-                  fontSize: 10,
-                  fontFamily: 'var(--font-mono)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
-                  marginBottom: 8,
-                }}
-              >
-                Photo (Optional)
-              </p>
-              <button
-                onClick={() => setPhotoTaken(!photoTaken)}
-                className="w-full py-6 rounded-lg flex flex-col items-center justify-center gap-2 transition-all"
-                style={{
-                  background: photoTaken ? 'var(--teal-dim)' : 'var(--surface)',
-                  border: `2px dashed ${photoTaken ? 'var(--teal)' : 'var(--border)'}`,
-                  cursor: 'pointer',
-                  color: photoTaken ? 'var(--teal-light)' : 'var(--text-muted)',
-                }}
-              >
-                <Camera size={24} />
-                <span style={{ fontSize: 12 }}>
-                  {photoTaken ? '✓ Photo captured' : 'Tap to add photo'}
-                </span>
-              </button>
             </div>
 
             {/* Submit */}
@@ -300,7 +314,7 @@ export default function Scan() {
                   }}
                 />
               ) : (
-                <>LOG PICKUP ✓</>
+                <>{c.logPickupSubmit}</>
               )}
             </motion.button>
           </motion.div>
@@ -330,19 +344,19 @@ export default function Scan() {
                 marginBottom: 8,
               }}
             >
-              Collection Logged
+              {c.collectionLoggedTitle}
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 24 }}>
-              {submitted.weight_range} of {submitted.material} recorded from {bin_id}.
+              {c.recordedFrom(submitted.weight_range, submitted.material, bin_id)}
             </p>
             <Card className="p-4 mb-6 text-left">
               {[
-                ['Batch (pending)', submitted.batch_id],
-                ['Worker', submitted.worker],
-                ['Time', fmtDateTime(submitted.timestamp)],
-                ['Channel', submitted.channel],
-                ['Material', submitted.material],
-                ['Weight', submitted.weight_range],
+                [c.batchPendingLabel, submitted.batch_id],
+                [c.workerLabel, submitted.worker],
+                [c.timeLabel, fmtDateTime(submitted.timestamp)],
+                [c.channelLabel, submitted.channel],
+                [c.materialLabel, submitted.material],
+                [c.weightLabel, weightDisplay(submitted.weight_range)],
               ].map(([k, v]) => (
                 <div
                   key={k}
@@ -367,7 +381,7 @@ export default function Scan() {
                 fontFamily: 'var(--font-sans)',
               }}
             >
-              Back to Tasks
+              {c.backToTasks}
             </button>
           </motion.div>
         )}
