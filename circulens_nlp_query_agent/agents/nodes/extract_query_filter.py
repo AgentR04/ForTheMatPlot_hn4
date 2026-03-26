@@ -18,6 +18,8 @@ def _normalize_metric(value: str | None) -> str | None:
         "yield percent": "yield",
         "yield percentage": "yield",
         "carbon": "carbon",
+        "carbon saving": "carbon",
+        "carbon savings": "carbon",
         "carbon saved": "carbon",
         "weight": "weight",
         "loss": "loss",
@@ -67,8 +69,25 @@ Return this exact structure:
 async def extract_query_filter_node(state: CirkulensState) -> CirkulensState:
     logger.info(f"[QUERY_FILTER] raw_input={state.get('raw_input')!r}")
     try:
+        prior = state.get("prior_messages") or []
+        history_lines = []
+        for msg in prior[-6:]:
+            role = (msg.get("role") or "user").upper()
+            content = (msg.get("content") or "").strip()
+            if content:
+                history_lines.append(f"{role}: {content}")
+
+        prompt = state.get("raw_input", "")
+        if history_lines:
+            prompt = (
+                "Use conversation history only to resolve references such as 'same range', 'that material', or follow-up filters. "
+                "If there is conflict, prioritize latest USER message.\n\n"
+                f"Conversation history:\n" + "\n".join(history_lines) + "\n\n"
+                f"Latest user message:\n{state.get('raw_input', '')}"
+            )
+
         raw = await call_gemini(
-            prompt=state.get("raw_input", ""),
+            prompt=prompt,
             system_prompt=FILTER_SYSTEM_PROMPT,
             temperature=0.1,
             max_tokens=512,

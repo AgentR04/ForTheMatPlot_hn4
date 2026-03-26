@@ -11,7 +11,12 @@ async def execute_query_node(state: CirkulensState) -> CirkulensState:
         return state
 
     try:
-        params = {item["name"]: item.get("value") for item in state.get("query_params", [])}
+        params = {}
+        for item in state.get("query_params", []):
+            raw_name = str(item.get("name") or "")
+            name = raw_name[1:] if raw_name.startswith(":") else raw_name
+            if name:
+                params[name] = item.get("value")
         logger.info(f"[EXECUTE_QUERY] executing sql={state.get('generated_sql')!r}")
         rows = execute_query(state.get("generated_sql", ""), params)
         state["query_results"] = rows or []

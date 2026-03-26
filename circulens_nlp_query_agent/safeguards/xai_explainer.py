@@ -138,8 +138,8 @@ class XAIExplainer:
                 'anomaly_type': anomaly.type,
                 'contribution': f"{contribution_score:.1f}%",
                 'contribution_score': contribution_score,
-                'baseline': round(anomaly.baseline_value, 4),
-                'observed': round(anomaly.observed_value, 4),
+                'baseline': self._safe_round(anomaly.baseline_value),
+                'observed': self._safe_round(anomaly.observed_value),
                 'explanation': self._explain_anomaly_details(anomaly),
                 'z_score': anomaly.z_score,
                 'severity': self._rate_severity(anomaly)
@@ -158,6 +158,15 @@ class XAIExplainer:
             }
             for f in factors[:5]
         ]
+
+    @staticmethod
+    def _safe_round(value: Any) -> Any:
+        """Round numeric values for display, pass through non-numeric values unchanged."""
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, (int, float)):
+            return round(float(value), 4)
+        return value
 
     def _explain_anomaly_details(self, anomaly: Anomaly) -> str:
         """Generate detailed explanation for an anomaly"""

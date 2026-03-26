@@ -54,6 +54,9 @@ Rules:
 5) Respect role={role}, allowed_tables={allowed_tables}, allowed_operations={allowed_operations}.
 6) For read mode, default LIMIT to 10 when omitted.
 7) No DROP, DELETE, ALTER, TRUNCATE, GRANT, REVOKE, CREATE.
+8) If query joins multiple tables, NEVER use unqualified column names; always prefix with table alias (example: b.created_at, pe.created_at).
+9) Avoid SELECT * on multi-table joins. Select explicit columns and aliases.
+10) For timestamp filters, pick ONE canonical table timestamp and use it consistently in WHERE.
 
 Output JSON schema:
 {{
@@ -65,10 +68,13 @@ Output JSON schema:
 
 Task hints:
 - read + filter_json.metric=yield: use process_events joined with batches and optional collection_events.
-- read + filter_json.metric=carbon: aggregate carbon from batches.
+- read + filter_json.metric=carbon: SELECT SUM(b.carbon_saved_kg) FROM batches b WHERE ... (ONLY batches table, NO batch_events). carbon_saved_kg exists ONLY in batches, NOT in batch_events or process_events.
 - read + filter_json.metric=anomalies: select anomaly rows from process_events where anomaly_flag=TRUE.
+- read + no metric/no filters (generic "show any data"): query only batches b (no required joins), ordered by b.created_at DESC, LIMIT :limit.
 - read + write_payload.task=check_passport_locked: return one row with passport_locked from batches filtered by :batch_id.
-- read + write_payload.task=vendor_yield: return one row with avg_yield_pct from process_events joined collection_events using :vendor_id and PROCESSING events.
+- read + write_payload.task=vendor_yield: return one row with avg_yield_pct computed from process_events (input/output weights). If vendor filter is needed, use collection_events only to map batch_id->vendor_id; do not reference collection_events weight or material columns.
+- read + generic timestamp exploration: avoid joining unrelated tables; prefer separate simple SELECT queries from one table unless join is required by user intent.
+- read + if joining batches/process_events/collection_events: use explicit timestamp such as pe.created_at in WHERE, never bare created_at.
 - write + write_payload.task=write_purchase: insert into collection_events with named params from write_payload.values.
 - write + write_payload.task=write_process_event: insert into process_events with named params from write_payload.values.
 """
@@ -103,7 +109,8 @@ def _normalize_params(parsed: dict[str, Any]) -> list[dict[str, Any]]:
     for item in raw_params:
         if not isinstance(item, dict):
             raise ValueError("each param must be an object")
-        name = str(item.get("name", "")).strip()
+        raw_name = str(item.get("name", "")).strip()
+        name = raw_name[1:] if raw_name.startswith(":") else raw_name
         if not name:
             raise ValueError("param name cannot be empty")
         normalized.append({"name": name, "value": item.get("value")})

@@ -28,16 +28,24 @@ _email_service = None
 _xai_explainer = None
 
 
+def _is_chat_history_query(raw_input: str) -> bool:
+    text = (raw_input or "").lower()
+    markers = [
+        "last chat",
+        "previous chat",
+        "chat history",
+        "conversation history",
+        "what did we discuss",
+        "what did we talk",
+    ]
+    return any(m in text for m in markers)
+
+
 def _get_approval_manager() -> ApprovalManager:
     """Get or create approval manager instance"""
     global _approval_manager
     if _approval_manager is None:
-        jwt_secret = os.getenv("ANOMALY_JWT_SECRET", "")
-        if not jwt_secret or len(jwt_secret) < 32:
-            logger.warning(
-                "ANOMALY_JWT_SECRET not configured. Anomaly detection disabled."
-            )
-            return None
+        jwt_secret = os.getenv("ANOMALY_JWT_SECRET", "opaque-token-mode")
         _approval_manager = ApprovalManager(jwt_secret)
     return _approval_manager
 
@@ -65,7 +73,25 @@ def _get_email_service() -> EmailService:
     """Get or create email service instance"""
     global _email_service
     if _email_service is None:
-        _email_service = EmailService()
+        smtp_host = os.getenv("SMTP_HOST", "")
+        smtp_port = os.getenv("SMTP_PORT", "")
+        sender_email = os.getenv("SMTP_SENDER_EMAIL", "")
+        smtp_password = os.getenv("SMTP_PASSWORD", "")
+
+        if not (smtp_host and smtp_port and sender_email and smtp_password):
+            logger.warning("[CHECK_ANOMALIES] SMTP not configured; approval emails disabled")
+            return None
+
+        try:
+            _email_service = EmailService(
+                smtp_host=smtp_host,
+                smtp_port=int(smtp_port),
+                sender_email=sender_email,
+                smtp_password=smtp_password,
+            )
+        except Exception as exc:
+            logger.warning(f"[CHECK_ANOMALIES] Failed to initialize EmailService: {exc}")
+            return None
     return _email_service
 
 
@@ -110,6 +136,10 @@ async def check_anomalies_node(state: CirkulensState) -> CirkulensState:
     data = {}
 
     try:
+        if intent == "QUERY" and _is_chat_history_query(state.get("raw_input", "")):
+            logger.info("[CHECK_ANOMALIES] Skipping anomaly checks for chat-history query")
+            return state
+
         # Determine operation type and extract data based on intent
         if intent == "QUERY":
             operation_type = OperationType.SELECT.value
@@ -128,7 +158,33 @@ async def check_anomalies_node(state: CirkulensState) -> CirkulensState:
             # Determine write operation type from intent
             operation_type = OperationType.INSERT.value
             table = intent.lower()  # Normalize intent to table name
-            data = state.get("validated_data", {})
+
+            entity = state.get("extracted_entity_json", {}) or {}
+            quantity = entity.get("quantity_kg")
+            try:
+                input_weight = float(quantity) if quantity is not None else None
+            except (TypeError, ValueError):
+                input_weight = None
+
+            # Use extracted entity data as anomaly input for write intents.
+            # validated_data is not always populated in the API flow.
+            data = {
+                "batch_id": entity.get("batch_id") or state.get("batch_id"),
+                "parent_batch_id": entity.get("parent_batch_id"),
+                "event_type": entity.get("event_type")
+                or ("DISPATCH" if intent == "DISPATCH" else ("RECYCLING" if intent == "PROCESSING" else None)),
+                "material_type": entity.get("material_type"),
+                "input_weight": input_weight,
+                "output_weight": entity.get("output_weight"),
+                "loss_pct": entity.get("loss_pct"),
+                "vendor_id": entity.get("vendor_id"),
+                "buyer_id": entity.get("buyer_id"),
+                "channel": state.get("channel", ""),
+            }
+
+            validated_data = state.get("validated_data", {})
+            if isinstance(validated_data, dict):
+                data.update({k: v for k, v in validated_data.items() if v is not None})
 
         else:
             logger.debug(f"[CHECK_ANOMALIES] Skipping unsupported intent: {intent}")
@@ -182,7 +238,7 @@ async def check_anomalies_node(state: CirkulensState) -> CirkulensState:
                 logger.error("XAI explainer unavailable - cannot generate explanation")
                 state["error"] = "Anomaly detection failed: XAI service unavailable"
                 return state
-            xai_explanation = xai_explainer.explain_anomalies(anomalies)
+            xai_explanation = xai_explainer.explain_anomalies(anomalies, operation_metadata, {})
 
             logger.warning(
                 f"[CHECK_ANOMALIES] Detected {len(anomalies)} anomalies - "
@@ -207,12 +263,19 @@ async def check_anomalies_node(state: CirkulensState) -> CirkulensState:
 
             # Send approval request email
             email_service = _get_email_service()
-            email_service.send_approval_request(
-                admin_email,
-                operation_metadata,
-                xai_explanation,
-                token,
-            )
+            if email_service:
+                try:
+                    approval_link = f"approve://{token}"
+                    rejection_link = f"reject://{token}"
+                    email_service.send_approval_request(
+                        admin_email,
+                        operation_metadata,
+                        xai_explanation,
+                        approval_link,
+                        rejection_link,
+                    )
+                except Exception as exc:
+                    logger.warning(f"[CHECK_ANOMALIES] Failed to send approval email: {exc}")
 
             # Set state to pending approval
             state["approval_pending"] = True
@@ -221,7 +284,7 @@ async def check_anomalies_node(state: CirkulensState) -> CirkulensState:
                 {
                     "type": a.type,
                     "description": a.description,
-                    "severity": a.severity,
+                    "severity": "high" if float(getattr(a, "deviation_score", 0.0)) >= 70 else ("medium" if float(getattr(a, "deviation_score", 0.0)) >= 40 else "low"),
                 }
                 for a in anomalies
             ]
@@ -230,6 +293,15 @@ async def check_anomalies_node(state: CirkulensState) -> CirkulensState:
                 "summary": xai_explanation.summary,
                 "anomaly_count": len(xai_explanation.anomalies),
             }
+            state["confirmation_pending"] = False
+            state["confirmed"] = False
+            top_issue = anomalies[0].description if anomalies else "Potential risk detected"
+            state["response_to_user"] = (
+                "Request paused for safety review. "
+                f"Reason: {top_issue}. "
+                f"Risk level: {xai_explanation.risk_level.upper()}. "
+                "An admin approval is required before this operation can continue."
+            )
 
             logger.info(
                 f"[CHECK_ANOMALIES] Approval request created: {operation_metadata.operation_id}"

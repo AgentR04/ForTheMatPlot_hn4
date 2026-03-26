@@ -20,15 +20,58 @@ async def confirmation_gate_node(state: CirkulensState) -> CirkulensState:
         return state
 
     payload = state.get("extracted_entity_json", {})
-    message = (
-        "Confirm this entry?\n"
-        f"-> Type: {payload.get('event_type') or state.get('intent') or 'PURCHASE'}\n"
-        f"-> Material: {payload.get('material_type') or 'not specified'}\n"
-        f"-> Quantity: {payload.get('quantity_kg') or 'not specified'} kg\n"
-        f"-> Vendor: {payload.get('vendor_id') or 'not specified'}\n"
-        f"-> Date: {payload.get('date') or now_date_iso()}\n\n"
-        "Reply with CONFIRM to proceed or CANCEL to abort."
-    )
+    intent = state.get("intent") or "OTHER"
+    material = payload.get("material_type") or "Mixed material"
+    quantity = payload.get("quantity_kg") or "Unknown"
+    batch_id = payload.get("batch_id") or state.get("batch_id") or "auto-generated"
+    parent_batch = payload.get("parent_batch_id")
+    vendor = payload.get("vendor_id")
+    source = payload.get("source_type")
+    date = payload.get("date") or now_date_iso()
+    buyer_id = payload.get("buyer_id")
+
+    # Build intent-specific, user-friendly messages
+    if str(intent).upper() == "PURCHASE":
+        message = (
+            "Ready to record a new collection?\n\n"
+            f"📦 Material: {material}\n"
+            f"⚖️  Amount: {quantity} kg\n"
+            f"📍 Source: {source or 'Not specified'}\n"
+            f"📅 Date: {date}\n"
+            f"🏢 Vendor: {vendor or 'Not specified'}\n\n"
+            "Type CONFIRM to save or CANCEL to go back."
+        )
+    elif str(intent).upper() == "PROCESSING":
+        message = (
+            "Ready to process this batch?\n\n"
+            f"📦 From Batch: {parent_batch or batch_id}\n"
+            f"♻️  Material: {material}\n"
+            f"⚖️  Amount: {quantity} kg\n"
+            f"🆔 Processing Batch: {batch_id}\n"
+            f"📅 Date: {date}\n\n"
+            "Type CONFIRM to proceed or CANCEL to go back."
+        )
+    elif str(intent).upper() == "DISPATCH":
+        message = (
+            "Ready to ship this batch?\n\n"
+            f"📦 From Batch: {batch_id}\n"
+            f"♻️  Material: {material}\n"
+            f"⚖️  Amount: {quantity} kg\n"
+            f"🚚 Destination: {buyer_id or 'Not specified'}\n"
+            f"📅 Date: {date}\n\n"
+            "Type CONFIRM to ship or CANCEL to go back."
+        )
+    else:
+        # Fallback generic format
+        message = (
+            f"Confirm this {intent.lower()} operation?\n\n"
+            f"📦 Batch: {batch_id}\n"
+            f"♻️  Material: {material}\n"
+            f"⚖️  Amount: {quantity} kg\n"
+            f"📅 Date: {date}\n\n"
+            "Type CONFIRM to proceed or CANCEL to go back."
+        )
+
     state["response_to_user"] = message
     state["confirmation_pending"] = True
     logger.info("[CONFIRM_GATE] confirmation message sent to user")

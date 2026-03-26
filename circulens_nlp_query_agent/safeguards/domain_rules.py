@@ -26,7 +26,7 @@ class DomainRuleEngine:
     }
 
     # Valid event types
-    VALID_EVENT_TYPES = ['SEGREGATION', 'PROCESSING', 'QC', 'DISPATCH']
+    VALID_EVENT_TYPES = ['SEGREGATION', 'PROCESSING', 'RECYCLING', 'QC', 'DISPATCH']
 
     # Valid material types
     VALID_MATERIAL_TYPES = ['PET', 'HDPE', 'MIXED', 'EWASTE', 'OIL', 'CARDBOARD']
@@ -49,6 +49,185 @@ class DomainRuleEngine:
     def _get_connection(self):
         """Get database connection"""
         return psycopg2.connect(self.db_connection_string)
+
+    def check_domain_rules(self, operation) -> Optional[Anomaly]:
+        """
+        Unified domain-rule entrypoint used by anomaly pipeline.
+
+        Returns first detected anomaly or None.
+        """
+        try:
+            operation_type = str(getattr(operation, 'operation_type', '') or '').lower()
+            if operation_type == 'select':
+                return None
+
+            raw_table = str(getattr(operation, 'table', '') or '').lower()
+            data = getattr(operation, 'data', {}) or {}
+            if not isinstance(data, dict):
+                return None
+
+            # check_anomalies currently passes intent aliases for writes.
+            table_aliases = {
+                'purchase': 'collection_events',
+                'processing': 'process_events',
+                'dispatch': 'process_events',
+            }
+            table = table_aliases.get(raw_table, raw_table)
+
+            # Enum validation: material_type for non-collection tables, channel for collection
+            material_type = data.get('material_type')
+            if table != 'collection_events' and material_type is not None:
+                ok, anomaly = self.validate_enum_values(table, 'material_type', material_type)
+                if not ok:
+                    return anomaly
+
+            if table == 'collection_events':
+                channel = data.get('channel')
+                if channel is not None:
+                    ok, anomaly = self.validate_enum_values('collection_events', 'channel', channel)
+                    if not ok:
+                        return anomaly
+
+            if table == 'process_events':
+                event_type = data.get('event_type')
+                if event_type is not None:
+                    ok, anomaly = self.validate_enum_values('process_events', 'event_type', event_type)
+                    if not ok:
+                        return anomaly
+
+                if event_type == 'DISPATCH':
+                    ok, anomaly = self.validate_dispatch_prerequisites(
+                        batch_id=data.get('batch_id'),
+                        dispatch_weight=data.get('input_weight'),
+                    )
+                    if not ok:
+                        return anomaly
+
+                # Weight conservation check when sufficient values are present.
+                input_weight = data.get('input_weight')
+                output_weight = data.get('output_weight')
+                loss_pct = data.get('loss_pct')
+
+                if input_weight is not None and output_weight is not None:
+                    try:
+                        in_w = float(input_weight)
+                        out_w = float(output_weight)
+                        if loss_pct is None:
+                            if in_w > 0:
+                                loss_pct = (1 - (out_w / in_w)) * 100.0
+                            else:
+                                loss_pct = 0.0
+                        l_pct = float(loss_pct)
+                    except (TypeError, ValueError):
+                        return None
+
+                    ok, anomaly = self.validate_weight_conservation(in_w, out_w, l_pct)
+                    if not ok:
+                        return anomaly
+
+            return None
+
+        except Exception as e:
+            logger.error(f"Error checking domain rules: {str(e)}")
+            return None
+
+    def validate_dispatch_prerequisites(
+        self,
+        batch_id: Optional[str],
+        dispatch_weight: Optional[float] = None,
+    ) -> Tuple[bool, Optional[Anomaly]]:
+        """
+        Validate that dispatch is allowed only after processing and with plausible quantity.
+
+        Rules:
+        - A batch must have at least one prior processing-like event before DISPATCH.
+        - Dispatch quantity should not exceed available processed quantity (with small tolerance).
+        """
+        if not batch_id:
+            return True, None
+
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor()
+
+            cursor.execute(
+                """
+                SELECT COUNT(*)
+                FROM process_events
+                WHERE batch_id = %s
+                  AND event_type IN ('SEGREGATION', 'PROCESSING', 'RECYCLING', 'QC')
+                """,
+                (batch_id,),
+            )
+            processed_event_count = int(cursor.fetchone()[0] or 0)
+
+            if processed_event_count == 0:
+                anomaly = Anomaly(
+                    type=AnomalyType.DOMAIN.value,
+                    table='process_events',
+                    description=f'Dispatch attempted before processing for batch {batch_id}',
+                    deviation_score=100.0,
+                    confidence=100.0,
+                    metric_name='dispatch_prerequisite',
+                    baseline_value='processing_required',
+                    observed_value='dispatch_without_processing',
+                    threshold='must_have_prior_processing',
+                    explanation='A batch must be processed or segregated before it can be dispatched',
+                )
+                cursor.close()
+                conn.close()
+                return False, anomaly
+
+            if dispatch_weight is not None:
+                try:
+                    requested_dispatch = float(dispatch_weight)
+                except (TypeError, ValueError):
+                    requested_dispatch = None
+
+                if requested_dispatch is not None:
+                    cursor.execute(
+                        """
+                        SELECT
+                            COALESCE(SUM(output_weight), 0.0) AS total_output,
+                            COALESCE(SUM(input_weight), 0.0) AS total_input
+                        FROM process_events
+                        WHERE batch_id = %s
+                          AND event_type IN ('SEGREGATION', 'PROCESSING', 'RECYCLING', 'QC')
+                        """,
+                        (batch_id,),
+                    )
+                    totals = cursor.fetchone() or (0.0, 0.0)
+                    total_output = float(totals[0] or 0.0)
+                    total_input = float(totals[1] or 0.0)
+                    available_weight = total_output if total_output > 0 else total_input
+
+                    # Allow a 5% tolerance for rounding and delayed upstream updates.
+                    if available_weight > 0 and requested_dispatch > (available_weight * 1.05):
+                        anomaly = Anomaly(
+                            type=AnomalyType.INTEGRITY.value,
+                            table='process_events',
+                            description=(
+                                f'Dispatch weight exceeds available processed quantity for batch {batch_id}'
+                            ),
+                            deviation_score=min(100.0, (requested_dispatch / available_weight) * 100.0),
+                            confidence=95.0,
+                            metric_name='dispatch_weight',
+                            baseline_value=available_weight,
+                            observed_value=requested_dispatch,
+                            threshold=available_weight,
+                            explanation='Cannot dispatch more material than what is available after processing',
+                        )
+                        cursor.close()
+                        conn.close()
+                        return False, anomaly
+
+            cursor.close()
+            conn.close()
+            return True, None
+
+        except Exception as e:
+            logger.error(f"Error validating dispatch prerequisites: {str(e)}")
+            return True, None
 
     def validate_batch_status_transition(
         self,
@@ -327,7 +506,7 @@ class DomainRuleEngine:
         enum_mappings = {
             'batches': {'material_type': self.VALID_MATERIAL_TYPES},
             'process_events': {'event_type': self.VALID_EVENT_TYPES},
-            'collection_events': {'channel': self.VALID_CHANNELS, 'material_type': self.VALID_MATERIAL_TYPES},
+            'collection_events': {'channel': self.VALID_CHANNELS},
         }
 
         valid_values = enum_mappings.get(table, {}).get(field)

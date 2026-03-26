@@ -5,6 +5,7 @@ class CirkulensState(TypedDict, total=False):
     # Input
     raw_input: str
     user_id: str
+    session_id: str
     role: str
     channel: str
 
@@ -26,6 +27,7 @@ class CirkulensState(TypedDict, total=False):
     query_results: list[dict[str, Any]]
     query_params: list[dict[str, Any]]
     narrative: str
+    serve_from_context: bool
 
     # Anomaly detection fields
     approval_pending: bool
@@ -34,6 +36,8 @@ class CirkulensState(TypedDict, total=False):
     xai_explanation: dict[str, Any]
     user_email: str
     validated_data: dict[str, Any]
+    prior_messages: list[dict[str, Any]]
+    context_window_used: int
 
     # Shared
     response_to_user: str

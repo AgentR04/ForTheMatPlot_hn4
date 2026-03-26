@@ -7,7 +7,8 @@ import psycopg2
 import logging
 from typing import Dict, Optional, List, Tuple
 from datetime import datetime, timedelta
-from .anomaly_models import BaselineStats
+import re
+from .anomaly_models import BaselineStats, Anomaly, AnomalyType
 
 logger = logging.getLogger(__name__)
 
@@ -311,6 +312,71 @@ class BaselineCalculator:
             return True, reason, deviation
 
         return False, "Within normal range", 0.0
+
+    def check_query_baseline(self, table: str, operation_metadata) -> Optional[Anomaly]:
+        """
+        Detect baseline anomaly for QUERY operations.
+
+        Returns first anomaly or None.
+        """
+        try:
+            if not table:
+                return None
+
+            raw_table = str(table).strip().lower()
+            raw_table = re.split(r"[^a-z0-9_]+", raw_table)[0]
+            table_aliases = {
+                'purchase': 'collection_events',
+                'processing': 'process_events',
+                'dispatch': 'process_events',
+            }
+            norm_table = table_aliases.get(raw_table, raw_table)
+
+            metric_by_table = {
+                'process_events': 'loss_pct',
+                'batches': 'trust_score',
+                'ml_predictions': 'confidence_score',
+            }
+            metric = metric_by_table.get(norm_table)
+            if not metric:
+                return None
+
+            baseline = self.get_baseline(norm_table, metric, days=30, use_cache=True)
+            if not baseline:
+                return None
+
+            recent_values = self.get_recent_values(norm_table, metric, limit=1, hours=24)
+            if not recent_values:
+                return None
+
+            observed = float(recent_values[0])
+            is_outlier, reason, deviation = self.detect_outlier(
+                observed,
+                baseline,
+                zscore_threshold=3.0,
+                percentile_threshold=95,
+            )
+            if not is_outlier:
+                return None
+
+            z_score = self.calculate_zscore(observed, baseline)
+            confidence = min(99.0, 70.0 + (deviation * 0.25))
+            return Anomaly(
+                type=AnomalyType.STATISTICAL.value,
+                table=norm_table,
+                description=f"Baseline anomaly detected for {metric} on {norm_table}",
+                deviation_score=float(deviation),
+                confidence=float(confidence),
+                metric_name=metric,
+                baseline_value=float(baseline.mean),
+                observed_value=observed,
+                threshold=float(baseline.p95),
+                z_score=float(z_score),
+                explanation=reason,
+            )
+        except Exception as e:
+            logger.error(f"Error checking query baseline: {str(e)}")
+            return None
 
     def clear_cache(self):
         """Clear cached baselines"""

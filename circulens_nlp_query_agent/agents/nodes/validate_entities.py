@@ -12,9 +12,14 @@ async def validate_entities_node(state: CirkulensState) -> CirkulensState:
     if state.get("error"):
         return state
 
+    extracted = dict(state.get("extracted_entity_json", {}) or {})
+    # In field collection, workers often report generic garbage before segregation.
+    if state.get("intent") == "PURCHASE" and not extracted.get("material_type"):
+        extracted["material_type"] = "MIXED"
+
     logger.debug(f"[VALIDATE] input json={state.get('extracted_entity_json')}")
     try:
-        entity = EntitySchema.model_validate(state.get("extracted_entity_json", {}))
+        entity = EntitySchema.model_validate(extracted)
         state["extracted_entity_json"] = entity.model_dump()
         state["validation_errors"] = []
         logger.info("[VALIDATE] validation passed")
