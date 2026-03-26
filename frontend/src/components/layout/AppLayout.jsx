@@ -3,7 +3,7 @@ import { Outlet, useLocation, Navigate, NavLink } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, Package, AlertTriangle, Leaf, FileText,
-  ClipboardList, QrCode, ShieldCheck, Users
+  ClipboardList, QrCode, ShieldCheck, Users, ShoppingBag
 } from 'lucide-react'
 
 import clsx from 'clsx'
