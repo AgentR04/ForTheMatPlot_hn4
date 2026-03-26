@@ -32,9 +32,8 @@ const BOTTOM_TABS = {
     { to: '/epr',    icon: FileText,    label: 'EPR' },
   ],
   partner: [
-    { to: '/dashboard', icon: LayoutDashboard, label: 'Overview' },
-    { to: '/network',   icon: Package,         label: 'Network' },
     { to: '/community', icon: Users,           label: 'Community' },
+    { to: '/marketplace', icon: ShoppingBag,   label: 'Market' },
   ],
 
 }

@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 const AssistantContext = createContext(null)
 
 /** Roles that see the batch assistant (FAB + sidebar). */
-export const ASSISTANT_ROLES = ['manager', 'brand']
+export const ASSISTANT_ROLES = ['manager']
 
 export function AssistantProvider({ children }) {
   const [isOpen, setIsOpen] = useState(false)

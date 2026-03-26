@@ -368,12 +368,12 @@ img {
 @keyframes pulse-glow {
   0%,
   100% {
-    text-shadow: 0 0 20px rgba(10, 126, 110, 0.4);
+    text-shadow: 0 0 12px rgba(10, 126, 110, 0.3);
+    opacity: 0.9;
   }
   50% {
-    text-shadow:
-      0 0 40px rgba(10, 126, 110, 0.8),
-      0 0 60px rgba(10, 126, 110, 0.3);
+    text-shadow: 0 0 25px rgba(10, 126, 110, 0.6);
+    opacity: 1;
   }
 }
 @keyframes shimmer {
@@ -402,61 +402,49 @@ img {
 }
 
 /* ─── Landing hero "aurora" background ────────────────────────── */
-@keyframes aurora-shift {
-  0% {
-    transform: translate3d(-6%, -4%, 0) scale(1.05) rotate(0deg);
-    filter: hue-rotate(0deg);
-  }
-  35% {
-    transform: translate3d(6%, 2%, 0) scale(1.12) rotate(8deg);
-    filter: hue-rotate(18deg);
-  }
-  70% {
-    transform: translate3d(-2%, 6%, 0) scale(1.08) rotate(-6deg);
-    filter: hue-rotate(-10deg);
-  }
-  100% {
-    transform: translate3d(-6%, -4%, 0) scale(1.05) rotate(0deg);
-    filter: hue-rotate(0deg);
-  }
+@keyframes aurora-drift {
+  0%   { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  35%  { transform: translate3d(2%, 1%, 0) scale(1.05) rotate(2deg); }
+  70%  { transform: translate3d(-1% , 2%, 0) scale(1.03) rotate(-2deg); }
+  100% { transform: translate3d(-2%, -1%, 0) scale(1) rotate(0deg); }
 }
 
 .hero-aurora {
   position: absolute;
-  inset: -30%;
+  inset: -15%;
   pointer-events: none;
-  opacity: 0.95;
+  opacity: 0.9;
+  will-change: transform;
   background:
     radial-gradient(
-      40% 30% at 25% 20%,
-      rgba(20, 212, 168, 0.28),
-      transparent 70%
+      50% 50% at 20% 20%,
+      rgba(20, 212, 168, 0.2),
+      transparent 100%
     ),
     radial-gradient(
-      35% 30% at 70% 25%,
-      rgba(96, 165, 250, 0.22),
-      transparent 70%
+      45% 45% at 80% 30%,
+      rgba(96, 165, 250, 0.15),
+      transparent 100%
     ),
     radial-gradient(
-      40% 35% at 55% 75%,
-      rgba(167, 139, 250, 0.18),
-      transparent 72%
+      50% 50% at 50% 80%,
+      rgba(167, 139, 250, 0.12),
+      transparent 100%
     ),
     radial-gradient(
-      30% 25% at 20% 75%,
-      rgba(245, 158, 11, 0.14),
-      transparent 70%
+      40% 40% at 15% 85%,
+      rgba(245, 158, 11, 0.1),
+      transparent 100%
     );
-  filter: blur(30px) saturate(1.15);
+  filter: blur(45px);
   mix-blend-mode: screen;
-  animation: aurora-shift 16s ease-in-out infinite;
-  will-change: transform, filter;
+  animation: aurora-drift 24s infinite alternate ease-in-out;
 }
 
 [data-theme="light"] .hero-aurora {
-  opacity: 0.55;
+  opacity: 0.45;
   mix-blend-mode: multiply;
-  filter: blur(28px) saturate(1.08);
+  filter: blur(40px);
 }
 
 .hero-spotlight {
