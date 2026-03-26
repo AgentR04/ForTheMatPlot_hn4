@@ -75,7 +75,7 @@ export default function AppLayout() {
         </main>
       </div>
 
-      {/* Mobile bottom tab bar */}
+      {/* Assistant FAB */}
       {role && ASSISTANT_ROLES.includes(role) && <AssistantDock />}
 
       {tabs.length > 0 && (

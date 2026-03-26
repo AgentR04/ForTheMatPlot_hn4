@@ -51,7 +51,6 @@ const BRAND_NAV = [
 const PARTNER_NAV = [
   { to: '/community', label: 'Community', icon: Users },
   { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
-  { to: '/passports', label: 'Passports', icon: QrCode },
 ]
 
 const NAV_BY_ROLE = { manager: MANAGER_NAV, worker: WORKER_NAV, brand: BRAND_NAV, partner: PARTNER_NAV }

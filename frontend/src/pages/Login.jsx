@@ -191,7 +191,7 @@ export default function Login() {
         <div
           style={{
             position: 'relative',
-            width: '50%',
+            width: '65%',
             height: '100vh',
             overflow: 'hidden',
             flexShrink: 0,
@@ -268,7 +268,7 @@ export default function Login() {
         ════════════════════════════════════════ */}
         <div
           style={{
-            width: '50%',
+            width: '35%',
             height: '100vh',
             background: '#0F1A12',
             display: 'flex',

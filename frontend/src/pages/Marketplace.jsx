@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from "react";
 import {
-  ShoppingBag,
   Search,
   Filter,
   ArrowUpRight,
@@ -35,6 +34,75 @@ export default function Marketplace() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMaterial, setSelectedMaterial] = useState(null);
   const [isListingModalOpen, setIsListingModalOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('buy');
+
+  const { user } = useAuth();
+
+  const handleAcquireResource = async () => {
+    if (!selectedMaterial) return;
+
+    console.log("Razorpay SDK loaded:", !!window.Razorpay);
+    console.log("VITE_RAZORPAY_KEY:", import.meta.env.VITE_RAZORPAY_KEY);
+    console.log("Selected material:", selectedMaterial);
+
+    if (!window.Razorpay) {
+      console.error("Razorpay SDK is not loaded. Check if script loaded.");
+      alert("Razorpay SDK is not loaded. Please refresh the page or check your connection.");
+      return;
+    }
+
+    const options = {
+      key: import.meta.env.VITE_RAZORPAY_ID,
+      amount: 100, // ₹1 demo amount
+      currency: "INR",
+      name: "Circulens Marketplace",
+      description: `Demo: Acquiring ${selectedMaterial.name}`,
+      image: "/favicon.svg",
+      handler: function (response) {
+        console.log("Payment successful:", response.razorpay_payment_id);
+        alert(`Payment successful! Transaction ID: ${response.razorpay_payment_id}`);
+        // Transaction logic or state updates can be added here
+        setSelectedMaterial(null);
+      },
+      prefill: {
+        name: user?.name || "User",
+        email: user?.email || "user@circulens.app",
+        contact: "9999999999"
+      },
+      theme: { color: "#2D6A4F" },
+      modal: {
+        ondismiss: function() {
+          console.log("Acquisition cancelled");
+        }
+      }
+    };
+
+    try {
+      console.log("Creating Razorpay instance with options:", options);
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', function (response) {
+        console.error("Payment failed:", response.error.description);
+        alert("Payment failed: " + response.error.description);
+      });
+      console.log("Opening Razorpay checkout...");
+      rzp.open();
+    } catch (err) {
+      console.error("Razorpay error:", err);
+      alert("Error initializing payment. Check console for details.");
+    }
+  };
+
+  // Prevent background scroll when modal is active
+  useEffect(() => {
+    if (selectedMaterial || isListingModalOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "unset";
+    }
+    return () => {
+      document.body.style.overflow = "unset";
+    };
+  }, [selectedMaterial, isListingModalOpen]);
 
   // Listing Form State (Mirrors Community.jsx logic)
   const [listingForm, setListingForm] = useState({
@@ -106,12 +174,6 @@ export default function Marketplace() {
     return matchesCategory && matchesSearch;
   });
 
-  const handleAcquire = (e, material) => {
-    if (e) e.stopPropagation();
-    alert(
-      `Initiating acquisition for ${material.name}. Standard protocols applying.`,
-    );
-  };
 
   const handleListMaterial = () => {
     const newMaterial = {
@@ -460,25 +522,9 @@ export default function Marketplace() {
                     </div>
                   </div>
 
-                  <div className="mt-8 pt-6 border-t border-black/5 flex gap-4">
-                    <motion.button
-                      whileHover={{
-                        scale: 1.02,
-                        boxShadow: "0 10px 25px -5px rgba(20, 212, 168, 0.2)",
-                      }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={(e) => handleAcquire(e, m)}
-                      className="flex-1 py-4 rounded-[22px] text-[15px] font-bold transition-all flex items-center justify-center gap-2.5"
-                      style={{
-                        background: "var(--text-primary)",
-                        color: "var(--bg)",
-                        boxShadow: "0 8px 16px rgba(0,0,0,0.1)",
-                      }}
-                    >
-                      ACQUIRE RESOURCE
-                      <ShoppingBag size={20} strokeWidth={2.5} />
-                    </motion.button>
-                  </div>
+                  <p className="mt-6 pt-6 border-t border-black/5 text-xs text-center text-zinc-500 font-mono">
+                    Click card to view details & purchase
+                  </p>
                 </div>
               </motion.div>
             ))}
@@ -489,7 +535,7 @@ export default function Marketplace() {
       {/* Material Detail Modal (Buyer View) */}
       <AnimatePresence>
         {selectedMaterial && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
+          <div className="fixed inset-0 z-[100] flex items-end justify-end p-4 md:pt-12 md:pb-4 md:px-12">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -501,19 +547,19 @@ export default function Marketplace() {
               initial={{ scale: 0.98, opacity: 0, y: 30 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.98, opacity: 0, y: 30 }}
-              className="relative w-full max-w-6xl max-h-[90vh] overflow-hidden rounded-[42px] border shadow-2xl"
+              className="relative w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-[32px] border shadow-2xl md:mr-10"
               style={{ background: "var(--bg)", borderColor: "var(--border)" }}
             >
               <button
                 onClick={() => setSelectedMaterial(null)}
-                className="absolute top-8 right-8 w-12 h-12 rounded-2xl flex items-center justify-center bg-black/10 hover:bg-black/20 text-gray-500 hover:text-red-500 transition-all z-[110]"
+                className="absolute top-6 right-6 w-10 h-10 rounded-xl flex items-center justify-center bg-black/10 hover:bg-black/20 text-gray-500 hover:text-red-500 transition-all z-[110]"
               >
-                <X size={24} />
+                <X size={20} />
               </button>
 
               <div className="flex flex-col lg:flex-row h-full overflow-y-auto">
                 {/* Visual Side */}
-                <div className="w-full lg:w-[45%] h-[400px] lg:h-auto relative overflow-hidden">
+                <div className="w-full lg:w-[42%] h-[320px] lg:h-auto relative overflow-hidden">
                   <motion.img
                     initial={{ scale: 1.1, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
@@ -524,32 +570,32 @@ export default function Marketplace() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
 
-                  <div className="absolute bottom-12 left-12 space-y-6">
-                    <div className="flex items-center gap-3">
+                  <div className="absolute bottom-8 left-8 space-y-4">
+                    <div className="flex items-center gap-2">
                       <span
-                        className="px-5 py-2 rounded-full border border-teal-500/40 backdrop-blur-md font-black text-[11px] uppercase tracking-widest text-teal-400"
+                        className="px-4 py-1.5 rounded-full border border-teal-500/40 backdrop-blur-md font-black text-[10px] uppercase tracking-widest text-teal-400"
                         style={{ background: "rgba(20, 212, 168, 0.1)" }}
                       >
                         Grade {selectedMaterial.grade}
                       </span>
                     </div>
                     <h2
-                      className="text-5xl font-black text-white italic tracking-tighter italic"
+                      className="text-4xl font-black text-white italic tracking-tighter"
                       style={{ fontFamily: "var(--font-serif)" }}
                     >
                       {selectedMaterial.name}
                     </h2>
 
-                    <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-4">
                       <div className="flex items-center gap-2 text-teal-400">
-                        <ShieldCheck size={20} strokeWidth={2.5} />
-                        <span className="text-sm font-black uppercase tracking-widest">
+                        <ShieldCheck size={18} strokeWidth={2.5} />
+                        <span className="text-[12px] font-black uppercase tracking-widest">
                           {selectedMaterial.traceability}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 text-amber-500">
-                        <MapPin size={20} strokeWidth={2.5} />
-                        <span className="text-sm font-black uppercase tracking-widest">
+                        <MapPin size={18} strokeWidth={2.5} />
+                        <span className="text-[12px] font-black uppercase tracking-widest">
                           {selectedMaterial.location}
                         </span>
                       </div>
@@ -558,23 +604,23 @@ export default function Marketplace() {
                 </div>
 
                 {/* Content Side */}
-                <div className="w-full lg:w-[55%] p-12 lg:p-16 space-y-12">
-                  <div className="space-y-6">
+                <div className="w-full lg:w-[58%] p-10 lg:p-12 space-y-10">
+                  <div className="space-y-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-[1px] bg-teal-500/50" />
-                      <span className="text-[11px] font-black uppercase tracking-[0.4em] text-teal-600 font-mono">
+                      <div className="w-8 h-[1px] bg-teal-500/50" />
+                      <span className="text-[10px] font-black uppercase tracking-[0.4em] text-teal-600 font-mono">
                         Resource Provenance
                       </span>
                     </div>
                     <p
-                      className="text-xl font-medium leading-relaxed opacity-80"
+                      className="text-lg font-medium leading-relaxed opacity-80"
                       style={{ color: "var(--text-primary)" }}
                     >
                       {selectedMaterial.description}
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-x-12 gap-y-10">
+                  <div className="grid grid-cols-2 gap-x-8 gap-y-8">
                     {[
                       {
                         label: "Verified Purity",
@@ -613,7 +659,7 @@ export default function Marketplace() {
                         <p
                           style={{
                             color: item.color || "var(--text-primary)",
-                            fontSize: 32,
+                            fontSize: 28,
                             fontWeight: 900,
                             letterSpacing: "-0.03em",
                           }}
@@ -649,7 +695,7 @@ export default function Marketplace() {
                     <div className="flex gap-4">
                       <button
                         className="flex-[2] py-5 bg-teal-500 hover:bg-teal-400 transition-all text-black font-black text-base tracking-[0.1em] rounded-3xl flex items-center justify-center gap-3 shadow-[0_15px_30px_rgba(20,212,168,0.25)]"
-                        onClick={() => handleAcquire(null, selectedMaterial)}
+                        onClick={handleAcquireResource}
                       >
                         INITIATE ACQUISITION
                         <ChevronRight size={22} strokeWidth={3} />
@@ -666,7 +712,7 @@ export default function Marketplace() {
       {/* --- LIST RESOURCE MODAL (LIVE PREVIEW ARCHITECTURE) --- */}
       <AnimatePresence>
         {isListingModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[100] flex items-end justify-end p-4 md:pt-12 md:pb-4 md:px-12">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -678,7 +724,7 @@ export default function Marketplace() {
               initial={{ opacity: 0, scale: 0.98, y: 40 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.98, y: 40 }}
-              className="relative w-full max-w-6xl h-auto max-h-[90vh] rounded-[42px] overflow-hidden shadow-2xl"
+              className="relative w-full max-w-5xl h-auto max-h-[90vh] rounded-[32px] overflow-hidden shadow-2xl md:mr-10"
               style={{
                 background: "var(--bg)",
                 border: "1px solid var(--border)",
@@ -694,8 +740,8 @@ export default function Marketplace() {
 
               <div className="flex flex-col lg:flex-row">
                 {/* Left Side: Planning Form */}
-                <div className="w-full lg:w-[50%] p-8 lg:p-12 overflow-y-auto">
-                  <div className="mb-8">
+                <div className="w-full lg:w-[50%] p-6 lg:p-10 overflow-y-auto">
+                  <div className="mb-6">
                     <div className="flex items-center gap-3 mb-2">
                       <div className="w-8 h-[1px] bg-teal-500/50" />
                       <span className="text-[10px] font-black uppercase tracking-[0.4em] text-teal-600 font-mono">
@@ -703,7 +749,7 @@ export default function Marketplace() {
                       </span>
                     </div>
                     <h2
-                      className="text-4xl font-black mb-2 italic tracking-tight"
+                      className="text-3xl font-black mb-2 italic tracking-tight"
                       style={{
                         color: "var(--text-primary)",
                         fontFamily: "var(--font-serif)",
@@ -909,13 +955,13 @@ export default function Marketplace() {
 
                 {/* Right Side: Virtual Command (Preview) */}
                 <div
-                  className="hidden lg:flex w-[50%] p-12 flex-col items-center overflow-y-auto scrollbar-none"
+                  className="hidden lg:flex w-[50%] p-10 flex-col items-center overflow-y-auto scrollbar-none"
                   style={{
                     background: "var(--surface-container-low)",
                     borderLeft: "1px solid var(--border)",
                   }}
                 >
-                  <div className="w-full max-w-sm space-y-8 my-auto py-10">
+                  <div className="w-full max-w-sm space-y-6 my-auto py-8">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-teal-500/10 flex items-center justify-center border border-teal-500/20">
                         <Sparkles size={20} className="text-teal-500" />
@@ -946,7 +992,7 @@ export default function Marketplace() {
                           />
                         )}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-80" />
-                        
+
                         {/* Valuation Plate */}
                         <div
                           className="absolute top-6 right-6 px-5 py-2.5 rounded-[22px] backdrop-blur-md border border-white/10 shadow-2xl"
@@ -1004,7 +1050,9 @@ export default function Marketplace() {
                             </div>
                             <div className="flex items-center gap-1.5 text-teal-500">
                               <ShieldCheck size={14} />
-                              <span className="text-[10px] font-black uppercase">Verified</span>
+                              <span className="text-[10px] font-black uppercase">
+                                Verified
+                              </span>
                             </div>
                           </div>
 
@@ -1022,7 +1070,8 @@ export default function Marketplace() {
                             className="text-[13px] leading-relaxed opacity-70 line-clamp-2"
                             style={{ color: "var(--text-primary)" }}
                           >
-                            {listingForm.description || "Verified industrial feedstock processed under environmental protocol alpha."}
+                            {listingForm.description ||
+                              "Verified industrial feedstock processed under environmental protocol alpha."}
                           </p>
                         </div>
 
@@ -1034,10 +1083,15 @@ export default function Marketplace() {
                                 className="flex items-center gap-2"
                                 style={{ color: "var(--text-muted)" }}
                               >
-                                <ShieldCheck size={14} className="text-teal-500" />
+                                <ShieldCheck
+                                  size={14}
+                                  className="text-teal-500"
+                                />
                                 Resource Purity
                               </span>
-                              <span style={{ color: "var(--text-primary)" }}>{listingForm.purity}%</span>
+                              <span style={{ color: "var(--text-primary)" }}>
+                                {listingForm.purity}%
+                              </span>
                             </div>
                             <div className="h-2 w-full bg-black/20 rounded-full overflow-hidden">
                               <div
@@ -1046,25 +1100,61 @@ export default function Marketplace() {
                               />
                             </div>
                           </div>
-                          
+
                           <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-0.5">
-                              <p style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 800 }} className="uppercase tracking-widest text-[9px]">Yield Score</p>
-                              <p style={{ color: "var(--text-primary)", fontSize: 16, fontWeight: 900 }}>{listingForm.yield}%</p>
+                              <p
+                                style={{
+                                  color: "var(--text-muted)",
+                                  fontSize: 10,
+                                  fontWeight: 800,
+                                }}
+                                className="uppercase tracking-widest text-[9px]"
+                              >
+                                Yield Score
+                              </p>
+                              <p
+                                style={{
+                                  color: "var(--text-primary)",
+                                  fontSize: 16,
+                                  fontWeight: 900,
+                                }}
+                              >
+                                {listingForm.yield}%
+                              </p>
                             </div>
                             <div className="space-y-0.5">
-                              <p style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 800 }} className="uppercase tracking-widest text-[9px]">Inventory</p>
-                              <p style={{ color: "var(--text-primary)", fontSize: 16, fontWeight: 900 }}>{listingForm.quantity} {listingForm.unit}</p>
+                              <p
+                                style={{
+                                  color: "var(--text-muted)",
+                                  fontSize: 10,
+                                  fontWeight: 800,
+                                }}
+                                className="uppercase tracking-widest text-[9px]"
+                              >
+                                Inventory
+                              </p>
+                              <p
+                                style={{
+                                  color: "var(--text-primary)",
+                                  fontSize: 16,
+                                  fontWeight: 900,
+                                }}
+                              >
+                                {listingForm.quantity} {listingForm.unit}
+                              </p>
                             </div>
                           </div>
                         </div>
 
-                        <div className="mt-8 flex items-center justify-center py-4 rounded-[22px] text-[15px] font-bold tracking-[0.1em] border"
-                          style={{ 
-                            background: "var(--teal-dim)", 
+                        <div
+                          className="mt-8 flex items-center justify-center py-4 rounded-[22px] text-[15px] font-bold tracking-[0.1em] border"
+                          style={{
+                            background: "var(--teal-dim)",
                             color: "var(--teal-light)",
-                            borderColor: "rgba(20, 212, 168, 0.2)"
-                          }}>
+                            borderColor: "rgba(20, 212, 168, 0.2)",
+                          }}
+                        >
                           PREVIEW MODE
                         </div>
                       </div>
