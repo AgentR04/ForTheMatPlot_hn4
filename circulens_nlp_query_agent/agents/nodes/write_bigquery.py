@@ -138,10 +138,6 @@ def _fetch_natural_key_conflict_row(table: str, values: dict, event_date: str) -
 
         params = {"batch_id": batch_id}
         where = ["batch_id = :batch_id"]
-        material = values.get("material_type")
-        if material is not None:
-            params["material_type"] = material
-            where.append("material_type = :material_type")
 
         if time_col:
             start = f"{event_date} 00:00:00"
@@ -536,8 +532,6 @@ async def write_to_bigquery_node(state: CirkulensState) -> CirkulensState:
                     "gps_lat": entity.get("gps_lat"),
                     "gps_lng": entity.get("gps_lng"),
                     "timestamp": event_date,
-                    "material_type": intake_material,
-                    "estimated_weight": quantity,
                     "vendor_id": vendor_id,
                     "channel": state.get("channel"),
                     "raw_input": state.get("raw_input"),
@@ -571,8 +565,7 @@ async def write_to_bigquery_node(state: CirkulensState) -> CirkulensState:
             execute_write(insert_sql, _params_list_to_dict(insert_params))
             logger.debug(
                 f"[WRITE] insert params={{'batch_id': {batch_id!r}, 'worker_id': {state.get('user_id')!r}, "
-                f"'event_date': {event_date!r}, 'material_type': {intake_material!r}, "
-                f"'estimated_weight': {quantity!r}, 'vendor_id': {vendor_id!r}, 'channel': {state.get('channel')!r}}}"
+                f"'event_date': {event_date!r}, 'vendor_id': {vendor_id!r}, 'channel': {state.get('channel')!r}}}"
             )
             state["response_to_user"] = (
                 f"Logged: COLLECTING intake of {quantity} kg {intake_material} "
@@ -587,6 +580,19 @@ async def write_to_bigquery_node(state: CirkulensState) -> CirkulensState:
             event_type = "RECYCLING"
         yield_pct = await _vendor_yield(state.get("role", ""), vendor_id)
         output_weight, loss_pct = compute_output_and_loss(quantity, yield_pct)
+
+        # Guard against impossible mass balance before writing.
+        if output_weight > quantity:
+            state["error"] = (
+                "Anomaly detected: output weight cannot be greater than input weight. "
+                f"Input={quantity:.2f} kg, Output={output_weight:.2f} kg."
+            )
+            state["response_to_user"] = state["error"]
+            logger.warning(
+                "[WRITE] BLOCKED - output_weight > input_weight "
+                f"| batch_id={batch_id} | input={quantity} | output={output_weight}"
+            )
+            return state
 
         write_payload = {
             "task": "write_process_event",

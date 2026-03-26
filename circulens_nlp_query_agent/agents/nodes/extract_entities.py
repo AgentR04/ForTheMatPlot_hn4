@@ -38,6 +38,7 @@ Normalization rules:
 - source_type must be one of: PLANT, DAILY_TRUCK, BEACH_CLEANUP.
 - qr_stage must be one of: COLLECTION, SEGREGATION, PROCESSING, DISPATCH.
 - Normalize event_type to one of: SEGREGATION, RECYCLING, PROCESSING, DISPATCH.
+- For collection-stage messages, material_type and quantity_kg may be null if user gives only mixed garbage pickup details.
 - If the message says generic waste terms such as garbage/trash/mixed waste and no specific material is provided, set material_type to MIXED.
 - Use null for any field not mentioned. Never guess."""
 

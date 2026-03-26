@@ -158,7 +158,33 @@ async def check_anomalies_node(state: CirkulensState) -> CirkulensState:
             # Determine write operation type from intent
             operation_type = OperationType.INSERT.value
             table = intent.lower()  # Normalize intent to table name
-            data = state.get("validated_data", {})
+
+            entity = state.get("extracted_entity_json", {}) or {}
+            quantity = entity.get("quantity_kg")
+            try:
+                input_weight = float(quantity) if quantity is not None else None
+            except (TypeError, ValueError):
+                input_weight = None
+
+            # Use extracted entity data as anomaly input for write intents.
+            # validated_data is not always populated in the API flow.
+            data = {
+                "batch_id": entity.get("batch_id") or state.get("batch_id"),
+                "parent_batch_id": entity.get("parent_batch_id"),
+                "event_type": entity.get("event_type")
+                or ("DISPATCH" if intent == "DISPATCH" else ("RECYCLING" if intent == "PROCESSING" else None)),
+                "material_type": entity.get("material_type"),
+                "input_weight": input_weight,
+                "output_weight": entity.get("output_weight"),
+                "loss_pct": entity.get("loss_pct"),
+                "vendor_id": entity.get("vendor_id"),
+                "buyer_id": entity.get("buyer_id"),
+                "channel": state.get("channel", ""),
+            }
+
+            validated_data = state.get("validated_data", {})
+            if isinstance(validated_data, dict):
+                data.update({k: v for k, v in validated_data.items() if v is not None})
 
         else:
             logger.debug(f"[CHECK_ANOMALIES] Skipping unsupported intent: {intent}")
@@ -267,6 +293,15 @@ async def check_anomalies_node(state: CirkulensState) -> CirkulensState:
                 "summary": xai_explanation.summary,
                 "anomaly_count": len(xai_explanation.anomalies),
             }
+            state["confirmation_pending"] = False
+            state["confirmed"] = False
+            top_issue = anomalies[0].description if anomalies else "Potential risk detected"
+            state["response_to_user"] = (
+                "Request paused for safety review. "
+                f"Reason: {top_issue}. "
+                f"Risk level: {xai_explanation.risk_level.upper()}. "
+                "An admin approval is required before this operation can continue."
+            )
 
             logger.info(
                 f"[CHECK_ANOMALIES] Approval request created: {operation_metadata.operation_id}"

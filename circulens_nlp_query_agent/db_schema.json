@@ -39,8 +39,6 @@
         "gps_lat": "double precision",
         "gps_lng": "double precision",
         "timestamp": "timestamp with time zone default now()",
-        "material_type": "text",
-        "estimated_weight": "double precision",
         "vendor_id": "text",
         "channel": "text",
         "raw_input": "text",
@@ -69,12 +67,16 @@
     "qr_registry": {
       "columns": {
         "qr_id": "uuid NOT NULL PRIMARY KEY",
-        "qr_type": "character varying(1) NOT NULL",
-        "status": "character varying NOT NULL",
-        "zone": "character varying",
         "batch_id": "text",
         "created_at": "timestamp with time zone NOT NULL default now()",
-        "retired_at": "timestamp with time zone"
+        "received_at_segregation": "timestamp with time zone",
+        "received_by_employee_id_segregation": "text",
+        "received_at_recycling": "timestamp with time zone",
+        "received_by_employee_id_recycling": "text",
+        "sold_at": "timestamp with time zone",
+        "sold_to_buyer": "text",
+        "sold_weight_kg": "double precision",
+        "sold_price": "double precision"
       }
     },
     "batch_events": {

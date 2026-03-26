@@ -334,7 +334,6 @@ class BaselineCalculator:
 
             metric_by_table = {
                 'process_events': 'loss_pct',
-                'collection_events': 'intake_weight',
                 'batches': 'trust_score',
                 'ml_predictions': 'confidence_score',
             }

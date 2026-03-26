@@ -13621,3 +13621,1034 @@ TypeError: EmailService.__init__() missing 4 required positional arguments: 'smt
 2026-03-26 03:10:55 | INFO     | circulens.nodes.log_trace | [TRACE] trace written successfully
 2026-03-26 03:10:55 | INFO     | circulens.router | [ROUTER] response intent=PROCESSING | confirmation_pending=False
 2026-03-26 03:10:55 | INFO     | circulens.router | [ROUTER] state_token=resumed
+2026-03-26 03:38:26 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 03:38:28 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=P-200 | role=plant_manager | confirmed=False
+2026-03-26 03:38:28 | INFO     | circulens.nodes.load_chat_context | [CTX] loaded 6 prior messages
+2026-03-26 03:38:28 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw_input='dispatch 200 kg ewaste from batch B-20260326-TRK1-EWASTE3B27 to buyer BUYER-METRO-01'
+2026-03-26 03:38:28 | INFO     | circulens.gemini | [LLM] Using provider: groq
+2026-03-26 03:38:28 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw model response='DISPATCH'
+2026-03-26 03:38:28 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] resolved intent=DISPATCH
+2026-03-26 03:38:28 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] role=plant_manager | intent=DISPATCH
+2026-03-26 03:38:28 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] allowed_intents=['PURCHASE', 'PROCESSING', 'DISPATCH', 'QUERY']
+2026-03-26 03:38:28 | INFO     | circulens.nodes.extract_entities | [EXTRACT] raw_input='dispatch 200 kg ewaste from batch B-20260326-TRK1-EWASTE3B27 to buyer BUYER-METRO-01'
+2026-03-26 03:38:29 | INFO     | circulens.nodes.validate_entities | [VALIDATE] validation passed
+2026-03-26 03:38:29 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=False | pending=False
+2026-03-26 03:38:29 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmation message sent to user
+2026-03-26 03:38:29 | INFO     | circulens.router | [ROUTER] response intent=DISPATCH | confirmation_pending=True
+2026-03-26 03:38:29 | INFO     | circulens.router | [ROUTER] state_token=new
+2026-03-26 03:39:33 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=P-200 | role=plant_manager | confirmed=True
+2026-03-26 03:39:42 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 03:39:50 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=P-200 | role=plant_manager | confirmed=False
+2026-03-26 03:39:50 | INFO     | circulens.nodes.load_chat_context | [CTX] loaded 6 prior messages
+2026-03-26 03:39:50 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw_input='dispatch 200 kg ewaste from batch B-20260326-TRK1-EWASTE3B27 to buyer BUYER-METRO-01'
+2026-03-26 03:39:50 | INFO     | circulens.gemini | [LLM] Using provider: groq
+2026-03-26 03:39:51 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw model response='DISPATCH'
+2026-03-26 03:39:51 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] resolved intent=DISPATCH
+2026-03-26 03:39:51 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] role=plant_manager | intent=DISPATCH
+2026-03-26 03:39:51 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] allowed_intents=['PURCHASE', 'PROCESSING', 'DISPATCH', 'QUERY']
+2026-03-26 03:39:51 | INFO     | circulens.nodes.extract_entities | [EXTRACT] raw_input='dispatch 200 kg ewaste from batch B-20260326-TRK1-EWASTE3B27 to buyer BUYER-METRO-01'
+2026-03-26 03:39:51 | INFO     | circulens.nodes.validate_entities | [VALIDATE] validation passed
+2026-03-26 03:39:51 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=False | pending=False
+2026-03-26 03:39:51 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmation message sent to user
+2026-03-26 03:39:51 | INFO     | circulens.router | [ROUTER] response intent=DISPATCH | confirmation_pending=True
+2026-03-26 03:39:51 | INFO     | circulens.router | [ROUTER] state_token=new
+2026-03-26 03:40:25 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=P-200 | role=plant_manager | confirmed=True
+2026-03-26 03:40:25 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=True
+2026-03-26 03:40:25 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] No anomalies detected - proceeding
+2026-03-26 03:40:25 | INFO     | circulens.nodes.write | [WRITE] intent=DISPATCH | material=EWASTE
+2026-03-26 03:40:25 | INFO     | circulens.nodes.write | [WRITE] generated batch_id=B-20260326-TRK1-EWASTE3B27
+2026-03-26 03:40:28 | INFO     | circulens.nodes.validate_sql | [VALIDATE_SQL] AST validation passed
+2026-03-26 03:40:31 | INFO     | circulens.nodes.validate_sql | [VALIDATE_SQL] AST validation passed
+2026-03-26 03:40:31 | INFO     | circulens.db | [DB] write committed successfully
+2026-03-26 03:40:31 | INFO     | circulens.nodes.write | [WRITE] DB write successful
+2026-03-26 03:40:31 | INFO     | circulens.nodes.log_trace | [TRACE] writing trace | trace_id=d5ca05cf-2f80-4b39-b972-9909c2c352db | intent=DISPATCH | user=P-200
+2026-03-26 03:40:31 | INFO     | circulens.nodes.log_trace | [TRACE] trace written successfully
+2026-03-26 03:40:31 | INFO     | circulens.router | [ROUTER] response intent=DISPATCH | confirmation_pending=False
+2026-03-26 03:40:31 | INFO     | circulens.router | [ROUTER] state_token=resumed
+2026-03-26 04:15:33 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=user_001 | role=plant_manager | confirmed=False
+2026-03-26 04:15:33 | INFO     | circulens.nodes.load_chat_context | [CTX] loaded 0 prior messages
+2026-03-26 04:15:33 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw_input='recycling 200 kg ewaste from parent batch B-20260326-TRK1'
+2026-03-26 04:15:33 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw model response='PROCESSING'
+2026-03-26 04:15:33 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] resolved intent=PROCESSING
+2026-03-26 04:15:33 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] role=plant_manager | intent=PROCESSING
+2026-03-26 04:15:33 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] allowed_intents=['PURCHASE', 'PROCESSING', 'DISPATCH', 'QUERY']
+2026-03-26 04:15:33 | INFO     | circulens.nodes.extract_entities | [EXTRACT] raw_input='recycling 200 kg ewaste from parent batch B-20260326-TRK1'
+2026-03-26 04:15:33 | WARNING  | circulens.nodes.validate_entities | [VALIDATE] validation failed | errors=["material_type: Input should be 'PET', 'HDPE', 'MIXED', 'EWASTE', 'OIL' or 'CARDBOARD'"] | retry_count=1
+2026-03-26 04:15:33 | INFO     | circulens.nodes.self_correct | [SELF_CORRECT] attempt 1 | errors=["material_type: Input should be 'PET', 'HDPE', 'MIXED', 'EWASTE', 'OIL' or 'CARDBOARD'"]
+2026-03-26 04:15:34 | INFO     | circulens.nodes.validate_entities | [VALIDATE] validation passed
+2026-03-26 04:15:34 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=False | pending=False
+2026-03-26 04:15:34 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmation message sent to user
+2026-03-26 04:15:34 | INFO     | circulens.router | [ROUTER] response intent=PROCESSING | confirmation_pending=True
+2026-03-26 04:15:34 | INFO     | circulens.router | [ROUTER] state_token=new
+2026-03-26 04:15:37 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 04:15:48 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=user_001 | role=plant_manager | confirmed=True
+2026-03-26 04:15:51 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 04:15:52 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=user_001 | role=plant_manager | confirmed=True
+2026-03-26 04:16:10 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=user_001 | role=plant_manager | confirmed=False
+2026-03-26 04:16:10 | INFO     | circulens.nodes.load_chat_context | [CTX] loaded 2 prior messages
+2026-03-26 04:16:10 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw_input='recycling 200 kg ewaste from parent batch B-20260326-TRK1'
+2026-03-26 04:16:10 | INFO     | circulens.gemini | [LLM] Using provider: groq
+2026-03-26 04:16:11 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw model response='PROCESSING'
+2026-03-26 04:16:11 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] resolved intent=PROCESSING
+2026-03-26 04:16:11 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] role=plant_manager | intent=PROCESSING
+2026-03-26 04:16:11 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] allowed_intents=['PURCHASE', 'PROCESSING', 'DISPATCH', 'QUERY']
+2026-03-26 04:16:11 | INFO     | circulens.nodes.extract_entities | [EXTRACT] raw_input='recycling 200 kg ewaste from parent batch B-20260326-TRK1'
+2026-03-26 04:16:11 | INFO     | circulens.nodes.validate_entities | [VALIDATE] validation passed
+2026-03-26 04:16:11 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=False | pending=False
+2026-03-26 04:16:11 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmation message sent to user
+2026-03-26 04:16:11 | INFO     | circulens.router | [ROUTER] response intent=PROCESSING | confirmation_pending=True
+2026-03-26 04:16:11 | INFO     | circulens.router | [ROUTER] state_token=new
+2026-03-26 04:16:36 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=user_001 | role=plant_manager | confirmed=True
+2026-03-26 04:16:36 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=True
+2026-03-26 04:16:36 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Invalid enum value for event_type: RECYCLING
+2026-03-26 04:16:36 | ERROR    | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Error during anomaly check: type list doesn't define __round__ method
+Traceback (most recent call last):
+  File "C:\PF\Projects\Hackniche\circulens_nlp_query_agent\agents\nodes\check_anomalies.py", line 241, in check_anomalies_node
+    xai_explanation = xai_explainer.explain_anomalies(anomalies, operation_metadata, {})
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\PF\Projects\Hackniche\circulens_nlp_query_agent\safeguards\xai_explainer.py", line 51, in explain_anomalies
+    top_factors = self._extract_top_factors(anomalies)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\PF\Projects\Hackniche\circulens_nlp_query_agent\safeguards\xai_explainer.py", line 141, in _extract_top_factors
+    'baseline': round(anomaly.baseline_value, 4),
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: type list doesn't define __round__ method
+2026-03-26 04:16:36 | ERROR    | circulens.nodes.error | [ERROR_NODE] error="Anomaly detection failed: type list doesn't define __round__ method" | intent=PROCESSING | role=plant_manager
+2026-03-26 04:16:36 | INFO     | circulens.nodes.log_trace | [TRACE] writing trace | trace_id=3fd28c9f-7aab-4bf3-baa8-0a29ab481fe7 | intent=PROCESSING | user=user_001
+2026-03-26 04:16:37 | INFO     | circulens.nodes.log_trace | [TRACE] trace written successfully
+2026-03-26 04:16:37 | INFO     | circulens.router | [ROUTER] response intent=PROCESSING | confirmation_pending=False
+2026-03-26 04:16:37 | INFO     | circulens.router | [ROUTER] state_token=resumed
+2026-03-26 04:17:38 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 04:19:14 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 04:28:31 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=user_001 | role=plant_manager | confirmed=False
+2026-03-26 04:28:31 | INFO     | circulens.nodes.load_chat_context | [CTX] loaded 6 prior messages
+2026-03-26 04:28:31 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw_input='recycling 200 kg ewaste from parent batch B-20260326-TRK1'
+2026-03-26 04:28:31 | INFO     | circulens.gemini | [LLM] Using provider: groq
+2026-03-26 04:28:32 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw model response='PROCESSING'
+2026-03-26 04:28:32 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] resolved intent=PROCESSING
+2026-03-26 04:28:32 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] role=plant_manager | intent=PROCESSING
+2026-03-26 04:28:32 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] allowed_intents=['PURCHASE', 'PROCESSING', 'DISPATCH', 'QUERY']
+2026-03-26 04:28:32 | INFO     | circulens.nodes.extract_entities | [EXTRACT] raw_input='recycling 200 kg ewaste from parent batch B-20260326-TRK1'
+2026-03-26 04:28:32 | INFO     | circulens.nodes.validate_entities | [VALIDATE] validation passed
+2026-03-26 04:28:32 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=False | pending=False
+2026-03-26 04:28:32 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmation message sent to user
+2026-03-26 04:28:32 | INFO     | circulens.router | [ROUTER] response intent=PROCESSING | confirmation_pending=True
+2026-03-26 04:28:32 | INFO     | circulens.router | [ROUTER] state_token=new
+2026-03-26 04:29:16 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=user_001 | role=plant_manager | confirmed=True
+2026-03-26 04:29:16 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=True
+2026-03-26 04:29:16 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] No anomalies detected - proceeding
+2026-03-26 04:29:16 | INFO     | circulens.nodes.write | [WRITE] intent=PROCESSING | material=EWASTE
+2026-03-26 04:29:16 | INFO     | circulens.nodes.write | [WRITE] generated batch_id=auto-generated
+2026-03-26 04:29:21 | INFO     | circulens.db | [DB] write committed successfully
+2026-03-26 04:29:21 | INFO     | circulens.nodes.write | [WRITE] created child batch from parent | batch_id=auto-generated
+2026-03-26 04:29:21 | INFO     | circulens.nodes.validate_sql | [VALIDATE_SQL] AST validation passed
+2026-03-26 04:29:24 | INFO     | circulens.nodes.validate_sql | [VALIDATE_SQL] AST validation passed
+2026-03-26 04:29:24 | INFO     | circulens.db | [DB] write committed successfully
+2026-03-26 04:29:24 | INFO     | circulens.nodes.write | [WRITE] DB write successful
+2026-03-26 04:29:24 | INFO     | circulens.nodes.log_trace | [TRACE] writing trace | trace_id=cd4a2df8-494f-47f9-af53-6e92c5f0fb3e | intent=PROCESSING | user=user_001
+2026-03-26 04:29:24 | INFO     | circulens.nodes.log_trace | [TRACE] trace written successfully
+2026-03-26 04:29:24 | INFO     | circulens.router | [ROUTER] response intent=PROCESSING | confirmation_pending=False
+2026-03-26 04:29:24 | INFO     | circulens.router | [ROUTER] state_token=resumed
+2026-03-26 04:29:53 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 04:32:34 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=user_001 | role=plant_manager | confirmed=False
+2026-03-26 04:32:34 | INFO     | circulens.nodes.load_chat_context | [CTX] loaded 6 prior messages
+2026-03-26 04:32:34 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw_input='dispatch 200 kg ewaste from batch B-NEW-ANOMALY-001 to buyer BUYER-01'
+2026-03-26 04:32:34 | INFO     | circulens.gemini | [LLM] Using provider: groq
+2026-03-26 04:32:34 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw model response='DISPATCH'
+2026-03-26 04:32:34 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] resolved intent=DISPATCH
+2026-03-26 04:32:34 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] role=plant_manager | intent=DISPATCH
+2026-03-26 04:32:34 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] allowed_intents=['PURCHASE', 'PROCESSING', 'DISPATCH', 'QUERY']
+2026-03-26 04:32:34 | INFO     | circulens.nodes.extract_entities | [EXTRACT] raw_input='dispatch 200 kg ewaste from batch B-NEW-ANOMALY-001 to buyer BUYER-01'
+2026-03-26 04:32:35 | INFO     | circulens.nodes.validate_entities | [VALIDATE] validation passed
+2026-03-26 04:32:35 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=False | pending=False
+2026-03-26 04:32:35 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmation message sent to user
+2026-03-26 04:32:35 | INFO     | circulens.router | [ROUTER] response intent=DISPATCH | confirmation_pending=True
+2026-03-26 04:32:35 | INFO     | circulens.router | [ROUTER] state_token=new
+2026-03-26 04:32:48 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=user_001 | role=plant_manager | confirmed=True
+2026-03-26 04:32:48 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=True
+2026-03-26 04:32:49 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:49 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459968.495597: critical
+2026-03-26 04:32:49 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:49 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459968.495597
+2026-03-26 04:32:49 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459968.495597 (expires at 2026-03-26 23:02:49.529638)
+2026-03-26 04:32:49 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:49 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459968.495597
+2026-03-26 04:32:49 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:50 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:50 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459969.532025: critical
+2026-03-26 04:32:50 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:50 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459969.532025
+2026-03-26 04:32:50 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459969.532025 (expires at 2026-03-26 23:02:50.260974)
+2026-03-26 04:32:50 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:50 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459969.532025
+2026-03-26 04:32:50 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:50 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:50 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459970.264729: critical
+2026-03-26 04:32:50 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:50 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459970.264729
+2026-03-26 04:32:50 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459970.264729 (expires at 2026-03-26 23:02:50.801278)
+2026-03-26 04:32:50 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:50 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459970.264729
+2026-03-26 04:32:50 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:51 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:51 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459970.801278: critical
+2026-03-26 04:32:51 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:51 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459970.801278
+2026-03-26 04:32:51 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459970.801278 (expires at 2026-03-26 23:02:51.469333)
+2026-03-26 04:32:51 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:51 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459970.801278
+2026-03-26 04:32:51 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:52 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:52 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459971.473185: critical
+2026-03-26 04:32:52 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:52 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459971.473185
+2026-03-26 04:32:52 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459971.473185 (expires at 2026-03-26 23:02:52.059117)
+2026-03-26 04:32:52 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:52 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459971.473185
+2026-03-26 04:32:52 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:52 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:52 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459972.065346: critical
+2026-03-26 04:32:52 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:52 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459972.065346
+2026-03-26 04:32:52 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459972.065346 (expires at 2026-03-26 23:02:52.691944)
+2026-03-26 04:32:52 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:52 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459972.065346
+2026-03-26 04:32:52 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:53 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:53 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459972.693003: critical
+2026-03-26 04:32:53 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:53 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459972.693003
+2026-03-26 04:32:53 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459972.693003 (expires at 2026-03-26 23:02:53.267389)
+2026-03-26 04:32:53 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:53 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459972.693003
+2026-03-26 04:32:53 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:54 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:54 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459973.267389: critical
+2026-03-26 04:32:54 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:54 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459973.267389
+2026-03-26 04:32:54 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459973.267389 (expires at 2026-03-26 23:02:54.035080)
+2026-03-26 04:32:54 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:54 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459973.267389
+2026-03-26 04:32:54 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:54 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:54 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459974.03508: critical
+2026-03-26 04:32:54 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:54 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459974.03508
+2026-03-26 04:32:54 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459974.03508 (expires at 2026-03-26 23:02:54.729441)
+2026-03-26 04:32:54 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:54 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459974.03508
+2026-03-26 04:32:54 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:55 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:55 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459974.730582: critical
+2026-03-26 04:32:55 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:55 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459974.730582
+2026-03-26 04:32:55 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459974.730582 (expires at 2026-03-26 23:02:55.333505)
+2026-03-26 04:32:55 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:55 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459974.730582
+2026-03-26 04:32:55 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:56 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:56 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459975.333505: critical
+2026-03-26 04:32:56 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:56 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459975.333505
+2026-03-26 04:32:56 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459975.333505 (expires at 2026-03-26 23:02:56.020657)
+2026-03-26 04:32:56 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:56 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459975.333505
+2026-03-26 04:32:56 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:56 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:56 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459976.022629: critical
+2026-03-26 04:32:56 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:56 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459976.022629
+2026-03-26 04:32:56 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459976.022629 (expires at 2026-03-26 23:02:56.598761)
+2026-03-26 04:32:56 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:56 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459976.022629
+2026-03-26 04:32:56 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:57 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:57 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459976.604973: critical
+2026-03-26 04:32:57 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:57 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459976.604973
+2026-03-26 04:32:57 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459976.604973 (expires at 2026-03-26 23:02:57.165441)
+2026-03-26 04:32:57 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:57 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459976.604973
+2026-03-26 04:32:57 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:57 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:57 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459977.168646: critical
+2026-03-26 04:32:57 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:57 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459977.168646
+2026-03-26 04:32:57 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459977.168646 (expires at 2026-03-26 23:02:57.822099)
+2026-03-26 04:32:57 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:57 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459977.168646
+2026-03-26 04:32:57 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:58 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:58 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459977.824565: critical
+2026-03-26 04:32:58 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:58 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459977.824565
+2026-03-26 04:32:58 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459977.824565 (expires at 2026-03-26 23:02:58.453579)
+2026-03-26 04:32:58 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:58 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459977.824565
+2026-03-26 04:32:58 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:58 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:58 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459978.453579: critical
+2026-03-26 04:32:58 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:58 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459978.453579
+2026-03-26 04:32:58 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459978.453579 (expires at 2026-03-26 23:02:58.996513)
+2026-03-26 04:32:58 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:58 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459978.453579
+2026-03-26 04:32:58 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:32:59 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:32:59 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459978.996513: critical
+2026-03-26 04:32:59 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:32:59 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459978.996513
+2026-03-26 04:32:59 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459978.996513 (expires at 2026-03-26 23:02:59.523749)
+2026-03-26 04:32:59 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:32:59 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459978.996513
+2026-03-26 04:32:59 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:00 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:00 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459979.523749: critical
+2026-03-26 04:33:00 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:00 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459979.523749
+2026-03-26 04:33:00 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459979.523749 (expires at 2026-03-26 23:03:00.331861)
+2026-03-26 04:33:00 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:00 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459979.523749
+2026-03-26 04:33:00 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:03 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:03 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459980.331861: critical
+2026-03-26 04:33:03 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:03 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459980.331861
+2026-03-26 04:33:03 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459980.331861 (expires at 2026-03-26 23:03:03.398635)
+2026-03-26 04:33:03 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:03 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459980.331861
+2026-03-26 04:33:03 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:04 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:04 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459983.401923: critical
+2026-03-26 04:33:04 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:04 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459983.401923
+2026-03-26 04:33:04 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459983.401923 (expires at 2026-03-26 23:03:04.015036)
+2026-03-26 04:33:04 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:04 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459983.401923
+2026-03-26 04:33:04 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:04 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:04 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459984.015036: critical
+2026-03-26 04:33:04 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:04 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459984.015036
+2026-03-26 04:33:04 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459984.015036 (expires at 2026-03-26 23:03:04.723127)
+2026-03-26 04:33:04 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:04 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459984.015036
+2026-03-26 04:33:04 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:05 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:05 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459984.724128: critical
+2026-03-26 04:33:05 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:05 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459984.724128
+2026-03-26 04:33:05 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459984.724128 (expires at 2026-03-26 23:03:05.381688)
+2026-03-26 04:33:05 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:05 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459984.724128
+2026-03-26 04:33:05 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:05 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:05 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459985.385653: critical
+2026-03-26 04:33:05 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:05 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459985.385653
+2026-03-26 04:33:05 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459985.385653 (expires at 2026-03-26 23:03:05.937669)
+2026-03-26 04:33:05 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:05 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459985.385653
+2026-03-26 04:33:05 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:06 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:06 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459985.937669: critical
+2026-03-26 04:33:06 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:06 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459985.937669
+2026-03-26 04:33:06 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459985.937669 (expires at 2026-03-26 23:03:06.514848)
+2026-03-26 04:33:06 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:06 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459985.937669
+2026-03-26 04:33:06 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:07 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:07 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459986.516335: critical
+2026-03-26 04:33:07 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:07 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459986.516335
+2026-03-26 04:33:07 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459986.516335 (expires at 2026-03-26 23:03:07.092055)
+2026-03-26 04:33:07 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:07 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459986.516335
+2026-03-26 04:33:07 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:07 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:07 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459987.093947: critical
+2026-03-26 04:33:07 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:07 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459987.093947
+2026-03-26 04:33:07 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459987.093947 (expires at 2026-03-26 23:03:07.720721)
+2026-03-26 04:33:07 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:07 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459987.093947
+2026-03-26 04:33:07 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:08 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:08 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459987.721841: critical
+2026-03-26 04:33:08 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:08 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459987.721841
+2026-03-26 04:33:08 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459987.721841 (expires at 2026-03-26 23:03:08.346896)
+2026-03-26 04:33:08 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:08 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459987.721841
+2026-03-26 04:33:08 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:08 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:08 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459988.34915: critical
+2026-03-26 04:33:08 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:08 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459988.34915
+2026-03-26 04:33:08 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459988.34915 (expires at 2026-03-26 23:03:08.888880)
+2026-03-26 04:33:08 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:08 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459988.34915
+2026-03-26 04:33:08 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:09 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:09 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459988.890987: critical
+2026-03-26 04:33:09 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:09 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459988.890987
+2026-03-26 04:33:09 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459988.890987 (expires at 2026-03-26 23:03:09.471773)
+2026-03-26 04:33:09 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:09 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459988.890987
+2026-03-26 04:33:09 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:10 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:10 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459989.473918: critical
+2026-03-26 04:33:10 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:10 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459989.473918
+2026-03-26 04:33:10 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459989.473918 (expires at 2026-03-26 23:03:10.047369)
+2026-03-26 04:33:10 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:10 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459989.473918
+2026-03-26 04:33:10 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:10 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:10 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459990.048439: critical
+2026-03-26 04:33:10 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:10 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459990.048439
+2026-03-26 04:33:10 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459990.048439 (expires at 2026-03-26 23:03:10.698238)
+2026-03-26 04:33:10 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:10 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459990.048439
+2026-03-26 04:33:10 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:11 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:11 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459990.70071: critical
+2026-03-26 04:33:11 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:11 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459990.70071
+2026-03-26 04:33:11 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459990.70071 (expires at 2026-03-26 23:03:11.462482)
+2026-03-26 04:33:11 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:11 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459990.70071
+2026-03-26 04:33:11 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:12 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:12 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459991.464404: critical
+2026-03-26 04:33:12 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:12 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459991.464404
+2026-03-26 04:33:12 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459991.464404 (expires at 2026-03-26 23:03:12.023779)
+2026-03-26 04:33:12 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:12 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459991.464404
+2026-03-26 04:33:12 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:12 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:12 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459992.025687: critical
+2026-03-26 04:33:12 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:12 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459992.025687
+2026-03-26 04:33:12 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459992.025687 (expires at 2026-03-26 23:03:12.731304)
+2026-03-26 04:33:12 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:12 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459992.025687
+2026-03-26 04:33:12 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:13 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:13 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459992.731304: critical
+2026-03-26 04:33:13 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:13 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459992.731304
+2026-03-26 04:33:13 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459992.731304 (expires at 2026-03-26 23:03:13.350247)
+2026-03-26 04:33:13 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:13 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459992.731304
+2026-03-26 04:33:13 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:13 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:13 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459993.352244: critical
+2026-03-26 04:33:13 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:13 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459993.352244
+2026-03-26 04:33:13 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459993.352244 (expires at 2026-03-26 23:03:13.994681)
+2026-03-26 04:33:13 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:13 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459993.352244
+2026-03-26 04:33:13 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:14 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:14 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459993.998155: critical
+2026-03-26 04:33:14 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:14 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459993.998155
+2026-03-26 04:33:14 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459993.998155 (expires at 2026-03-26 23:03:14.499382)
+2026-03-26 04:33:14 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:14 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459993.998155
+2026-03-26 04:33:14 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:15 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:15 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459994.50141: critical
+2026-03-26 04:33:15 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:15 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459994.50141
+2026-03-26 04:33:15 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459994.50141 (expires at 2026-03-26 23:03:15.010134)
+2026-03-26 04:33:15 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:15 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459994.50141
+2026-03-26 04:33:15 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:15 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:15 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459995.012543: critical
+2026-03-26 04:33:15 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:15 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459995.012543
+2026-03-26 04:33:15 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459995.012543 (expires at 2026-03-26 23:03:15.572954)
+2026-03-26 04:33:15 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:15 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459995.012543
+2026-03-26 04:33:15 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:16 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:16 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459995.575828: critical
+2026-03-26 04:33:16 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:16 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459995.575828
+2026-03-26 04:33:16 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459995.575828 (expires at 2026-03-26 23:03:16.136260)
+2026-03-26 04:33:16 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:16 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459995.575828
+2026-03-26 04:33:16 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:16 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:16 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459996.137326: critical
+2026-03-26 04:33:16 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:16 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459996.137326
+2026-03-26 04:33:16 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459996.137326 (expires at 2026-03-26 23:03:16.769028)
+2026-03-26 04:33:16 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:16 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459996.137326
+2026-03-26 04:33:16 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:17 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:17 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459996.779395: critical
+2026-03-26 04:33:17 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:17 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459996.779395
+2026-03-26 04:33:17 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459996.779395 (expires at 2026-03-26 23:03:17.359636)
+2026-03-26 04:33:17 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:17 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459996.779395
+2026-03-26 04:33:17 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:17 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:17 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459997.367117: critical
+2026-03-26 04:33:17 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:17 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459997.367117
+2026-03-26 04:33:17 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459997.367117 (expires at 2026-03-26 23:03:17.997107)
+2026-03-26 04:33:17 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:17 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459997.367117
+2026-03-26 04:33:17 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:18 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:18 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459998.000619: critical
+2026-03-26 04:33:18 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:18 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459998.000619
+2026-03-26 04:33:18 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459998.000619 (expires at 2026-03-26 23:03:18.525567)
+2026-03-26 04:33:18 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:18 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459998.000619
+2026-03-26 04:33:18 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:19 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:19 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459998.525567: critical
+2026-03-26 04:33:19 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:19 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459998.525567
+2026-03-26 04:33:19 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459998.525567 (expires at 2026-03-26 23:03:19.024808)
+2026-03-26 04:33:19 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:19 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459998.525567
+2026-03-26 04:33:19 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:19 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:19 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459999.025264: critical
+2026-03-26 04:33:19 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:19 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459999.025264
+2026-03-26 04:33:19 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459999.025264 (expires at 2026-03-26 23:03:19.577299)
+2026-03-26 04:33:19 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:19 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459999.025264
+2026-03-26 04:33:19 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:20 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:20 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774459999.577299: critical
+2026-03-26 04:33:20 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:20 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774459999.577299
+2026-03-26 04:33:20 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774459999.577299 (expires at 2026-03-26 23:03:20.152222)
+2026-03-26 04:33:20 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:20 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774459999.577299
+2026-03-26 04:33:20 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:20 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:20 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460000.152222: critical
+2026-03-26 04:33:20 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:20 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460000.152222
+2026-03-26 04:33:20 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460000.152222 (expires at 2026-03-26 23:03:20.712940)
+2026-03-26 04:33:20 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:20 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460000.152222
+2026-03-26 04:33:20 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:21 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:21 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460000.714945: critical
+2026-03-26 04:33:21 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:21 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460000.714945
+2026-03-26 04:33:21 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460000.714945 (expires at 2026-03-26 23:03:21.372418)
+2026-03-26 04:33:21 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:21 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460000.714945
+2026-03-26 04:33:21 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:21 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:21 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460001.374418: critical
+2026-03-26 04:33:21 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:21 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460001.374418
+2026-03-26 04:33:21 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460001.374418 (expires at 2026-03-26 23:03:21.923758)
+2026-03-26 04:33:21 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:21 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460001.374418
+2026-03-26 04:33:21 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:22 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:22 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460001.923758: critical
+2026-03-26 04:33:22 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:22 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460001.923758
+2026-03-26 04:33:22 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460001.923758 (expires at 2026-03-26 23:03:22.625163)
+2026-03-26 04:33:22 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:22 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460001.923758
+2026-03-26 04:33:22 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:23 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:23 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460002.625163: critical
+2026-03-26 04:33:23 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:23 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460002.625163
+2026-03-26 04:33:23 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460002.625163 (expires at 2026-03-26 23:03:23.295225)
+2026-03-26 04:33:23 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:23 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460002.625163
+2026-03-26 04:33:23 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:23 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:23 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460003.295225: critical
+2026-03-26 04:33:23 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:23 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460003.295225
+2026-03-26 04:33:23 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460003.295225 (expires at 2026-03-26 23:03:23.802184)
+2026-03-26 04:33:23 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:23 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460003.295225
+2026-03-26 04:33:23 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:24 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:24 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460003.802184: critical
+2026-03-26 04:33:24 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:24 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460003.802184
+2026-03-26 04:33:24 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460003.802184 (expires at 2026-03-26 23:03:24.288125)
+2026-03-26 04:33:24 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:24 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460003.802184
+2026-03-26 04:33:24 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:24 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:24 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460004.288125: critical
+2026-03-26 04:33:24 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:24 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460004.288125
+2026-03-26 04:33:24 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460004.288125 (expires at 2026-03-26 23:03:24.815736)
+2026-03-26 04:33:24 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:24 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460004.288125
+2026-03-26 04:33:24 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:25 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:25 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460004.817852: critical
+2026-03-26 04:33:25 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:25 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460004.817852
+2026-03-26 04:33:25 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460004.817852 (expires at 2026-03-26 23:03:25.305929)
+2026-03-26 04:33:25 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:25 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460004.817852
+2026-03-26 04:33:25 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:25 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:25 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460005.309203: critical
+2026-03-26 04:33:25 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:25 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460005.309203
+2026-03-26 04:33:25 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460005.309203 (expires at 2026-03-26 23:03:25.969406)
+2026-03-26 04:33:25 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:25 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460005.309203
+2026-03-26 04:33:25 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:26 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:26 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460005.972803: critical
+2026-03-26 04:33:26 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:26 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460005.972803
+2026-03-26 04:33:26 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460005.972803 (expires at 2026-03-26 23:03:26.503590)
+2026-03-26 04:33:26 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:26 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460005.972803
+2026-03-26 04:33:26 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:27 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:27 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460006.507283: critical
+2026-03-26 04:33:27 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:27 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460006.507283
+2026-03-26 04:33:27 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460006.507283 (expires at 2026-03-26 23:03:27.095182)
+2026-03-26 04:33:27 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:27 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460006.507283
+2026-03-26 04:33:27 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:27 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:27 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460007.096693: critical
+2026-03-26 04:33:27 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:27 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460007.096693
+2026-03-26 04:33:27 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460007.096693 (expires at 2026-03-26 23:03:27.712277)
+2026-03-26 04:33:27 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:27 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460007.096693
+2026-03-26 04:33:27 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:28 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:28 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460007.712277: critical
+2026-03-26 04:33:28 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:28 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460007.712277
+2026-03-26 04:33:28 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460007.712277 (expires at 2026-03-26 23:03:28.378355)
+2026-03-26 04:33:28 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:28 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460007.712277
+2026-03-26 04:33:28 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:28 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:28 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460008.381702: critical
+2026-03-26 04:33:28 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:28 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460008.381702
+2026-03-26 04:33:28 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460008.381702 (expires at 2026-03-26 23:03:28.905670)
+2026-03-26 04:33:28 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:28 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460008.381702
+2026-03-26 04:33:28 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:29 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:29 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460008.906055: critical
+2026-03-26 04:33:29 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:29 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460008.906055
+2026-03-26 04:33:29 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460008.906055 (expires at 2026-03-26 23:03:29.600251)
+2026-03-26 04:33:29 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:29 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460008.906055
+2026-03-26 04:33:29 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:30 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:30 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460009.600251: critical
+2026-03-26 04:33:30 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:30 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460009.600251
+2026-03-26 04:33:30 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460009.600251 (expires at 2026-03-26 23:03:30.109793)
+2026-03-26 04:33:30 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:30 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460009.600251
+2026-03-26 04:33:30 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:30 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:30 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460010.113799: critical
+2026-03-26 04:33:30 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:30 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460010.113799
+2026-03-26 04:33:30 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460010.113799 (expires at 2026-03-26 23:03:30.843183)
+2026-03-26 04:33:30 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:30 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460010.113799
+2026-03-26 04:33:30 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:31 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:31 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460010.843183: critical
+2026-03-26 04:33:31 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:31 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460010.843183
+2026-03-26 04:33:31 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460010.843183 (expires at 2026-03-26 23:03:31.677246)
+2026-03-26 04:33:31 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:31 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460010.843183
+2026-03-26 04:33:31 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:32 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:32 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460011.677246: critical
+2026-03-26 04:33:32 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:32 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460011.677246
+2026-03-26 04:33:32 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460011.677246 (expires at 2026-03-26 23:03:32.245802)
+2026-03-26 04:33:32 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:32 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460011.677246
+2026-03-26 04:33:32 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:32 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:32 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460012.254277: critical
+2026-03-26 04:33:32 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:32 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460012.254277
+2026-03-26 04:33:32 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460012.254277 (expires at 2026-03-26 23:03:32.954284)
+2026-03-26 04:33:32 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:32 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460012.254277
+2026-03-26 04:33:32 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:33 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:33 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460012.960588: critical
+2026-03-26 04:33:33 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:33 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460012.960588
+2026-03-26 04:33:33 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460012.960588 (expires at 2026-03-26 23:03:33.530264)
+2026-03-26 04:33:33 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:33 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460012.960588
+2026-03-26 04:33:33 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:34 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:34 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460013.530264: critical
+2026-03-26 04:33:34 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:34 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460013.530264
+2026-03-26 04:33:34 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460013.530264 (expires at 2026-03-26 23:03:34.148444)
+2026-03-26 04:33:34 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:34 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460013.530264
+2026-03-26 04:33:34 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:34 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:34 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460014.148444: critical
+2026-03-26 04:33:34 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:34 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460014.148444
+2026-03-26 04:33:34 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460014.148444 (expires at 2026-03-26 23:03:34.704014)
+2026-03-26 04:33:34 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:34 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460014.148444
+2026-03-26 04:33:34 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:35 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:35 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460014.704014: critical
+2026-03-26 04:33:35 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:35 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460014.704014
+2026-03-26 04:33:35 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460014.704014 (expires at 2026-03-26 23:03:35.222514)
+2026-03-26 04:33:35 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:35 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460014.704014
+2026-03-26 04:33:35 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:35 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:35 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460015.224513: critical
+2026-03-26 04:33:35 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:35 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460015.224513
+2026-03-26 04:33:35 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460015.224513 (expires at 2026-03-26 23:03:35.887937)
+2026-03-26 04:33:35 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:35 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460015.224513
+2026-03-26 04:33:35 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:36 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:36 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460015.892005: critical
+2026-03-26 04:33:36 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:36 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460015.892005
+2026-03-26 04:33:36 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460015.892005 (expires at 2026-03-26 23:03:36.425889)
+2026-03-26 04:33:36 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:36 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460015.892005
+2026-03-26 04:33:36 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:36 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:36 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460016.425889: critical
+2026-03-26 04:33:36 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:36 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460016.425889
+2026-03-26 04:33:36 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460016.425889 (expires at 2026-03-26 23:03:36.980903)
+2026-03-26 04:33:36 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:36 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460016.425889
+2026-03-26 04:33:36 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:37 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:37 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460016.980903: critical
+2026-03-26 04:33:37 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:37 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460016.980903
+2026-03-26 04:33:37 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460016.980903 (expires at 2026-03-26 23:03:37.661456)
+2026-03-26 04:33:37 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:37 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460016.980903
+2026-03-26 04:33:37 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:38 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:38 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460017.664241: critical
+2026-03-26 04:33:38 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:38 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460017.664241
+2026-03-26 04:33:38 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460017.664241 (expires at 2026-03-26 23:03:38.184888)
+2026-03-26 04:33:38 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:38 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460017.664241
+2026-03-26 04:33:38 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:38 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:38 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460018.189663: critical
+2026-03-26 04:33:38 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:38 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460018.189663
+2026-03-26 04:33:38 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460018.189663 (expires at 2026-03-26 23:03:38.904687)
+2026-03-26 04:33:38 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:38 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460018.189663
+2026-03-26 04:33:38 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:39 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:39 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460018.904687: critical
+2026-03-26 04:33:39 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:39 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460018.904687
+2026-03-26 04:33:39 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460018.904687 (expires at 2026-03-26 23:03:39.408272)
+2026-03-26 04:33:39 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:39 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460018.904687
+2026-03-26 04:33:39 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:40 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:40 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460019.408272: critical
+2026-03-26 04:33:40 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:40 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460019.408272
+2026-03-26 04:33:40 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460019.408272 (expires at 2026-03-26 23:03:40.018771)
+2026-03-26 04:33:40 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:40 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460019.408272
+2026-03-26 04:33:40 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:40 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:40 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460020.022787: critical
+2026-03-26 04:33:40 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:40 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460020.022787
+2026-03-26 04:33:40 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460020.022787 (expires at 2026-03-26 23:03:40.543411)
+2026-03-26 04:33:40 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:40 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460020.022787
+2026-03-26 04:33:40 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:41 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:41 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460020.543411: critical
+2026-03-26 04:33:41 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:41 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460020.543411
+2026-03-26 04:33:41 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460020.543411 (expires at 2026-03-26 23:03:41.074554)
+2026-03-26 04:33:41 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:41 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460020.543411
+2026-03-26 04:33:41 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:41 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:41 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460021.077551: critical
+2026-03-26 04:33:41 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:41 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460021.077551
+2026-03-26 04:33:41 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460021.077551 (expires at 2026-03-26 23:03:41.633674)
+2026-03-26 04:33:41 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:41 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460021.077551
+2026-03-26 04:33:41 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:42 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:42 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460021.634343: critical
+2026-03-26 04:33:42 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:42 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460021.634343
+2026-03-26 04:33:42 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460021.634343 (expires at 2026-03-26 23:03:42.166687)
+2026-03-26 04:33:42 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:42 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460021.634343
+2026-03-26 04:33:42 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:42 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:42 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460022.168047: critical
+2026-03-26 04:33:42 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:42 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460022.168047
+2026-03-26 04:33:42 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460022.168047 (expires at 2026-03-26 23:03:42.684044)
+2026-03-26 04:33:42 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:42 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460022.168047
+2026-03-26 04:33:42 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:43 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:43 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460022.685013: critical
+2026-03-26 04:33:43 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:43 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460022.685013
+2026-03-26 04:33:43 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460022.685013 (expires at 2026-03-26 23:03:43.230331)
+2026-03-26 04:33:43 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:43 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460022.685013
+2026-03-26 04:33:43 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:43 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:43 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460023.231999: critical
+2026-03-26 04:33:43 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:43 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460023.231999
+2026-03-26 04:33:43 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460023.231999 (expires at 2026-03-26 23:03:43.821735)
+2026-03-26 04:33:43 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:43 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460023.231999
+2026-03-26 04:33:43 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:44 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:44 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460023.821735: critical
+2026-03-26 04:33:44 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:44 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460023.821735
+2026-03-26 04:33:44 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460023.821735 (expires at 2026-03-26 23:03:44.403648)
+2026-03-26 04:33:44 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:44 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460023.821735
+2026-03-26 04:33:44 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:44 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:44 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460024.407605: critical
+2026-03-26 04:33:44 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:44 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460024.407605
+2026-03-26 04:33:44 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460024.407605 (expires at 2026-03-26 23:03:44.960209)
+2026-03-26 04:33:44 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:44 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460024.407605
+2026-03-26 04:33:44 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:45 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:45 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460024.964267: critical
+2026-03-26 04:33:45 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:45 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460024.964267
+2026-03-26 04:33:45 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460024.964267 (expires at 2026-03-26 23:03:45.462529)
+2026-03-26 04:33:45 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:45 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460024.964267
+2026-03-26 04:33:45 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:45 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:45 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460025.46688: critical
+2026-03-26 04:33:45 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:45 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460025.46688
+2026-03-26 04:33:45 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460025.46688 (expires at 2026-03-26 23:03:45.941721)
+2026-03-26 04:33:45 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:45 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460025.46688
+2026-03-26 04:33:45 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:46 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:46 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460025.941721: critical
+2026-03-26 04:33:46 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:46 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460025.941721
+2026-03-26 04:33:46 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460025.941721 (expires at 2026-03-26 23:03:46.521670)
+2026-03-26 04:33:46 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:46 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460025.941721
+2026-03-26 04:33:46 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:47 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:47 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460026.52867: critical
+2026-03-26 04:33:47 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:47 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460026.52867
+2026-03-26 04:33:47 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460026.52867 (expires at 2026-03-26 23:03:47.098735)
+2026-03-26 04:33:47 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:47 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460026.52867
+2026-03-26 04:33:47 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:47 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:47 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460027.105139: critical
+2026-03-26 04:33:47 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:47 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460027.105139
+2026-03-26 04:33:47 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460027.105139 (expires at 2026-03-26 23:03:47.821706)
+2026-03-26 04:33:47 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:47 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460027.105139
+2026-03-26 04:33:47 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:48 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:48 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460027.821706: critical
+2026-03-26 04:33:48 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:48 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460027.821706
+2026-03-26 04:33:48 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460027.821706 (expires at 2026-03-26 23:03:48.432317)
+2026-03-26 04:33:48 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:48 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460027.821706
+2026-03-26 04:33:48 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=False
+2026-03-26 04:33:48 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:33:48 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460028.434317: critical
+2026-03-26 04:33:48 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:33:48 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460028.434317
+2026-03-26 04:33:48 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460028.434317 (expires at 2026-03-26 23:03:48.979994)
+2026-03-26 04:33:48 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:33:48 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460028.434317
+2026-03-26 04:33:51 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 04:34:09 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=user_001 | role=plant_manager | confirmed=False
+2026-03-26 04:34:09 | INFO     | circulens.nodes.load_chat_context | [CTX] loaded 6 prior messages
+2026-03-26 04:34:09 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw_input='dispatch 200 kg ewaste from batch B-NEW-ANOMALY-001 to buyer BUYER-01'
+2026-03-26 04:34:09 | INFO     | circulens.gemini | [LLM] Using provider: groq
+2026-03-26 04:34:09 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw model response='DISPATCH'
+2026-03-26 04:34:09 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] resolved intent=DISPATCH
+2026-03-26 04:34:09 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] role=plant_manager | intent=DISPATCH
+2026-03-26 04:34:09 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] allowed_intents=['PURCHASE', 'PROCESSING', 'DISPATCH', 'QUERY']
+2026-03-26 04:34:09 | INFO     | circulens.nodes.extract_entities | [EXTRACT] raw_input='dispatch 200 kg ewaste from batch B-NEW-ANOMALY-001 to buyer BUYER-01'
+2026-03-26 04:34:10 | INFO     | circulens.nodes.validate_entities | [VALIDATE] validation passed
+2026-03-26 04:34:10 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=False | pending=False
+2026-03-26 04:34:10 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmation message sent to user
+2026-03-26 04:34:10 | INFO     | circulens.router | [ROUTER] response intent=DISPATCH | confirmation_pending=True
+2026-03-26 04:34:10 | INFO     | circulens.router | [ROUTER] state_token=new
+2026-03-26 04:34:27 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=user_001 | role=plant_manager | confirmed=True
+2026-03-26 04:34:27 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=True
+2026-03-26 04:34:28 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Domain rule violation: Dispatch attempted before processing for batch B-NEW-ANOMALY-001
+2026-03-26 04:34:28 | INFO     | circulens_nlp_query_agent.safeguards.xai_explainer | Generated XAI explanation for DISPATCH_1774460067.324873: critical
+2026-03-26 04:34:28 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Detected 1 anomalies - Risk: critical
+2026-03-26 04:34:28 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Created approval token for operation DISPATCH_1774460067.324873
+2026-03-26 04:34:28 | INFO     | circulens_nlp_query_agent.safeguards.approval_manager | Stored pending operation: DISPATCH_1774460067.324873 (expires at 2026-03-26 23:04:28.107986)
+2026-03-26 04:34:28 | WARNING  | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] SMTP not configured; approval emails disabled
+2026-03-26 04:34:28 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] Approval request created: DISPATCH_1774460067.324873
+2026-03-26 04:34:28 | INFO     | circulens.nodes.log_trace | [TRACE] writing trace | trace_id=2a6d4011-f4a9-4411-aca2-135f06bc02f4 | intent=DISPATCH | user=user_001
+2026-03-26 04:34:28 | INFO     | circulens.nodes.log_trace | [TRACE] trace written successfully
+2026-03-26 04:34:28 | INFO     | circulens.router | [ROUTER] response intent=DISPATCH | confirmation_pending=False
+2026-03-26 04:34:28 | INFO     | circulens.router | [ROUTER] state_token=resumed
+2026-03-26 04:35:52 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 05:21:52 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 05:26:35 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 05:26:37 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 05:26:40 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 05:26:44 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 05:35:33 | INFO     | circulens.mongo | [MONGO] indexes initialized
+2026-03-26 05:48:30 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=fw_01 | role=field_worker | confirmed=False
+2026-03-26 05:48:30 | INFO     | circulens.nodes.load_chat_context | [CTX] loaded 0 prior messages
+2026-03-26 05:48:30 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw_input='collected garbage from daily truck, vendor VEND-01, worker FW-01, bin BIN-7'
+2026-03-26 05:48:30 | INFO     | circulens.gemini | [LLM] Using provider: groq
+2026-03-26 05:48:30 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw model response='PURCHASE'
+2026-03-26 05:48:30 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] resolved intent=PURCHASE
+2026-03-26 05:48:30 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] role=field_worker | intent=PURCHASE
+2026-03-26 05:48:30 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] allowed_intents=['PURCHASE', 'QUERY']
+2026-03-26 05:48:30 | INFO     | circulens.nodes.extract_entities | [EXTRACT] raw_input='collected garbage from daily truck, vendor VEND-01, worker FW-01, bin BIN-7'
+2026-03-26 05:48:31 | INFO     | circulens.nodes.validate_entities | [VALIDATE] validation passed
+2026-03-26 05:48:31 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=False | pending=False
+2026-03-26 05:48:31 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmation message sent to user
+2026-03-26 05:48:31 | INFO     | circulens.router | [ROUTER] response intent=PURCHASE | confirmation_pending=True
+2026-03-26 05:48:31 | INFO     | circulens.router | [ROUTER] state_token=new
+2026-03-26 05:48:52 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=fw_01 | role=field_worker | confirmed=True
+2026-03-26 05:48:52 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=True
+2026-03-26 05:48:53 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] No anomalies detected - proceeding
+2026-03-26 05:48:53 | INFO     | circulens.nodes.write | [WRITE] intent=PURCHASE | material=MIXED
+2026-03-26 05:48:53 | INFO     | circulens.nodes.write | [WRITE] generated batch_id=B-20260326-ILGJ
+2026-03-26 05:48:53 | INFO     | circulens.nodes.validate_sql | [VALIDATE_SQL] AST validation passed
+2026-03-26 05:48:56 | INFO     | circulens.db | [DB] write committed successfully
+2026-03-26 05:48:57 | INFO     | circulens.nodes.validate_sql | [VALIDATE_SQL] AST validation passed
+2026-03-26 05:48:58 | INFO     | circulens.db | [DB] write committed successfully
+2026-03-26 05:48:58 | INFO     | circulens.nodes.write | [WRITE] DB write successful
+2026-03-26 05:48:58 | INFO     | circulens.nodes.log_trace | [TRACE] writing trace | trace_id=56402210-d715-4175-850a-1ab27d636662 | intent=PURCHASE | user=fw_01
+2026-03-26 05:48:58 | INFO     | circulens.nodes.log_trace | [TRACE] trace written successfully
+2026-03-26 05:48:58 | INFO     | circulens.router | [ROUTER] response intent=PURCHASE | confirmation_pending=False
+2026-03-26 05:48:58 | INFO     | circulens.router | [ROUTER] state_token=resumed
+2026-03-26 05:50:06 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=pm_01 | role=plant_manager | confirmed=False
+2026-03-26 05:50:06 | INFO     | circulens.nodes.load_chat_context | [CTX] loaded 0 prior messages
+2026-03-26 05:50:06 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw_input='segregate 150 kg ewaste from parent batch B-20260326-ILGJ'
+2026-03-26 05:50:06 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw model response='PROCESSING'
+2026-03-26 05:50:06 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] resolved intent=PROCESSING
+2026-03-26 05:50:06 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] role=plant_manager | intent=PROCESSING
+2026-03-26 05:50:06 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] allowed_intents=['PURCHASE', 'PROCESSING', 'DISPATCH', 'QUERY']
+2026-03-26 05:50:06 | INFO     | circulens.nodes.extract_entities | [EXTRACT] raw_input='segregate 150 kg ewaste from parent batch B-20260326-ILGJ'
+2026-03-26 05:50:06 | WARNING  | circulens.nodes.validate_entities | [VALIDATE] validation failed | errors=["material_type: Input should be 'PET', 'HDPE', 'MIXED', 'EWASTE', 'OIL' or 'CARDBOARD'"] | retry_count=1
+2026-03-26 05:50:06 | INFO     | circulens.nodes.self_correct | [SELF_CORRECT] attempt 1 | errors=["material_type: Input should be 'PET', 'HDPE', 'MIXED', 'EWASTE', 'OIL' or 'CARDBOARD'"]
+2026-03-26 05:50:07 | INFO     | circulens.nodes.validate_entities | [VALIDATE] validation passed
+2026-03-26 05:50:07 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=False | pending=False
+2026-03-26 05:50:07 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmation message sent to user
+2026-03-26 05:50:07 | INFO     | circulens.router | [ROUTER] response intent=PROCESSING | confirmation_pending=True
+2026-03-26 05:50:07 | INFO     | circulens.router | [ROUTER] state_token=new
+2026-03-26 05:50:28 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=pm_01 | role=plant_manager | confirmed=True
+2026-03-26 05:50:28 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=True
+2026-03-26 05:50:28 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] No anomalies detected - proceeding
+2026-03-26 05:50:28 | INFO     | circulens.nodes.write | [WRITE] intent=PROCESSING | material=EWASTE
+2026-03-26 05:50:29 | INFO     | circulens.nodes.write | [WRITE] generated batch_id=B-20260326-ILGJ-EWASTE5F90
+2026-03-26 05:50:31 | INFO     | circulens.db | [DB] write committed successfully
+2026-03-26 05:50:31 | INFO     | circulens.nodes.write | [WRITE] created child batch from parent | batch_id=B-20260326-ILGJ-EWASTE5F90
+2026-03-26 05:50:32 | INFO     | circulens.nodes.validate_sql | [VALIDATE_SQL] AST validation passed
+2026-03-26 05:50:35 | INFO     | circulens.nodes.validate_sql | [VALIDATE_SQL] AST validation passed
+2026-03-26 05:50:36 | INFO     | circulens.db | [DB] write committed successfully
+2026-03-26 05:50:36 | INFO     | circulens.nodes.write | [WRITE] DB write successful
+2026-03-26 05:50:36 | INFO     | circulens.nodes.log_trace | [TRACE] writing trace | trace_id=78a78484-6685-4080-b761-ba6d7cd3ab0c | intent=PROCESSING | user=pm_01
+2026-03-26 05:50:36 | INFO     | circulens.nodes.log_trace | [TRACE] trace written successfully
+2026-03-26 05:50:36 | INFO     | circulens.router | [ROUTER] response intent=PROCESSING | confirmation_pending=False
+2026-03-26 05:50:36 | INFO     | circulens.router | [ROUTER] state_token=resumed
+2026-03-26 05:51:15 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=pm_01 | role=plant_manager | confirmed=False
+2026-03-26 05:51:15 | INFO     | circulens.nodes.load_chat_context | [CTX] loaded 4 prior messages
+2026-03-26 05:51:15 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw_input='dispatch 100 kg ewaste from batch B-20260326-ILGJ-EWASTE5F90 to buyer BUYER-01'
+2026-03-26 05:51:15 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] raw model response='PURCHASE'
+2026-03-26 05:51:15 | INFO     | circulens.nodes.classify_intent | [CLASSIFY] resolved intent=PURCHASE
+2026-03-26 05:51:15 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] role=plant_manager | intent=PURCHASE
+2026-03-26 05:51:15 | INFO     | circulens.nodes.check_permissions | [PERMISSIONS] allowed_intents=['PURCHASE', 'PROCESSING', 'DISPATCH', 'QUERY']
+2026-03-26 05:51:15 | INFO     | circulens.nodes.extract_entities | [EXTRACT] raw_input='dispatch 100 kg ewaste from batch B-20260326-ILGJ-EWASTE5F90 to buyer BUYER-01'
+2026-03-26 05:51:15 | INFO     | circulens.nodes.validate_entities | [VALIDATE] validation passed
+2026-03-26 05:51:15 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=False | pending=False
+2026-03-26 05:51:15 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmation message sent to user
+2026-03-26 05:51:15 | INFO     | circulens.router | [ROUTER] response intent=PURCHASE | confirmation_pending=True
+2026-03-26 05:51:15 | INFO     | circulens.router | [ROUTER] state_token=new
+2026-03-26 05:51:33 | INFO     | circulens.router | [ROUTER] POST /api/nlp/process | user=pm_01 | role=plant_manager | confirmed=True
+2026-03-26 05:51:33 | INFO     | circulens.nodes.confirmation_gate | [CONFIRM_GATE] confirmed=True | pending=True
+2026-03-26 05:51:33 | INFO     | circulens.nodes.check_anomalies | [CHECK_ANOMALIES] No anomalies detected - proceeding
+2026-03-26 05:51:33 | INFO     | circulens.nodes.write | [WRITE] intent=PURCHASE | material=EWASTE
+2026-03-26 05:51:33 | INFO     | circulens.nodes.write | [WRITE] generated batch_id=B-20260326-ILGJ-EWASTE5F90
+2026-03-26 05:51:34 | INFO     | circulens.nodes.validate_sql | [VALIDATE_SQL] AST validation passed
+2026-03-26 05:51:36 | INFO     | circulens.nodes.validate_sql | [VALIDATE_SQL] AST validation passed
+2026-03-26 05:51:36 | INFO     | circulens.db | [DB] write committed successfully
+2026-03-26 05:51:36 | INFO     | circulens.nodes.write | [WRITE] DB write successful
+2026-03-26 05:51:36 | INFO     | circulens.nodes.log_trace | [TRACE] writing trace | trace_id=27028da6-49c4-4e4c-a9bc-d16a3b0caea1 | intent=PURCHASE | user=pm_01
+2026-03-26 05:51:36 | INFO     | circulens.nodes.log_trace | [TRACE] trace written successfully
+2026-03-26 05:51:36 | INFO     | circulens.router | [ROUTER] response intent=PURCHASE | confirmation_pending=False
+2026-03-26 05:51:36 | INFO     | circulens.router | [ROUTER] state_token=resumed

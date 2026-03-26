@@ -72,7 +72,7 @@ Task hints:
 - read + filter_json.metric=anomalies: select anomaly rows from process_events where anomaly_flag=TRUE.
 - read + no metric/no filters (generic "show any data"): query only batches b (no required joins), ordered by b.created_at DESC, LIMIT :limit.
 - read + write_payload.task=check_passport_locked: return one row with passport_locked from batches filtered by :batch_id.
-- read + write_payload.task=vendor_yield: return one row with avg_yield_pct from process_events joined collection_events using :vendor_id and PROCESSING events.
+- read + write_payload.task=vendor_yield: return one row with avg_yield_pct computed from process_events (input/output weights). If vendor filter is needed, use collection_events only to map batch_id->vendor_id; do not reference collection_events weight or material columns.
 - read + generic timestamp exploration: avoid joining unrelated tables; prefer separate simple SELECT queries from one table unless join is required by user intent.
 - read + if joining batches/process_events/collection_events: use explicit timestamp such as pe.created_at in WHERE, never bare created_at.
 - write + write_payload.task=write_purchase: insert into collection_events with named params from write_payload.values.

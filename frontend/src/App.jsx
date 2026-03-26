@@ -1,121 +1,126 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
+import CollectionPage from './pages/CollectionPage';
+import SegregationPage from './pages/SegregationPage';
+import RecyclingPage from './pages/RecyclingPage';
+import TracePage from './pages/TracePage';
+import './App.css';
 
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <Router>
+      <div className="min-h-screen">
+        <nav>
+          <div className="nav-content">
+            <Link to="/" className="logo">CIRCULENS</Link>
+            <div className="nav-links">
+              <Link to="/collection">Collection</Link>
+              <Link to="/segregation">Segregation</Link>
+              <Link to="/recycling">Recycling</Link>
+              <Link to="/trace">Trace</Link>
+            </div>
+          </div>
+        </nav>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/collection" element={<CollectionPage />} />
+          <Route path="/segregation" element={<SegregationPage />} />
+          <Route path="/recycling" element={<RecyclingPage />} />
+          <Route path="/trace" element={<TracePage />} />
+        </Routes>
+      </div>
+    </Router>
+  );
 }
 
-export default App
+function HomePage() {
+  return (
+    <div className="container p-6">
+      <div className="text-center mb-12">
+        <h1 className="text-5xl font-bold text-gray-900 mb-4">CIRCULENS</h1>
+        <p className="text-xl text-gray-600">End-to-end traceability for recycled materials</p>
+      </div>
+
+      <div className="grid grid-cols-1 grid-cols-2 grid-cols-4">
+        <Link to="/collection" className="card">
+          <div className="card-icon icon-teal">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+          </div>
+          <h3>Collection</h3>
+          <p>Create new collection batches and generate QR codes</p>
+        </Link>
+
+        <Link to="/segregation" className="card">
+          <div className="card-icon icon-purple">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+            </svg>
+          </div>
+          <h3>Segregation</h3>
+          <p>Split batches by material type and assign to facilities</p>
+        </Link>
+
+        <Link to="/recycling" className="card">
+          <div className="card-icon icon-blue">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </div>
+          <h3>Recycling</h3>
+          <p>Complete recycling, create product, and sell to buyer</p>
+        </Link>
+
+        <Link to="/trace" className="card">
+          <div className="card-icon icon-green">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <h3>Trace</h3>
+          <p>Scan any QR code to view complete material journey</p>
+        </Link>
+      </div>
+
+      <div className="card mt-12 p-8">
+        <h2 className="text-2xl font-bold mb-4">How It Works</h2>
+        <div className="steps">
+          <div className="step">
+            <div className="step-number step-1">1</div>
+            <div className="step-content">
+              <h4>Collection</h4>
+              <p>Vendors hand over waste at collection points. QR-A is generated and travels with the batch.</p>
+            </div>
+          </div>
+
+          <div className="step">
+            <div className="step-number step-2">2</div>
+            <div className="step-content">
+              <h4>Segregation</h4>
+              <p>Mixed batches are split by material type. Each material gets its own QR-B/C and facility assignment.</p>
+            </div>
+          </div>
+
+          <div className="step">
+            <div className="step-number step-3">3</div>
+            <div className="step-content">
+              <h4>Recycling & Product</h4>
+              <p>Material is recycled, product is created with QR-D, and sold to buyer.</p>
+            </div>
+          </div>
+
+          <div className="step">
+            <div className="step-number step-1">4</div>
+            <div className="step-content">
+              <h4>Traceability</h4>
+              <p>Every QR code links to a complete Material Passport showing the full journey from vendor to product.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default App;

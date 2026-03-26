@@ -93,7 +93,7 @@ def _route_after_anomaly_check(state: CirkulensState) -> str:
 
     # If anomalies detected and approval is pending
     if state.get("approval_pending"):
-        return "confirmation_gate_node"
+        return "log_trace_node"
 
     # Route based on intent/operation context
     intent = state.get("intent", "OTHER")
@@ -193,7 +193,7 @@ def build_graph():
         {
             "execute_query_node": "execute_query_node",
             "write_to_bigquery_node": "write_to_bigquery_node",
-            "confirmation_gate_node": "confirmation_gate_node",
+            "log_trace_node": "log_trace_node",
             "error_node": "error_node",
         },
     )
