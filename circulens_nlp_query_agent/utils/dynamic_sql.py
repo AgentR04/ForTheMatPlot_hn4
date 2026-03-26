@@ -18,6 +18,9 @@ _FALLBACK_SCHEMA: dict[str, Any] = {
         "process_events": {"columns": {}},
         "ml_predictions": {"columns": {}},
         "batch_lineage": {"columns": {}},
+        "qr_registry": {"columns": {}},
+        "qr_transitions": {"columns": {}},
+        "batch_events": {"columns": {}},
         "agent_traces": {"columns": {}},
     },
 }
@@ -67,6 +70,9 @@ Output JSON schema:
 }}
 
 Task hints:
+- read + filter_json.metric=lifecycle: SELECT from batch_lineage WHERE parent_batch_id = :batch_id OR child_batch_id = :batch_id. Use LEFT JOINs (not INNER) so batch info shows even if no lineage exists. JOIN batches to get batch metadata (material_type, created_at, status). ORDER BY created_at ASC. Always include WHERE clause with :batch_id filter.
+- read + filter_json.metric=batch_count: SELECT COUNT(*) FROM batches WHERE status = 'SEGREGATED' (exact spelling). Valid statuses are 'PURCHASED', 'SEGREGATED', 'PROCESSED'. Do NOT use 'SEPARATED' or other variants.
+- read + "track" OR "life.*cycle" OR "lineage" keywords: same as metric=lifecycle.
 - read + filter_json.metric=yield: use process_events joined with batches and optional collection_events.
 - read + filter_json.metric=carbon: SELECT SUM(b.carbon_saved_kg) FROM batches b WHERE ... (ONLY batches table, NO batch_events). carbon_saved_kg exists ONLY in batches, NOT in batch_events or process_events.
 - read + filter_json.metric=anomalies: select anomaly rows from process_events where anomaly_flag=TRUE.

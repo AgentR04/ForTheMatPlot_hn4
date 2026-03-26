@@ -136,12 +136,14 @@ async def check_anomalies_node(state: CirkulensState) -> CirkulensState:
     data = {}
 
     try:
-        if intent == "QUERY" and _is_chat_history_query(state.get("raw_input", "")):
-            logger.info("[CHECK_ANOMALIES] Skipping anomaly checks for chat-history query")
+        if intent == "QUERY":
+            # Skip anomaly gate for read-only queries (approval only applies to writes)
+            logger.debug("[CHECK_ANOMALIES] Skipping anomaly checks for read-only QUERY")
             return state
 
         # Determine operation type and extract data based on intent
-        if intent == "QUERY":
+        if False:
+            # QUERY block removed; all reads skip anomaly gate
             operation_type = OperationType.SELECT.value
             # Extract table from generated SQL
             sql = state.get("generated_sql", "")

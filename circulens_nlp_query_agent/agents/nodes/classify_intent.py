@@ -29,16 +29,19 @@ def _looks_like_query(text: str) -> bool:
 
 
 def _looks_like_processing(text: str) -> bool:
+    """Check if text describes a WRITE operation (segregate/process material/batch), not a QUERY about it."""
     t = (text or "").strip().lower()
     if not t:
         return False
+    
+    # Query keywords (asking about processing, not doing it)
+    if any(kw in t for kw in ["number", "count", "how many", "list", "show", "give me", "tell me", "what", "how much"]):
+        return False
+    
     processing_markers = [
         "segregat",
-        "segregation",
         "sort",
-        "sorting",
         "process",
-        "processing",
         "recycl",
         "shred",
         "wash",

@@ -34,7 +34,7 @@ class EntitySchema(BaseModel):
 class FilterSchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    metric: Optional[Literal["yield", "carbon", "weight", "loss", "anomalies", "vendor_score", "batch_count"]] = None
+    metric: Optional[Literal["yield", "carbon", "weight", "loss", "anomalies", "vendor_score", "batch_count", "lifecycle"]] = None
     material_type: Optional[Literal["PET", "HDPE", "MIXED", "EWASTE", "OIL", "CARDBOARD"]] = None
     vendor_id: Optional[str] = None
     date_from: Optional[str] = None

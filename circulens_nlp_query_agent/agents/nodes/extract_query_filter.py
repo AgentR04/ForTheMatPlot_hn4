@@ -30,6 +30,14 @@ def _normalize_metric(value: str | None) -> str | None:
         "batch count": "batch_count",
         "batch_count": "batch_count",
         "count": "batch_count",
+        "number of batches": "batch_count",
+        "number": "batch_count",
+        "how many batches": "batch_count",
+        "lifecycle": "lifecycle",
+        "life cycle": "lifecycle",
+        "whole life cycle": "lifecycle",
+        "lineage": "lifecycle",
+        "track": "lifecycle",
     }
     return metric_aliases.get(raw, raw)
 

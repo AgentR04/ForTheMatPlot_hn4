@@ -7,7 +7,7 @@ ROLE_PERMISSIONS: dict[str, dict] = {
     },
     "plant_manager": {
         "allowed_intents": ["PURCHASE", "PROCESSING", "DISPATCH", "QUERY"],
-        "allowed_tables": ["batches", "process_events", "collection_events", "ml_predictions"],
+        "allowed_tables": ["batches", "process_events", "collection_events", "batch_lineage", "ml_predictions"],
         "allowed_operations": ["SELECT", "INSERT"],
         "can_write": True,
         "cannot_modify_locked": True,
