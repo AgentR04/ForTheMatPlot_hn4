@@ -14,7 +14,7 @@ from .assistant import llm, service
 from .assistant.parser import NO, YES, normalise
 from .config import get_settings
 from .db import get_db, utcnow
-from .domain import PLANT
+from .domain import PLANT, local
 from .errors import Conflict, DomainError, Forbidden, NotFound
 from .models import (
     Anomaly,
@@ -233,7 +233,7 @@ def pickups(user: Speaker, db: Db, status: PickupStatus | None = None,
     """A manager sees every pickup; a worker sees their own from the last week and ahead."""
     q = select(Pickup).options(selectinload(Pickup.bin), selectinload(Pickup.worker))
     if user.role == Role.WORKER:
-        week_ago = f"{utcnow() - timedelta(days=7):%Y-%m-%d}"
+        week_ago = f"{local(utcnow()) - timedelta(days=7):%Y-%m-%d}"
         q = q.where(Pickup.worker_id == user.id, Pickup.due_on >= week_ago)
     if status:
         q = q.where(Pickup.status == status)

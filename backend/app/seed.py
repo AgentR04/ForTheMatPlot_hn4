@@ -14,10 +14,9 @@ from sqlalchemy import func, select
 
 from . import checks, custody, simulator
 from .api import DEMO_PASSWORD
-from .assistant.parser import PLANT_TZ
 from .config import get_settings
 from .db import SessionLocal, utcnow
-from .domain import MATERIALS
+from .domain import MATERIALS, PLANT_TZ
 from .errors import DomainError
 from .models import (
     Anomaly,

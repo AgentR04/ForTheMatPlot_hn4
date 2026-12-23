@@ -10,7 +10,16 @@ from sqlalchemy.orm import Session
 from . import checks, ledger, ml
 from .config import get_settings
 from .db import utcnow
-from .domain import GRADE_ORDER, MATERIALS, PLANT, co2e_avoided, distance_km, kg, loss_pct
+from .domain import (
+    GRADE_ORDER,
+    MATERIALS,
+    PLANT,
+    co2e_avoided,
+    distance_km,
+    kg,
+    local,
+    loss_pct,
+)
 from .errors import Conflict, DomainError, NotFound
 from .models import (
     Batch,
@@ -38,7 +47,7 @@ TYPO_FACTOR = 1.5  # an output this far above its input is a typing error, not a
 def _new_id(db: Session, model, prefix: str, at: datetime) -> str:
     while True:
         code = "".join(secrets.choice(_ALPHABET) for _ in range(4))
-        candidate = f"{prefix}-{at:%Y%m%d}-{code}"
+        candidate = f"{prefix}-{local(at):%Y%m%d}-{code}"
         if db.get(model, candidate) is None:
             return candidate
 
@@ -118,7 +127,7 @@ def collect(
             id=_new_id(db, Pickup, "P", at),
             bin_id=bin_.id,
             worker_id=user.id,
-            due_on=f"{at:%Y-%m-%d}",
+            due_on=f"{local(at):%Y-%m-%d}",
             created_at=at,
         )
         db.add(pickup)

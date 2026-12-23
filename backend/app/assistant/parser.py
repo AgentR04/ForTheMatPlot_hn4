@@ -8,9 +8,8 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from difflib import SequenceMatcher
-from zoneinfo import ZoneInfo
 
-PLANT_TZ = ZoneInfo("Asia/Kolkata")
+from ..domain import PLANT_TZ
 
 INTENTS = ("INTAKE", "PICKUP", "PROCESS", "DISPATCH", "QUERY", "FORECAST", "OTHER")
 METRICS = ("received", "dispatched", "yield", "loss", "co2e", "flags", "stock", "contamination",

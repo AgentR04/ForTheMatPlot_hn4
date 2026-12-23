@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .db import utcnow
-from .domain import MATERIALS, kg
+from .domain import MATERIALS, kg, local
 from .models import (
     Anomaly,
     AnomalyStatus,
@@ -167,7 +167,7 @@ def carbon(db: Session) -> dict:
     months: dict[str, dict] = defaultdict(lambda: {"co2e_kg": 0.0, "kg": 0.0})
     materials: dict[str, dict] = defaultdict(lambda: {"co2e_kg": 0.0, "kg": 0.0})
     for b in db.scalars(select(Batch).where(Batch.status == BatchStatus.DISPATCHED)):
-        for bucket in (months[f"{b.dispatched_at:%Y-%m}"], materials[b.material]):
+        for bucket in (months[f"{local(b.dispatched_at):%Y-%m}"], materials[b.material]):
             bucket["co2e_kg"] += b.co2e_kg
             bucket["kg"] += b.current_kg
     total = sum(m["co2e_kg"] for m in months.values())
@@ -191,7 +191,7 @@ def passport_rows(db: Session, start: str | None = None, end: str | None = None)
              .options(selectinload(Batch.partner)).order_by(Batch.dispatched_at.desc()))
     rows = []
     for b in db.scalars(query):
-        month = f"{b.dispatched_at:%Y-%m}"
+        month = f"{local(b.dispatched_at):%Y-%m}"
         if (start and month < start) or (end and month > end):
             continue
         rows.append({

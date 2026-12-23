@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from .. import ledger
 from ..db import utcnow
-from ..domain import kg
+from ..domain import PLANT_TZ, kg
 from ..errors import NotFound
 from ..models import (
     Anomaly,
@@ -20,7 +20,7 @@ from ..models import (
     User,
     Vendor,
 )
-from .parser import PLANT_TZ, Reading
+from .parser import Reading
 
 STOCK = (BatchStatus.RECEIVED, BatchStatus.SEGREGATED, BatchStatus.PROCESSED, BatchStatus.READY)
 
@@ -66,8 +66,9 @@ def run(db: Session, r: Reading) -> dict:
     value, when, conditions, unit, sentence, needs_events = _spec(metric)
     group = {"material": Batch.material, "vendor": Vendor.name}.get(r.group_by)
     if r.group_by == "month" and when is not None:
-        group = func.strftime("%Y-%m", when) if db.bind.dialect.name == "sqlite" \
-            else func.to_char(when, "YYYY-MM")
+        # Months of the plant's clock, like the reports.
+        group = func.strftime("%Y-%m", when, "+330 minutes") if db.bind.dialect.name == "sqlite" \
+            else func.to_char(func.timezone(PLANT_TZ.key, when), "YYYY-MM")
 
     def build(*columns):
         q = select(*columns).select_from(Batch).join(Vendor, Vendor.id == Batch.vendor_id)

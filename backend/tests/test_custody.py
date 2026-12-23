@@ -1,8 +1,15 @@
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 
 import pytest
 from conftest import ok, sign_in
+from sqlalchemy import update
+
+from app import custody
+from app.assistant import queries
+from app.assistant.parser import Reading
+from app.models import Batch
 
 
 def scan(worker, **more):
@@ -188,3 +195,20 @@ def test_search_treats_wildcards_as_text(manager, receive):
     b = receive()
     assert ok(manager.get(f"/api/batches?q={b['id'].lower()}"))["total"] == 1
     assert ok(manager.get("/api/batches?q=%25"))["total"] == 0
+
+
+def test_days_and_months_follow_the_plants_clock(db, manager, sold):
+    """A sale at 00:30 on 1 July in Mumbai is 19:00 on 30 June in UTC. It belongs to July."""
+    b = sold()
+    at = datetime(2025, 6, 30, 19, tzinfo=UTC)
+    assert custody._new_id(db, Batch, "B", at).startswith("B-20250701-")
+    db.execute(update(Batch).where(Batch.id == b["id"]).values(dispatched_at=at))
+    db.commit()
+
+    def entries(month):
+        r = ok(manager.get(f"/api/epr?from_month={month}&to_month={month}"))
+        return [e["batch_id"] for e in r["entries"]]
+
+    assert b["id"] in entries("2025-07") and b["id"] not in entries("2025-06")
+    months = queries.run(db, Reading(intent="QUERY", metric="dispatched", group_by="month"))["rows"]
+    assert "2025-07" in dict(months) and "2025-06" not in dict(months)

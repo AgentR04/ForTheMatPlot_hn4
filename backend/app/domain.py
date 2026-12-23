@@ -2,6 +2,8 @@
 
 import math
 from dataclasses import dataclass
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from .models import Grade, Material
 
@@ -48,6 +50,14 @@ def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 
 
 # The plant this deployment serves.
+# Days, months and batch numbers follow the plant's clock. Times are stored in UTC.
+PLANT_TZ = ZoneInfo("Asia/Kolkata")
+
+
+def local(at: datetime) -> datetime:
+    return at.astimezone(PLANT_TZ)
+
+
 PLANT = {"name": "Deonar Recovery Plant", "city": "Mumbai", "lat": 19.0607, "lng": 72.9250}
 
 
