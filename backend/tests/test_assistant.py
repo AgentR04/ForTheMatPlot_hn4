@@ -160,8 +160,8 @@ def test_whatsapp_gives_outsiders_no_plant_records(anyone, sent, db, who, phone)
     user = db.scalar(select(User).where(User.email == f"{who}@demo.circulens.app"))
     user.phone = phone
     db.commit()
-    for text in ("Which vendor had the most loss?", "What is in stock?", "Where is B-20261201-7K3Q?",
-                 "How much will I get from 500 kg PET?"):
+    for text in ("Which vendor had the most loss?", "What is in stock?",
+                 "Where is B-20261201-7K3Q?", "How much will I get from 500 kg PET?"):
         ok(hook(anyone, text, phone=phone))
     assert set(sent) == {"Your account does not have access to the assistant."}
 
