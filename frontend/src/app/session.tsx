@@ -8,7 +8,16 @@ export type Role = S['Role']
 export const HOME: Record<Role, string> = { manager: '/overview', worker: '/pickups', brand: '/verified', partner: '/lots' }
 
 const LAST_USER = 'circulens-user'
+let acting: number | null | undefined
 export function rememberUser(user: User | null) {
+  const id = user?.id ?? null
+  if (acting !== undefined && acting !== id) {
+    // A different person: nothing fetched for the last one may stay on screen or in memory.
+    const personal = { predicate: (q: { queryKey: readonly unknown[] }) => q.queryKey[0] !== 'session' && q.queryKey[0] !== '/api/config' }
+    if (user) void queryClient.resetQueries(personal)
+    else queryClient.removeQueries(personal)
+  }
+  acting = id
   if (user) localStorage.setItem(LAST_USER, JSON.stringify(user))
   else {
     localStorage.removeItem(LAST_USER)
@@ -39,7 +48,7 @@ export function useSession({ probe = true } = {}) {
         const saved = localStorage.getItem(LAST_USER)
         if (saved && error instanceof ApiError && error.status === 0) {
           const user = JSON.parse(saved) as User
-          if (user.role === 'worker') return user
+          if (user.role === 'worker') { rememberUser(user); return user }
         }
         throw error
       }
