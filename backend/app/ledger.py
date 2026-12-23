@@ -13,11 +13,11 @@ from functools import lru_cache
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from sqlalchemy.orm import Session
 
 from .config import get_settings
-from .models import Batch, CustodyEvent, EventType
+from .models import Batch, CustodyEvent, EventType, Passport
 
 GENESIS = "0" * 64
 
@@ -113,17 +113,34 @@ def public_key_b64() -> str:
     return base64.b64encode(raw).decode()
 
 
+def _id_of(public_b64: str) -> str:
+    return hashlib.sha256(base64.b64decode(public_b64)).hexdigest()[:16]
+
+
 def key_id() -> str:
-    return hashlib.sha256(base64.b64decode(public_key_b64())).hexdigest()[:16]
+    return _id_of(public_key_b64())
+
+
+def trusted_key(id_: str) -> str | None:
+    """The public key with this id, if it is the current key or a listed earlier one."""
+    retired = [k.strip() for k in get_settings().retired_public_keys.split(",") if k.strip()]
+    return next((k for k in [public_key_b64(), *retired] if _id_of(k) == id_), None)
 
 
 def sign(payload: str) -> str:
     return base64.b64encode(_private_key().sign(payload.encode())).decode()
 
 
-def signature_valid(payload: str, signature: str) -> bool:
+def seal_problem(p: Passport) -> str | None:
+    """Why a stored passport does not verify, or None. An unknown key counts as a failure."""
+    if hashlib.sha256(p.payload.encode()).hexdigest() != p.sha256:
+        return "The passport text was changed after it was sealed."
+    key = trusted_key(p.key_id)
+    if key is None:
+        return "The passport was signed with a key this plant does not recognise."
     try:
-        _private_key().public_key().verify(base64.b64decode(signature), payload.encode())
-        return True
+        Ed25519PublicKey.from_public_bytes(base64.b64decode(key)).verify(
+            base64.b64decode(p.signature), p.payload.encode())
     except (InvalidSignature, ValueError):
-        return False
+        return "The passport's signature is not valid."
+    return None

@@ -40,11 +40,23 @@ HELP = {
 }
 
 
+def complete(r: Reading) -> bool:
+    """The rules found an intent and every fact it needs, so the model has nothing to add."""
+    return {
+        "INTAKE": r.material and r.vendor_id and r.quantities,
+        "PICKUP": r.bin_id and r.quantities,
+        "PROCESS": r.batch_id and r.quantities,
+        "DISPATCH": r.batch_id and r.partner_id,
+        "FORECAST": r.material and r.quantities,
+        "QUERY": r.metric,
+    }.get(r.intent) not in (None, False, "", [])
+
+
 def understand(text: str, vendors: dict, partners: dict, use_model: bool = True,
                now=None) -> tuple[Reading, str, int]:
     """Combine the two readers. The model decides meaning; the text decides facts."""
     r = read(text, vendors, partners, now)
-    if not use_model:
+    if not use_model or complete(r):
         return r, "rules", 0
     m, retries = llm.read(text)
     if m is None:
@@ -258,7 +270,19 @@ def handle(db: Session, user: User, text: str, channel: str = Channel.WEBCHAT,
     return turn
 
 
-def settle(db: Session, user: User, turn_id: int, accept: bool) -> AssistantTurn:
+def pending(db: Session, user: User, channel: str) -> AssistantTurn | None:
+    """The newest draft in this channel that is waiting for a yes or no."""
+    return db.scalar(
+        select(AssistantTurn)
+        .where(AssistantTurn.user_id == user.id, AssistantTurn.channel == channel,
+               AssistantTurn.draft_status == "PENDING")
+        .order_by(AssistantTurn.id.desc()).limit(1))
+
+
+def settle(db: Session, user: User, turn_id: int, accept: bool,
+           external_id: str | None = None) -> AssistantTurn:
+    """external_id is the message that settled it. Stored in the same transaction, so a message
+    delivered twice cannot settle two drafts."""
     turn = db.get(AssistantTurn, turn_id)
     if turn is None or turn.user_id != user.id:
         raise NotFound("That draft was not found.")
@@ -271,6 +295,12 @@ def settle(db: Session, user: User, turn_id: int, accept: bool) -> AssistantTurn
     if claimed.rowcount != 1:
         raise Conflict("That draft was already settled.")
     if not accept:
+        if external_id:
+            turn = AssistantTurn(
+                user_id=user.id, channel=turn.channel, external_id=external_id, text="Cancelled",
+                intent=turn.intent, reader="confirmation",
+                reply={"kind": "done", "text": "Cancelled. Nothing was recorded."})
+            db.add(turn)
         db.commit()
         db.refresh(turn)
         return turn
@@ -302,9 +332,10 @@ def settle(db: Session, user: User, turn_id: int, accept: bool) -> AssistantTurn
                                     partner_id=d["partner_id"], channel=turn.channel)
         done = f"{passport.batch_id} dispatched and its passport sealed."
         link = f"/passport/{passport.batch_id}"
-    db.add(AssistantTurn(
-        user_id=user.id, channel=turn.channel, text="Confirmed", intent=d["intent"],
-        reader="confirmation", reply={"kind": "done", "text": done, "link": link}))
+    result = AssistantTurn(
+        user_id=user.id, channel=turn.channel, external_id=external_id, text="Confirmed",
+        intent=d["intent"], reader="confirmation",
+        reply={"kind": "done", "text": done, "link": link})
+    db.add(result)
     db.commit()
-    return db.scalar(select(AssistantTurn).where(AssistantTurn.user_id == user.id)
-                     .order_by(AssistantTurn.id.desc()).limit(1))
+    return result

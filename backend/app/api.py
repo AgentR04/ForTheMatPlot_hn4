@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from . import analytics, auditor, checks, custody, ledger, ml, schemas, security, whatsapp
 from .assistant import llm, service
+from .assistant.parser import NO, YES, normalise
 from .config import get_settings
 from .db import get_db, utcnow
 from .domain import PLANT
@@ -454,7 +455,7 @@ def passport(batch_id: str, db: Db) -> schemas.PassportOut:
     if p is None:
         raise NotFound(f"There is no passport for {batch_id}. It is issued when a batch is sold.")
     b = db.get(Batch, p.batch_id)
-    problem = None
+    problem = ledger.seal_problem(p)
     walk = b
     while walk and not problem:
         problem = ledger.verify_chain(walk)
@@ -463,7 +464,7 @@ def passport(batch_id: str, db: Db) -> schemas.PassportOut:
         problem = "Steps were added after the passport was sealed."
     return schemas.PassportOut(
         batch_id=p.batch_id, payload=p.payload, sha256=p.sha256, signature=p.signature,
-        key_id=p.key_id, public_key=ledger.public_key_b64(), sealed_at=p.sealed_at,
+        key_id=p.key_id, public_key=ledger.trusted_key(p.key_id) or "", sealed_at=p.sealed_at,
         ledger_matches=problem is None, ledger_problem=problem)
 
 
@@ -627,6 +628,9 @@ def history(user: Speaker, db: Db) -> list[schemas.TurnOut]:
 def message(body: schemas.MessageIn, user: Speaker, db: Db) -> schemas.TurnOut:
     security.assistant_use.check(str(user.id))
     security.assistant_use.hit(str(user.id))
+    word = normalise(body.text).strip(" .!")
+    if word in YES | NO and (draft := service.pending(db, user, body.channel)):
+        return _turn(service.settle(db, user, draft.id, accept=word in YES))
     return _turn(service.handle(db, user, body.text.strip(), body.channel))
 
 

@@ -1,7 +1,6 @@
 """Re-checks the plant on a schedule: every chain, every seal, and work that has stalled."""
 
 import asyncio
-import hashlib
 import logging
 from datetime import timedelta
 
@@ -43,10 +42,8 @@ def run(db: Session, trigger: str = "schedule") -> AuditRun:
                 and idle > timedelta(days=7):
             found("stalled", b.id, f"No step recorded for {idle.days} days.")
     for p in db.scalars(select(Passport)):
-        if hashlib.sha256(p.payload.encode()).hexdigest() != p.sha256 or (
-            p.key_id == ledger.key_id() and not ledger.signature_valid(p.payload, p.signature)
-        ):
-            found("seal", p.batch_id, "The passport no longer matches its seal.")
+        if problem := ledger.seal_problem(p):
+            found("seal", p.batch_id, problem)
     for p in db.scalars(select(Pickup).where(Pickup.status == PickupStatus.COLLECTED)):
         if now - p.collected_at > timedelta(hours=48):
             found("in_transit", None,

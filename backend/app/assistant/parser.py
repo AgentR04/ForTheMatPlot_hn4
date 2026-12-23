@@ -43,8 +43,8 @@ INTENT_WORDS = {
                 "output", "came out", "dhoya", "nikla", "धोया", "प्रोसेस", "निकला", "धुतले",
                 "प्रक्रिया", "निघाले", "निघाला"],
     "DISPATCH": ["dispatch", "dispatched", "ship", "shipped", "send", "sent", "sold", "sell",
-                 "bheja", "bhej", "becha", "भेजा", "भेज", "बेचा", "डिस्पैच", "पाठवा", "पाठवला",
-                 "पाठवले", "विकला", "विकले"],
+                 "leaving", "bheja", "bhej", "becha", "भेजा", "भेज", "बेचा", "डिस्पैच", "पाठवा",
+                 "पाठवला", "पाठवले", "विकला", "विकले"],
 }
 QUERY_WORDS = ["how much", "how many", "what", "which", "show", "list", "where", "who", "total",
                "compare", "tell me", "report", "kitna", "kitne", "kitni", "kaun", "kahan", "dikhao",
@@ -59,7 +59,8 @@ METRIC_WORDS = [
     ("contamination", ["contamination", "contaminated", "dirty", "dirtiest", "clean", "cleanest",
                        "ganda", "गंदा", "घाण"]),
     ("co2e", ["co2", "carbon", "emission", "emissions", "कार्बन"]),
-    ("loss", ["loss", "lost", "losing", "wastage", "nuksan", "नुकसान", "घट", "वाया"]),
+    ("loss", ["loss", "lost", "losing", "wastage", "wasted", "wasting", "nuksan",
+              "नुकसान", "घट", "वाया"]),
     ("yield", ["yield", "recovery", "recovered", "यील्ड", "रिकवरी"]),
     ("dispatched", ["dispatched", "sold", "shipped", "sent out", "sales", "becha", "bheja", "बेचा",
                     "भेजा", "विकले", "पाठवले"]),
@@ -67,11 +68,13 @@ METRIC_WORDS = [
                "बचा", "शिल्लक", "साठा"]),
     ("loads", ["how many loads", "how many batches", "number of batches", "number of loads",
                "kitne batch", "कितने बैच", "किती बॅच"]),
-    ("received", ["received", "bought", "purchased", "intake", "collected", "came in", "aaya",
+    ("received", ["received", "receive", "bought", "purchased", "intake", "collected", "came in",
+                  "aaya",
                   "kharida", "आया", "खरीदा", "मिला", "आला", "आले", "खरेदी"]),
 ]
 GROUP_WORDS = {
-    "vendor": ["by vendor", "per vendor", "which vendor", "each vendor", "vendor wise",
+    "vendor": ["by vendor", "per vendor", "which vendor", "each vendor", "who brings",
+               "vendor wise",
                "vendor-wise", "vendors", "supplier", "kaun sa vendor", "किस वेंडर", "कौन सा वेंडर",
                "वेंडर", "विक्रेता", "कोणत्या विक्रेत्या"],
     "material": ["by material", "per material", "which material", "each material",
@@ -136,9 +139,39 @@ def quantities(text: str) -> list[float]:
     return [round(number(n) * UNITS[u.lower()], 2) for n, u in _QTY.findall(text)]
 
 
+_CONSONANTS = dict(zip(
+    "कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहळ",
+    "k kh g gh n ch chh j jh n t th d dh n t th d dh n p ph b bh m y r l v sh sh s h l".split(),
+    strict=True))
+_VOWELS = dict(zip("अआइईउऊऋएऐओऔऍऑ", "a a i i u u ri e ai o au e o".split(), strict=True))
+_SIGNS = dict(zip("ािीुूृेैोौॅॉ", "a i i u u ri e ai o au e o".split(), strict=True))
+
+
+def romanise(text: str) -> str:
+    """Devanagari to rough Latin, close enough to compare a spoken name with a stored one."""
+    out = []
+    for word in re.split(r"(\s+)", text.replace("\u093c", "")):
+        latin = ""
+        for i, c in enumerate(word):
+            following = word[i + 1] if i + 1 < len(word) else ""
+            if c in _CONSONANTS:
+                latin += _CONSONANTS[c]
+                # A bare consonant carries "a", except at the end of a word.
+                if following and following not in _SIGNS and following != "्":
+                    latin += "a"
+            elif c in _VOWELS or c in _SIGNS:
+                latin += _VOWELS.get(c) or _SIGNS[c]
+            elif c in "ंँ":
+                latin += "m" if following in tuple("पफबभम") else "n"
+            elif c not in "्ः":
+                latin += c
+        out.append(latin)
+    return "".join(out)
+
+
 def match_name(text: str, names: dict[str, str], floor: float = 0.84) -> str | None:
     """Find a known name in the text, tolerating spelling. Returns its id."""
-    words = re.findall(r"[\w\u0900-\u097F.&]+", text.lower())
+    words = re.findall(r"[\w.&]+", romanise(text.lower()))
     best, best_score = None, floor
     for id_, name in names.items():
         parts = name.lower().split()
@@ -225,7 +258,9 @@ def read(text: str, vendors: dict[str, str], partners: dict[str, str],
 
     if has(t, FORECAST_WORDS) and r.quantities:
         r.intent = "FORECAST"
-    elif asking or (r.metric and not r.quantities and not r.batch_id):
+    elif asking or (r.metric and not r.quantities and not r.batch_id and (
+            # "Bought PET from Rajan" is a purchase missing its weight, not a question.
+            r.period or r.group_by or not any(has(t, w) for w in INTENT_WORDS.values()))):
         r.intent = "QUERY"
     else:
         # Order matters: "processed 300 kg from Rajan" is processing, not a purchase.

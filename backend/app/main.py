@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import re
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -10,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 
 from . import auditor
@@ -95,7 +97,14 @@ def create_app() -> FastAPI:
         return JSONResponse({"message": exc.message, "field": exc.field}, status_code=exc.status)
 
     @app.exception_handler(StaleDataError)
+    @app.exception_handler(IntegrityError)
     async def stale(_, exc):
+        # Two people recording the same step at once: the second either finds the batch changed or
+        # collides on the step number. Any other broken constraint is our fault, so stays a 500.
+        if isinstance(exc, IntegrityError) and not (
+                "unique" in str(exc.orig).lower() and "custody_events" in str(exc.orig)
+                or "event_seq_unique" in str(exc.orig)):
+            raise exc
         return JSONResponse(
             {"message": "Someone else changed this batch just now. Reload and try again."},
             status_code=409)
@@ -130,8 +139,11 @@ def create_app() -> FastAPI:
 
     @app.get("/{path:path}", include_in_schema=False)
     def web(path: str):
-        file = (static / path).resolve()
-        if path and file.is_file() and file.is_relative_to(static):
+        # Checked as text before touching the disk: on Windows, resolving \\\\host\\share would
+        # already open a connection to that host.
+        safe = bool(re.fullmatch(r"[\w@.-]+(?:/[\w@.-]+)*", path)) and ".." not in path
+        file = static / path
+        if safe and file.is_file() and file.resolve().is_relative_to(static):
             hashed = path.startswith("assets/")
             return FileResponse(file, headers={"Cache-Control": (
                 "public, max-age=31536000, immutable" if hashed else "no-cache")})

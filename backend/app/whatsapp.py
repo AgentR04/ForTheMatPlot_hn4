@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import logging
+from datetime import UTC, datetime, timedelta
 
 import httpx
 from sqlalchemy import select
@@ -24,14 +25,15 @@ def signature_valid(body: bytes, header: str | None) -> bool:
     return bool(secret and header) and hmac.compare_digest(expected, header)
 
 
-def messages(payload: dict) -> list[tuple[str, str, str]]:
-    """(message id, sender phone, text) for each text message in a webhook call."""
+def messages(payload: dict) -> list[tuple[str, str, str, datetime]]:
+    """(message id, sender phone, text, sent at) for each text message in a webhook call."""
     found = []
     for entry in payload.get("entry") or []:
         for change in entry.get("changes") or []:
             for m in (change.get("value") or {}).get("messages") or []:
                 if m.get("type") == "text":
-                    found.append((m["id"], m["from"], m["text"]["body"][:1000]))
+                    sent = datetime.fromtimestamp(int(m["timestamp"]), UTC)
+                    found.append((m["id"], m["from"], m["text"]["body"][:1000], sent))
     return found
 
 
@@ -44,7 +46,7 @@ def render(reply: dict) -> str:
     return "\n".join(lines)
 
 
-def respond(message_id: str, phone: str, text: str) -> str | None:
+def respond(message_id: str, phone: str, text: str, sent: datetime) -> str | None:
     """Return the reply, or None if this message was already handled."""
     with SessionLocal() as db:
         if db.scalar(select(AssistantTurn.id).where(AssistantTurn.external_id == message_id)):
@@ -56,15 +58,13 @@ def respond(message_id: str, phone: str, text: str) -> str | None:
         word = normalise(text).strip(" .!")
         try:
             if word in YES | NO:
-                pending = db.scalar(
-                    select(AssistantTurn)
-                    .where(AssistantTurn.user_id == user.id,
-                           AssistantTurn.channel == Channel.WHATSAPP,
-                           AssistantTurn.draft_status == "PENDING")
-                    .order_by(AssistantTurn.id.desc()).limit(1))
-                if pending:
-                    turn = service.settle(db, user, pending.id, word in YES)
-                    return render(turn.reply) if word in YES else "Cancelled. Nothing was recorded."
+                pending = service.pending(db, user, Channel.WHATSAPP)
+                # A late or repeated YES must not confirm a draft written after it was sent.
+                # WhatsApp times are whole seconds, hence the allowance.
+                if pending and sent >= pending.created_at - timedelta(seconds=2):
+                    turn = service.settle(db, user, pending.id, word in YES, message_id)
+                    return render(turn.reply)
+                return "There is nothing waiting for a yes or no."
             turn = service.handle(db, user, text, Channel.WHATSAPP, external_id=message_id)
             return render(turn.reply)
         except IntegrityError:
@@ -74,9 +74,9 @@ def respond(message_id: str, phone: str, text: str) -> str | None:
 
 
 def handle_payload(payload: dict) -> None:
-    for message_id, phone, text in messages(payload):
+    for message_id, phone, text, sent in messages(payload):
         try:
-            answer = respond(message_id, phone, text)
+            answer = respond(message_id, phone, text, sent)
             if answer:
                 send(phone, answer)
         except Exception:

@@ -24,6 +24,9 @@ class Settings(BaseSettings):
 
     # Ed25519 private key (PEM). If empty, a key is created in data_dir on first use.
     signing_key_pem: str = ""
+    # Public keys of earlier signing keys, base64, comma-separated. After a key change, passports
+    # signed with an earlier key stay verifiable only if its public key is listed here.
+    retired_public_keys: str = ""
 
     # Any OpenAI-compatible chat endpoint. The default is a local Ollama.
     llm_enabled: bool = True

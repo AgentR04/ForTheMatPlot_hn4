@@ -39,11 +39,11 @@ class Throttle:
         self.limit, self.window = limit, window_s
         self.hits: dict[str, deque[float]] = defaultdict(deque)
 
-    def check(self, key: str) -> None:
+    def check(self, key: str, limit: int | None = None) -> None:
         now, hits = time.monotonic(), self.hits[key]
         while hits and hits[0] < now - self.window:
             hits.popleft()
-        if len(hits) >= self.limit:
+        if len(hits) >= (limit or self.limit):
             raise TooManyAttempts("Too many attempts. Wait a minute and try again.")
 
     def hit(self, key: str) -> None:
@@ -62,9 +62,11 @@ def _digest(token: str) -> str:
 
 def login(db: Session, email: str, password: str, client: str) -> tuple[User, str]:
     email = email.strip().lower()
-    keys = (f"ip:{client}", f"email:{email}")
-    for key in keys:
-        login_failures.check(key)
+    # Tight per person and address together. An outsider guessing at someone's email must not be
+    # able to lock them out, so the limit for the email alone is far higher.
+    limits = {f"pair:{email}:{client}": 8, f"ip:{client}": 40, f"email:{email}": 200}
+    for key, limit in limits.items():
+        login_failures.check(key, limit)
     user = db.scalar(select(User).where(User.email == email))
     try:
         _hasher.verify(user.password_hash if user else _DUMMY_HASH, password)
@@ -72,7 +74,7 @@ def login(db: Session, email: str, password: str, client: str) -> tuple[User, st
     except Argon2Error:
         ok = False
     if not ok:
-        for key in keys:
+        for key in limits:
             login_failures.hit(key)
         raise Unauthenticated("That email and password do not match an account.")
     token = secrets.token_urlsafe(32)

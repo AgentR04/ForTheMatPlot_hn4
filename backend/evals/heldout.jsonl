@@ -1,0 +1,25 @@
+{"lang":"en","text":"Unloaded 410 kg of cartons, Mehta Scrap Co","intent":"INTAKE","material":"CARDBOARD","kg":410,"vendor":"V-02"}
+{"lang":"en","text":"Priya's van brought 66 kg of old phones and chargers","intent":"INTAKE","material":"EWASTE","kg":66,"vendor":"V-04"}
+{"lang":"en","text":"add 0.75 ton HDPE drums against Mumbai Plastics","intent":"INTAKE","material":"HDPE","kg":750,"vendor":"V-05"}
+{"lang":"en","text":"I took 28 kg out of BIN-008","intent":"PICKUP","kg":28,"bin":"BIN-008"}
+{"lang":"en","text":"collected bottles at bin 115, 52kg","intent":"PICKUP","material":"PET","kg":52,"bin":"BIN-115"}
+{"lang":"en","text":"we got 512 kg after washing B-20261130-QW45","intent":"PROCESS","kg":512,"batch":"B-20261130-QW45"}
+{"lang":"en","text":"please ship B-20261130-QW45 out to Pune Alloy","intent":"DISPATCH","batch":"B-20261130-QW45","partner":"P-04"}
+{"lang":"en","text":"Which month did we sell the most?","intent":"QUERY","metric":"dispatched","group":"month"}
+{"lang":"en","text":"Compare suppliers on contamination","intent":"QUERY","metric":"contamination","group":"vendor"}
+{"lang":"en","text":"is anything still waiting to be sold","intent":"QUERY","metric":"stock"}
+{"lang":"en","text":"how much co2 did aluminium save last month","intent":"QUERY","metric":"co2e","material":"ALUMINIUM"}
+{"lang":"en","text":"estimate output for 250 kg PET","intent":"FORECAST","material":"PET","kg":250}
+{"lang":"en","text":"who are you","intent":"OTHER"}
+{"lang":"hinglish","text":"anand wale se 3 quintal gatta liya","intent":"INTAKE","material":"CARDBOARD","kg":300,"vendor":"V-03"}
+{"lang":"hinglish","text":"bin 9 ka maal utha liya, 48 kg","intent":"PICKUP","kg":48,"bin":"BIN-009"}
+{"lang":"hinglish","text":"B-20261130-QW45 ka output 190 kg","intent":"PROCESS","kg":190,"batch":"B-20261130-QW45"}
+{"lang":"hinglish","text":"is mahine kitna becha","intent":"QUERY","metric":"dispatched"}
+{"lang":"hinglish","text":"kaunsa vendor sabse ganda maal deta hai","intent":"QUERY","metric":"contamination","group":"vendor"}
+{"lang":"hi","text":"प्रिया वेस्ट से 88 किलो कागज लिया","intent":"INTAKE","material":"CARDBOARD","kg":88,"vendor":"V-04"}
+{"lang":"hi","text":"बिन 33 खाली किया, 45 किलो","intent":"PICKUP","kg":45,"bin":"BIN-033"}
+{"lang":"hi","text":"इस महीने सबसे ज्यादा नुकसान किस वेंडर का हुआ","intent":"QUERY","metric":"loss","group":"vendor"}
+{"lang":"hi","text":"500 किलो एचडीपीई से कितना मिलेगा","intent":"FORECAST","material":"HDPE","kg":500}
+{"lang":"mr","text":"मेहता स्क्रॅपकडून 140 किलो ॲल्युमिनियम घेतले","intent":"INTAKE","material":"ALUMINIUM","kg":140,"vendor":"V-02"}
+{"lang":"mr","text":"बिन 12 मधून 38 किलो उचलले","intent":"PICKUP","kg":38,"bin":"BIN-012"}
+{"lang":"mr","text":"मागील महिन्यात किती माल विकला?","intent":"QUERY","metric":"dispatched"}
