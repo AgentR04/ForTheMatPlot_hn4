@@ -36,7 +36,7 @@ export default function Batches() {
 
   const all = data ? Object.values(data.counts).reduce((a, b) => a + b, 0) : 0
   const heaviest = Math.max(...(data?.items.map((b) => b.intake_kg) ?? [0]))
-  const scale = heaviest * 1.02
+  const scale = heaviest / 0.86 // the rest is room for the heaviest one's label
   const marks = ticks(scale, 6)
 
   return (
@@ -125,7 +125,7 @@ function Row({ b, scale, step, newDay }: { b: S['BatchRow']; scale: number; step
         </span>
         <span className="relative flex items-center self-stretch max-md:order-last max-md:col-span-2 max-md:mt-1.5" style={{ backgroundImage: 'linear-gradient(90deg, transparent calc(100% - 1px), var(--line) 0)', backgroundSize: `${step}% 100%` }}>
           <MassBar scale={scale} parts={parts} height={26} sealed={b.status === 'DISPATCHED'} />
-          <span className={`num pointer-events-none absolute text-lg ${end > 84 ? 'bg-steel px-1.5 pt-1' : 'halo'}`} style={end > 84 ? { right: `calc(${100 - Math.min(end, 100)}% + 6px)` } : { left: `calc(max(3px, ${end}%) + 8px)` }}>{kgFine(weight)}</span>
+          <span className={`num pointer-events-none absolute text-lg halo`} style={{ left: `calc(max(3px, ${end}%) + 8px)` }}>{kgFine(weight)}</span>
         </span>
         <span className="flex items-center justify-between gap-2 text-sm max-md:justify-end">
           {statusLabel[b.status]}{b.grade && b.grade !== 'REJECT' && `, ${b.grade}`}

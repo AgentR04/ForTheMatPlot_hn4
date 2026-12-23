@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { type S, useApi, useSend } from '../api/client'
 import { ago, day, kgFine, MATERIALS, type Material, materialColor, materialLabel, plural, ticks, today } from '../lib/format'
 import { Button, Dialog, Empty, Failed, Field, fieldError, FormError, Loading, useToast } from '../ui/kit'
@@ -106,7 +106,7 @@ function Weighbridge({ load }: { load: Pickup | null }) {
         </div>
         <div className="weigh-side grid content-start gap-4">
           {load ? <p className="text-on-bottle-muted">{load.bin.id}, {load.bin.address}. From {vendor?.name ?? 'the bin’s vendor'}.{load.note && ` “${load.note}”`}</p>
-            : <Field label="Vendor" error={fieldError(send.error, 'vendor_id')}>{(c) => <select {...c} required value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="input"><option value="">Choose who brought it</option>{vendors.data?.filter((v) => v.active).map((v) => <option key={v.id} value={v.id}>{v.name}, {v.area}</option>)}</select>}</Field>}
+            : <Field label="Vendor" error={fieldError(send.error, 'vendor_id')} hint={vendors.data && !vendors.data.some((v) => v.active) ? <>No vendor is set up yet. <Link className="link" to="/network">Add the first one</Link></> : undefined}>{(c) => <select {...c} required value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="input"><option value="">Choose who brought it</option>{vendors.data?.filter((v) => v.active).map((v) => <option key={v.id} value={v.id}>{v.name}, {v.area}</option>)}</select>}</Field>}
           <Field label="Material" error={fieldError(send.error, 'material')}>{(c) => <select {...c} required value={material} onChange={(e) => setMaterial(e.target.value as Material)} className="input"><option value="">Choose what it is</option>{MATERIALS.map((m) => <option key={m} value={m}>{materialLabel[m]}</option>)}</select>}</Field>
           <Field label="Dirt, %" optional error={fieldError(send.error, 'contamination_pct')} hint={vendor && vendor.contamination_pct !== null ? `${vendor.name} usually brings ${kgFine(vendor.contamination_pct)}%.` : undefined}>{(c) => <input {...c} name="dirt" type="number" inputMode="decimal" min="0" max="100" step="0.1" className="input" />}</Field>
           <FormError error={send.error} fields={['intake_kg', 'vendor_id', 'material', 'contamination_pct']} />
@@ -141,12 +141,15 @@ function Rounds() {
               ))}</ul>
             </div>
           ))}
-      <Dialog open={open} onClose={() => setOpen(false)} title="Send someone to a bin"><Assign done={() => setOpen(false)} /></Dialog>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Send someone to a bin"><Assign assigned={list} done={() => setOpen(false)} /></Dialog>
     </section>
   )
 }
 
-function Assign({ done }: { done: () => void }) {
+function Assign({ assigned, done }: { assigned: S['PickupOut'][]; done: () => void }) {
+  const [due, setDue] = useState(today)
+  // A bin is collected once a day. Another day is still free.
+  const taken = new Map(assigned.filter((p) => p.due_on === due).map((p) => [p.bin.id, p.worker_name]))
   const send = useSend('post', '/api/pickups')
   const bins = useApi('/api/bins')
   const users = useApi('/api/users')
@@ -159,12 +162,14 @@ function Assign({ done }: { done: () => void }) {
   const failed = bins.error ?? users.error
   if (failed) return <Failed error={failed} retry={() => { void bins.refetch(); void users.refetch() }} />
   if (!bins.data || !users.data) return <Loading rows={3} />
+  if (!bins.data.some((b) => b.active)) return <p>No bin is set up yet. <Link className="link" to="/network?show=bins">Add the first one</Link></p>
   const workers = users.data.filter((u) => u.role === 'worker' && u.active)
+  if (!workers.length) return <p>No field worker has an account yet. <Link className="link" to="/network?show=accounts">Add one</Link></p>
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <Field label="Bin" error={fieldError(send.error, 'bin_id')}>{(c) => <select {...c} name="bin" required defaultValue="" className="input"><option value="" disabled>Choose a bin</option>{bins.data.filter((b) => b.active).map((b) => <option key={b.id} value={b.id}>{b.id}, {b.name} ({materialLabel[b.material]})</option>)}</select>}</Field>
-      <Field label="Who" error={fieldError(send.error, 'worker_id')} hint={workers.length ? undefined : 'No active field workers. Add one on the network page.'}>{(c) => <select {...c} name="worker" required defaultValue="" className="input"><option value="" disabled>Choose a worker</option>{workers.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>}</Field>
-      <Field label="Day" error={fieldError(send.error, 'due_on')}>{(c) => <input {...c} name="due" type="date" required min={today()} defaultValue={today()} className="input" />}</Field>
+      <Field label="Day" error={fieldError(send.error, 'due_on')}>{(c) => <input {...c} name="due" type="date" required min={today()} value={due} onChange={(e) => setDue(e.target.value)} className="input" />}</Field>
+      <Field label="Bin" error={fieldError(send.error, 'bin_id')}>{(c) => <select {...c} name="bin" required defaultValue="" className="input"><option value="" disabled>Choose a bin</option>{bins.data.filter((b) => b.active).map((b) => <option key={b.id} value={b.id} disabled={taken.has(b.id)}>{b.id}, {b.name} ({taken.has(b.id) ? `${taken.get(b.id)} is going` : materialLabel[b.material]})</option>)}</select>}</Field>
+      <Field label="Who" error={fieldError(send.error, 'worker_id')}>{(c) => <select {...c} name="worker" required defaultValue="" className="input"><option value="" disabled>Choose a worker</option>{workers.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>}</Field>
       <FormError error={send.error} fields={['bin_id', 'worker_id', 'due_on']} />
       <Button type="submit" kind="strap" pending={send.isPending} className="justify-self-start">Send them</Button>
     </form>

@@ -179,6 +179,7 @@ function FlowMap({ data, days, setDays }: { data: S['Overview']; days: number; s
 function Departures({ data, days }: { data: S['Overview']; days: number }) {
   const carbon = co2e(data.co2e_kg.value)
   const compare = change(data.dispatched_kg.value, data.dispatched_kg.previous)
+  if (!data.dispatched_kg.value && !data.dispatched_kg.previous) return null
   return (
     <section aria-labelledby="left-gate" className="on-bottle bg-bottle text-on-bottle">
       <div className="gutter grid gap-x-12 gap-y-6 py-10 lg:grid-cols-[auto_1fr_auto]">
