@@ -138,8 +138,9 @@
   .input[aria-invalid='true'] { border-color: var(--loss); border-width: 2px; }
   .input-kg { font-stretch: 75%; font-weight: 800; font-size: 2.75rem; line-height: 1; min-height: 4rem; padding-block: 0.3rem; }
 
-  .hatch-loss { background-color: var(--loss-wash); background-image: repeating-linear-gradient(135deg, var(--loss) 0 2px, transparent 2px 7px); }
-  .hatch-guess { background-image: repeating-linear-gradient(135deg, var(--muted) 0 1.5px, transparent 1.5px 6px); }
+  /* Tiled, not repeating gradients: those drift into bands over a wide bar. */
+  .hatch-loss { background-color: var(--loss-wash); background-image: linear-gradient(135deg, var(--loss) 16%, transparent 16% 50%, var(--loss) 50% 66%, transparent 66%); background-size: 9px 9px; }
+  .hatch-guess { background-image: linear-gradient(135deg, var(--line) 12%, transparent 12% 50%, var(--line) 50% 62%, transparent 62%); background-size: 9px 9px; }
 
   /* A row in a list is ruled, not boxed. */
   .ruled > * + * { border-top: 1px solid var(--line); }
@@ -180,4 +181,12 @@
   @media (min-width: 640px) { .journey-row { grid-template-columns: 15rem 1fr; } }
   .journey-row > :first-child { border-top: 1px solid var(--line); }
   .journey-loss > :first-child { border-top: 0; }
+  /* The ruler's marks, faint across the slab, so its width can be read at any step. */
+  .journey-ticks { position: absolute; inset: 0; background-image: linear-gradient(90deg, transparent calc(100% - 1px), rgb(255 255 255 / 0.3) 0); background-size: var(--tick) 100%; }
+}
+
+@media print {
+  /* On a batch page only the tag is printed. */
+  .bale-tag { width: 80mm; padding: 0; }
+  .bale-tag > div { border: 1px solid #000; }
 }

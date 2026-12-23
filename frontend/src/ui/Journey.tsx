@@ -1,12 +1,23 @@
-import type { ReactNode } from 'react'
-import { kg, materialColor, pct } from '../lib/format'
+import type { CSSProperties, ReactNode } from 'react'
+import { kgFine as kg, materialColor, pct, ticks } from '../lib/format'
 
 /**
  * The mass journey: one continuous silhouette read downwards. Its width is the batch's weight,
  * so every loss visibly narrows it. Text sits in a column on the left, at the step it describes.
  */
-export function Journey({ children, label }: { children: ReactNode; label: string }) {
-  return <ol aria-label={label} className="journey">{children}</ol>
+export function Journey({ children, label, scale }: { children: ReactNode; label: string; scale: number }) {
+  const marks = ticks(scale)
+  return (
+    <>
+      <div aria-hidden className="journey-row text-sm text-muted">
+        <span className="border-t-0!" />
+        <div className="relative h-7">
+          {marks.map((t, i) => (scale - t) / scale > 0.05 || i === 0 ? <span key={t} className="tab absolute bottom-0 border-s border-muted ps-1 leading-5" style={{ left: `${(t / scale) * 100}%` }}>{kg(t)}{i === 0 && ' kg'}</span> : null)}
+        </div>
+      </div>
+      <ol aria-label={label} className="journey" style={{ '--tick': `${((marks[1] ?? scale) / scale) * 100}%` } as CSSProperties}>{children}</ol>
+    </>
+  )
 }
 
 const share = (value: number, scale: number) => `${Math.min((value / scale) * 100, 100)}%`
@@ -29,6 +40,7 @@ export function Step({ weight, scale, material, title, detail, guess, sealed, ba
             {[16, 50, 84].map((left) => <span key={left} className="absolute -inset-y-1 w-[clamp(6px,2.2%,18px)] -translate-x-1/2 bg-strap" style={{ left: `${left}%`, boxShadow: '2px 0 0 rgb(0 0 0 / .22), -2px 0 0 rgb(0 0 0 / .12)' }} />)}
           </span>}
         </div>
+        <span aria-hidden className="journey-ticks" />
         {band && <Band {...band} scale={scale} />}
         {children}
       </div>
@@ -40,7 +52,7 @@ export function Step({ weight, scale, material, title, detail, guess, sealed, ba
 export function Band({ low, high, label, scale }: { low: number; high: number; label: string; scale: number }) {
   return (
     <div className="absolute inset-y-0 z-10 border-x-2 border-dashed border-ink bg-ink/10" style={{ left: share(low, scale), width: `max(3px, calc(${share(high, scale)} - ${share(low, scale)}))` }}>
-      <span className="absolute -bottom-0.5 right-full me-1.5 w-max max-w-44 bg-steel px-1.5 text-end text-sm leading-tight max-sm:hidden">{label}</span>
+      <span className="absolute -bottom-0.5 right-full me-1.5 w-max max-w-28 bg-steel px-1.5 text-end text-sm leading-tight max-sm:hidden">{label}</span>
     </div>
   )
 }

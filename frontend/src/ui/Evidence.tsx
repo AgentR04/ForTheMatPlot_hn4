@@ -1,5 +1,5 @@
 import type { S } from '../api/client'
-import { kg, pct } from '../lib/format'
+import { kgFine as kg, pct } from '../lib/format'
 import { MassBar } from './MassBar'
 
 type Numbers = Record<string, number>

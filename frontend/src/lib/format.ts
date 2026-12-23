@@ -14,6 +14,15 @@ export function kg(value: number): string {
   const digits = Math.abs(value) < 100 && !Number.isInteger(value) ? 1 : 0
   return value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: digits })
 }
+/** One decimal at any size, where a reader may subtract one weight from the next. */
+export const kgFine = (value: number) => value.toLocaleString('en-IN', { maximumFractionDigits: 1 })
+/** Round steps for a kilogram axis: about `count` of them, ending at or below `max`. */
+export function ticks(max: number, count = 5): number[] {
+  if (!(max > 0)) return [0]
+  const rough = max / count, power = 10 ** Math.floor(Math.log10(rough))
+  const step = ([1, 2, 5, 10].find((m) => m * power >= rough) ?? 10) * power
+  return Array.from({ length: Math.floor(max / step + 1e-9) + 1 }, (_, i) => +(i * step).toFixed(6))
+}
 /** The exact recorded weight, for tables and documents. */
 export const kgExact = (value: number) => `${value.toLocaleString('en-IN', { maximumFractionDigits: 2 })} kg`
 export const pct = (value: number) => `${value.toLocaleString('en-IN', { maximumFractionDigits: 1 })}%`
