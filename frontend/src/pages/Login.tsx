@@ -58,9 +58,9 @@ export default function Login() {
           <Button type="submit" kind="strap" pending={pending === 'form'} disabled={pending !== null} className="justify-self-start">Sign in</Button>
         </form>
       </div>
-      {demo && (
-        <section aria-labelledby="demo" className="on-bottle relative flex flex-col overflow-hidden bg-bottle pt-8 text-on-bottle">
-          <div className="gutter mt-6 lg:mt-[6.4rem]">
+      <div className={`on-bottle relative flex flex-col overflow-hidden bg-bottle text-on-bottle ${demo ? '' : 'justify-end max-lg:hidden'}`}>
+        {demo && <section aria-labelledby="demo" className="relative z-10 pt-8">
+          <div className="gutter mt-6 lg:mt-[7.7rem]">
             <h2 id="demo" className="head text-2xl">Or try it as one of these people</h2>
             <p className="mt-2 max-w-prose text-on-bottle-muted">The plant, its people and every weight in it are simulated. Anyone can sign in.</p>
           </div>
@@ -76,12 +76,12 @@ export default function Login() {
               </li>
             ))}
           </ul>
-          <Strapped />
-        </section>
-      )}
+        </section>}
+        {/* The sealed bale stands on the panel's floor, taking whatever room the list leaves. */}
+        <div className="relative overflow-hidden max-lg:aspect-[3/2] lg:min-h-48 lg:flex-1">
+          <img src="/bale/sealed.webp" alt="" width={1200} height={800} className="absolute left-[-5%] top-0 w-[110%] max-w-none lg:left-[26%] lg:w-[84%]" />
+        </div>
+      </div>
     </main>
   )
 }
-
-/** Holds the bale scene's place at the foot of the panel. */
-function Strapped() { return null }

@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
+import { createBrowserRouter, RouterProvider } from 'react-router'
 import { queryClient } from './api/client'
 import { Guard } from './app/session'
 import { Shell } from './app/Shell'
@@ -38,7 +38,7 @@ const router = createBrowserRouter([
   { element: <Guard roles={['brand']} />, children: [{ element: <Shell />, children: [
     { path: '/verified', element: page(() => import('./pages/trade/Verified')) },
   ] }] },
-  { path: '/', element: <Navigate to="/login" /> },
+  { path: '/', element: page(() => import('./landing/Landing')) },
 ])
 
 export function App() {
