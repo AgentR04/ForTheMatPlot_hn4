@@ -1,0 +1,9 @@
+{
+  "name": "CircuLens",
+  "short_name": "CircuLens",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ECEFED",
+  "theme_color": "#0E3B2E",
+  "icons": [{ "src": "/mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
