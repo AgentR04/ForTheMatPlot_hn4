@@ -41,6 +41,13 @@ flowchart LR
 Every step is one function and one transaction. The web app, the assistant and WhatsApp all call the
 same functions, so no channel can skip a check.
 
+**Pickups without a connection.** The phone saves each pickup before sending it, with an id that lets the server record it
+once. It also carries the worker who made it. If someone else has signed in on that phone since, the server refuses it and
+the phone keeps it until the first worker is back.
+
+**Time.** Times are stored in UTC. Days, months and batch numbers follow the plant's own clock, set as `PLANT_TZ` in
+`domain.py`.
+
 ## The custody ledger
 
 Each event stores the SHA-256 hash of its own facts and of the event before it. Changing, removing or

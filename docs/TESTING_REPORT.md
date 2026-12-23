@@ -1,14 +1,14 @@
 # Testing report
 
-Last run on 23 December 2026, Windows 11, Python 3.12, PostgreSQL 17. Every figure here came from a command
+Last run on 24 December 2026, Windows 11, Python 3.12, PostgreSQL 17. Every figure here came from a command
 you can repeat.
 
 ## Backend
 
 | Check | Command (in `backend/`) | Result |
 | --- | --- | --- |
-| Tests on SQLite | `python -m pytest` | 92 passed |
-| Tests on PostgreSQL | `TEST_DATABASE_URL=postgresql://… python -m pytest` | 87 passed, before the five newest access tests |
+| Tests on SQLite | `python -m pytest` | 94 passed |
+| Tests on PostgreSQL | `TEST_DATABASE_URL=postgresql://… python -m pytest` | 94 passed |
 | Lint and security rules | `ruff check .` | No findings |
 | First run on an empty folder | `python -m app.prepare` | Tables, models and example plant in 38 s; a second run changes nothing |
 
@@ -22,6 +22,37 @@ What the tests cover:
 - **Mistakes and bad timing.** Wrong order, impossible weights, the same scan sent twice, four people recording one step
   at once.
 - **WhatsApp.** Forged signatures, repeated delivery, and a late YES that must not confirm a newer draft.
+
+## Web app
+
+The browser tests start the production build with a new example plant and use it as people would.
+
+| Check | Command (in `frontend/`) | Result |
+| --- | --- | --- |
+| Types and lint | `npm run build`, `npm run lint` | No findings |
+| Unit tests | `npm test` | 31 passed |
+| Journeys and screens | `npm run e2e` | 96 passed in 4 min 12 s |
+| Known problems in packages | `npm audit` | None |
+
+- **Journeys.** A load goes from a scan on a phone to a passport that a stranger checks and fails to forge. A buyer
+  makes and withdraws a request, and the plant declines one. The assistant writes nothing until someone confirms. A manager adds a bin and a worker,
+  sends one to the other, and downloads the report.
+- **No connection.** A pickup is saved offline on a page opened offline, and is sent exactly once when the connection
+  returns. Signing out clears the plant's data from the phone.
+- **Scanning.** Chromium's fake camera shows a printed bin label, and the app reads it and opens that bin.
+- **Server failures.** Each main screen says that it could not load, and recovers when the server does.
+- **Every screen, for every role**, at 1440 px, 768 px and 375 px, in light and dark: no accessibility findings from axe
+  (WCAG 2.2 AA), no sideways scrolling, and nothing in the browser's error log.
+- **Keyboard**, checked by script on twelve main pages, not part of the suite: Tab reaches every control, and each one shows
+  where the focus is.
+
+## Installing and restoring
+
+| Check | Result |
+| --- | --- |
+| `python run.py setup` in a new clone | Ready in 2 min 13 s |
+| `docker compose up --build` in a new clone | Healthy on PostgreSQL 17 |
+| Back up, delete every container and volume, restore with the README steps | An old passport has the same hash and key, and passes every check |
 
 ## Reading messages
 
@@ -68,8 +99,17 @@ method works on data shaped like the simulator. They say nothing yet about a rea
 | Demo accounts kept working after demo mode was switched off | Refused at sign-in and on every request |
 | A buyer or brand with a phone number could query plant records over WhatsApp | Refused in the shared handler, for every channel |
 | Flooding the sign-in limiter reset everyone's count | Only expired entries are dropped |
+| The production build blocked every map picture, which the development server hid | The map server is now on the allowed list |
+| On a shared phone, one worker's unsent pickup could be sent under another's name if they signed in at that moment | The server compares the two and refuses |
+| A second browser tab kept showing the last person's data after someone else signed in | All fetched data is dropped when the person changes |
+| Work done between midnight and 5:30 am in India was counted on the day before, and sometimes in the month before | Days, months and batch numbers follow the plant's clock |
+| Bin labels were unreadable in dark mode | Labels are always black on white |
 
 ## Not tested
 
 - **WhatsApp against Meta's servers.** It needs a business account. Signed payloads in Meta's format are tested.
 - **Real plant data.** None exists for this project.
+- **Real phones.** Phone screens, the camera page and the offline queue ran in Chromium at phone sizes, not on devices.
+  Voice input was not tested.
+- **Other browsers and screen readers.** Only Chromium was used. Safari, Firefox and screen readers were not tried.
+- **CI.** The workflow has not run, because nothing has been pushed. Its steps were run by hand.

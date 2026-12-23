@@ -2,6 +2,25 @@
 
 Newest first. What changed, and why where it is not obvious.
 
+## 24 December 2026
+
+**New web app.** Built around weight: every bar is drawn to one kilogram scale, yellow straps mean sealed, and red
+hatching means lost. [DESIGN.md](DESIGN.md) has the rules.
+
+- *The passport page checks the seal in the visitor's browser* and invites them to forge the weight, because a green tick
+  from the seller's own server proves little.
+- *Workers' scans are saved on the phone before anything is sent.* Closing the browser halfway cannot lose one, and the
+  server records each scan once.
+- *Map pins do not take keyboard focus.* The list beside the map holds the same facts in reading order.
+
+**Browser tests** on the production build, covering the main journeys and every screen. They found the blocked map tiles
+that development never showed.
+
+**Days follow the plant's clock.** Dates were counted in UTC, so a load weighed in at 2 am in India landed on the day
+before. Times are still stored in UTC; `domain.local` converts them wherever a day or month is counted.
+
+**Restore steps tested.** The README had no step for putting the signing key back. It does now.
+
 ## 23 December 2026
 
 **Tests, evaluation and release files.** Backend suite on SQLite and PostgreSQL. Labelled message sets with a runner.

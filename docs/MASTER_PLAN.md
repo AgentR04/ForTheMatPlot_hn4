@@ -59,22 +59,23 @@ event is detected by verification.
 ### M4 Assistant and channels
 - [x] Message to validated draft to human confirmation to ledger
 - [x] Questions to filter JSON to SQL built in code to grounded answer
-- [ ] WhatsApp webhook with signature check; voice input in the browser
+- [x] WhatsApp webhook with signature check; voice input in the browser
 - [x] Labelled evaluation set in English, Hindi, Marathi and Hinglish
 
 *Accept:* evaluation runs from one command and reports accuracy for rules, model and the combination.
 
 ### M5 Interface
-- [ ] New design system, light and dark, in three languages for workers
-- [ ] Worker, manager, brand and buyer journeys; public passport; landing page with 3D bale
-- [ ] Loading, empty, error and offline states
+- [x] New design system, light and dark, in three languages for workers
+- [x] Worker, manager, brand and buyer journeys; public passport; landing page with 3D bale
+- [x] Loading, empty, error and offline states
 
 *Accept:* every page checked at 375, 768 and 1440 px, keyboard-operable, no console errors, no serious axe findings.
 
 ### M6 Quality and release
-- [ ] Unit, API, database, model and browser tests in CI
-- [ ] Docker image, Compose with PostgreSQL, backup and restore steps
-- [ ] README, architecture, testing report
+- [ ] Unit, API, database, model and browser tests in CI (written, and each step passes by hand; it first runs when the
+  branch is pushed)
+- [x] Docker image, Compose with PostgreSQL, backup and restore steps
+- [x] README, architecture, testing report
 
 *Accept:* a clean clone reaches a working app using only the README.
 

@@ -6,6 +6,14 @@ Recycled plastic and metal pass through many hands. Weights are written on paper
 a buyer has only the seller's word for where a bale came from. CircuLens records each hand-over as it happens, points
 out weights that do not add up, and gives every sold batch a passport that anyone can check in their own browser.
 
+![The landing page: a strapped bale of PET bottles with its tag](docs/screenshots/landing.png)
+
+| Where every kilogram went | A passport that catches a forged weight |
+| --- | --- |
+| ![The manager's overview, with flows from vendors to sold material](docs/screenshots/overview.png) | ![A passport after its weight was changed: three checks fail](docs/screenshots/forged.png) |
+| **A loss that does not add up** | **Pickups in Hindi, with or without a connection** |
+| ![A flag showing 35.4% lost against a normal 13.4%](docs/screenshots/flag.png) | <img src="docs/screenshots/worker-pickups.png" alt="A worker's pickups on a phone, in Hindi" width="260"> |
+
 It began as a hackathon project in four unconnected pieces. This version is one working product.
 
 ## Try it
@@ -88,11 +96,17 @@ docker compose exec -T db pg_dump -U circulens -Fc circulens > plant.dump
 docker compose cp app:/data/signing_key.pem signing_key.pem
 ```
 
-To restore the database into an empty one:
+To restore on a new machine, load both before the app first starts:
 
 ```bash
+docker compose up -d --wait db
 docker compose exec -T db pg_restore -U circulens -d circulens < plant.dump
+docker compose run --rm -T -u root app sh -c \
+  'cat > /data/signing_key.pem && chown plant /data/signing_key.pem && chmod 600 /data/signing_key.pem' < signing_key.pem
+docker compose up -d
 ```
+
+Then open any old passport: it should still pass all four checks.
 
 All settings are described in [backend/.env.example](backend/.env.example).
 
@@ -102,7 +116,7 @@ All settings are described in [backend/.env.example](backend/.env.example).
 | --- | --- |
 | Backend tests | `cd backend`, then `.venv/bin/python -m pytest` (Windows: `.venv\Scripts\python -m pytest`) |
 | Frontend checks | `cd frontend`, then `npm run lint`, `npm test`, `npm run build` |
-| Browser tests | `cd frontend`, then `npm run e2e` |
+| Browser tests | `cd frontend`, then `npm run build` and `npm run e2e`. The first time, also `npx playwright install chromium` |
 | Score the message reader | `cd backend`, then `python -m evals.run` |
 | API reference | <http://localhost:8000/api/docs> |
 
