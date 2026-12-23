@@ -78,7 +78,7 @@ function Targets({ materials, edit }: { materials: S['EprMaterial'][]; edit?: ()
               {m.target_kg !== null && <span className="absolute inset-y-0 left-0 border-2 border-dashed border-muted" style={{ width: at(m.target_kg) }} />}
               <span className="mass-fill absolute inset-y-0 left-0" style={{ width: `max(3px, ${at(m.dispatched_kg)})`, background: materialColor(m.material) }} />
               {m.target_kg !== null && <span className="absolute -inset-y-1.5 w-1 bg-ink" style={{ left: `calc(${at(m.target_kg)} - 4px)` }} />}
-              <span className="num halo absolute top-1/2 -translate-y-1/2 text-[1.6rem]" style={{ left: `calc(${at(m.dispatched_kg)} + 0.6rem)`, ...(m.dispatched_kg / scale > 0.8 ? { left: 'auto', right: `calc(100% - ${at(m.dispatched_kg)} + 0.6rem)`, color: '#fff', textShadow: 'none' } : {}) }}>{kg(m.dispatched_kg)}</span>
+              <span className="num halo absolute top-1/2 -translate-y-1/2 text-[1.6rem]" style={{ left: `calc(${at(m.dispatched_kg)} + 0.6rem)`, ...(m.dispatched_kg / scale > 0.8 ? { left: 'auto', right: `calc(100% - ${at(m.dispatched_kg)} + 0.6rem)`, color: 'var(--steel)', textShadow: 'none' } : {}) }}>{kg(m.dispatched_kg)}</span>
             </div>
           </li>)
       })}</ul>

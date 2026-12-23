@@ -10,7 +10,7 @@ const LOOK: Record<Spot['kind'], string> = {
   buyer: 'background:var(--m-oil);width:15px;height:15px;border:2px solid var(--steel);transform:rotate(45deg)',
 }
 
-/** The lists beside the map hold the same information, so the map itself is not the only way to it. */
+/** Pins answer to a pointer only: the list beside the map has everything on them, in reading order. */
 export default function PlantMap({ spots, selected, select }: { spots: Spot[]; selected: string | null; select: (id: string) => void }) {
   const node = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map>(null)
@@ -20,7 +20,7 @@ export default function PlantMap({ spots, selected, select }: { spots: Spot[]; s
 
   useEffect(() => {
     if (!node.current) return
-    const m = L.map(node.current, { scrollWheelZoom: false, zoomControl: true }).setView([19.07, 72.9], 11)
+    const m = L.map(node.current, { scrollWheelZoom: false, zoomControl: true })
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 18, className: 'map-tiles' }).addTo(m)
     map.current = m
     const pinned = pins.current
@@ -29,17 +29,17 @@ export default function PlantMap({ spots, selected, select }: { spots: Spot[]; s
 
   useEffect(() => {
     const m = map.current
-    if (!m) return
+    if (!m || !spots.length) return
     pins.current.forEach((p) => p.remove()); pins.current.clear()
     for (const s of spots) {
       const icon = L.divIcon({ className: '', iconSize: [26, 26], html: `<span style="position:absolute;inset:0;margin:auto;${LOOK[s.kind]};${s.color ? `background:${s.color}` : ''}"></span>` })
-      const pin = L.marker([s.lat, s.lng], { icon, title: s.name, alt: s.name, zIndexOffset: s.kind === 'plant' ? 1000 : 0 }).addTo(m)
+      const pin = L.marker([s.lat, s.lng], { icon, title: s.name, keyboard: false, zIndexOffset: s.kind === 'plant' ? 1000 : 0 }).addTo(m)
       const tip = document.createElement('span')
       tip.textContent = s.name  // names are typed by people: text, never HTML
       pin.bindTooltip(tip, { direction: 'top', offset: [0, -10], className: 'map-tip' }).on('click', () => { if (s.kind !== 'plant') choose.current(s.id) })
       pins.current.set(s.id, pin)
     }
-    if (spots.length) m.fitBounds(L.latLngBounds(spots.map((s) => [s.lat, s.lng])), { padding: [36, 36], maxZoom: 13, animate: false })
+    m.fitBounds(L.latLngBounds(spots.map((s) => [s.lat, s.lng])), { padding: [36, 36], maxZoom: 13, animate: false })
   }, [spots])
 
   useEffect(() => {

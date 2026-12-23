@@ -81,7 +81,7 @@ def create_app() -> FastAPI:
             "camera=(self), geolocation=(self), microphone=(self)")
         if not request.url.path.startswith("/api/docs"):
             response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; img-src 'self' data: blob: https://*.tile.openstreetmap.org; "
+                "default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; "
                 "style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; "
                 "connect-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'")
         if s.secure_cookies:

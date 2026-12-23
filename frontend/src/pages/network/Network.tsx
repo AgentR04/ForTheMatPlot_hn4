@@ -24,7 +24,8 @@ export default function Network() {
   const [assigning, setAssigning] = useState<S['BinOut'] | null>(null)
 
   const spots = useMemo(() => {
-    const plant = config.data?.plant as { name: string; lat: number; lng: number } | undefined
+    if (!vendors.data || !bins.data || !buyers.data || !config.data) return []  // draw once, already in the right place
+    const plant = config.data.plant as { name: string; lat: number; lng: number } | undefined
     const from = (rows: { id: string; name: string; lat: number; lng: number; active: boolean; material?: S['Material'] }[] | undefined, kind: Spot['kind']): Spot[] => rows?.filter((r) => r.active).map((r) => ({ id: r.id, name: r.name, lat: r.lat, lng: r.lng, kind, color: r.material && materialColor(r.material) })) ?? []
     return [...(plant ? [{ id: 'plant', kind: 'plant' as const, name: plant.name, lat: plant.lat, lng: plant.lng }] : []),
       ...(tab === 'vendors' ? from(vendors.data, 'vendor') : tab === 'bins' ? from(bins.data, 'bin') : tab === 'buyers' ? from(buyers.data, 'buyer') : [...from(vendors.data, 'vendor'), ...from(bins.data, 'bin')])]
