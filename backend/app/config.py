@@ -1,0 +1,59 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_DIR / ".env", env_prefix="CIRCULENS_", extra="ignore"
+    )
+
+    database_url: str = f"sqlite:///{(BACKEND_DIR / 'data' / 'circulens.db').as_posix()}"
+    data_dir: Path = BACKEND_DIR / "data"
+    public_url: str = "http://localhost:5173"
+    static_dir: Path = BACKEND_DIR.parent / "frontend" / "dist"
+    log_level: str = "INFO"
+
+    # Demo mode seeds an example plant and shows one-click accounts on the sign-in page.
+    demo: bool = False
+    secure_cookies: bool = False
+    session_days: int = 7
+
+    # Ed25519 private key (PEM). If empty, a key is created in data_dir on first use.
+    signing_key_pem: str = ""
+
+    # Any OpenAI-compatible chat endpoint. The default is a local Ollama.
+    llm_enabled: bool = True
+    llm_base_url: str = "http://localhost:11434/v1"
+    llm_model: str = "qwen2.5:3b"
+    llm_api_key: str = ""
+    llm_timeout_s: float = 20.0
+
+    # WhatsApp Business Cloud API. The channel stays off until all four are set.
+    whatsapp_token: str = ""
+    whatsapp_phone_id: str = ""
+    whatsapp_verify_token: str = ""
+    whatsapp_app_secret: str = ""
+
+    auditor_interval_hours: float = 4.0
+
+    @property
+    def whatsapp_configured(self) -> bool:
+        return all(
+            (
+                self.whatsapp_token,
+                self.whatsapp_phone_id,
+                self.whatsapp_verify_token,
+                self.whatsapp_app_secret,
+            )
+        )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    settings = Settings()
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    return settings
