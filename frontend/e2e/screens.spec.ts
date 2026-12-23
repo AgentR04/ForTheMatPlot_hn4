@@ -48,3 +48,18 @@ test('each role is kept to its own screens', async ({ page, context }) => {
   await page.goto('/reports')
   await expect(page).toHaveURL(/\/pickups$/)
 })
+
+for (const [who, path] of [['manager', '/overview'], ['manager', '/intake'], ['manager', '/batches'], ['manager', '/batches/OPEN'], ['manager', '/flags'], ['manager', '/reports'], ['manager', '/network'], ['manager', '/model'], ['buyer', '/lots'], ['buyer', '/purchases'], ['brand', '/verified'], [null, '/passport/SEALED']] as [Who | null, string][]) {
+  test(`${path} says so when the server fails, and recovers`, async ({ page, context }) => {
+    if (who) await signIn(context, who)
+    let down = true
+    await context.route(/\/api\/(?!me$|config$|login$)/, (route) => down ? route.fulfill({ status: 503, contentType: 'text/plain', body: 'down' }) : route.fallback())
+    await page.goto(path.replace('OPEN', ids.OPEN).replace('SEALED', ids.SEALED))
+    const retry = page.getByRole('main').getByRole('button', { name: 'Try again' })
+    await expect(retry.first()).toBeVisible({ timeout: 20_000 })
+    down = false
+    // A page can hold several failed parts. Pressing each one must bring all of them back.
+    while (await retry.count()) { await retry.first().click(); await page.waitForTimeout(400) }
+    await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible()
+  })
+}

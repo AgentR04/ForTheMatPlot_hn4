@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { defineConfig } from '@playwright/test'
 
-const PORT = 8123
+const PORT = Number(process.env.E2E_PORT ?? 8123)
 const local = ['../backend/.venv/Scripts/python.exe', '../backend/.venv/bin/python'].find((p) => existsSync(p))
 export default defineConfig({
   testDir: 'e2e',

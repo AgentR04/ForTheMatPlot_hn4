@@ -17,7 +17,7 @@ from .models import User
 
 def main() -> None:
     command.upgrade(Config(Path(__file__).parent.parent / "alembic.ini"), "head")
-    if ml.info() is None:
+    if not (get_settings().data_dir / "models.joblib").exists():
         print("Training the yield and fault models on simulated runs (about 20 seconds).")
         ml.train()
     with SessionLocal() as db:
