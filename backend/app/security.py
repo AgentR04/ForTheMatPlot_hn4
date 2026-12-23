@@ -1,7 +1,7 @@
 import hashlib
 import secrets
 import time
-from collections import defaultdict, deque
+from collections import deque
 from datetime import timedelta
 
 from argon2 import PasswordHasher
@@ -37,19 +37,24 @@ class Throttle:
     # ponytail: per-process memory. Move to the database if more than one web process runs.
     def __init__(self, limit: int, window_s: int):
         self.limit, self.window = limit, window_s
-        self.hits: dict[str, deque[float]] = defaultdict(deque)
+        self.hits: dict[str, deque[float]] = {}
+
+    def _recent(self, key: str) -> deque[float]:
+        hits = self.hits.get(key, deque())
+        while hits and hits[0] < time.monotonic() - self.window:
+            hits.popleft()
+        return hits
 
     def check(self, key: str, limit: int | None = None) -> None:
-        now, hits = time.monotonic(), self.hits[key]
-        while hits and hits[0] < now - self.window:
-            hits.popleft()
+        hits = self._recent(key)
         if len(hits) >= (limit or self.limit):
             raise TooManyAttempts("Too many attempts. Wait a minute and try again.")
 
     def hit(self, key: str) -> None:
         if len(self.hits) > 10_000:
-            self.hits.clear()
-        self.hits[key].append(time.monotonic())
+            # Only drop what has expired. Clearing everything would let someone reset their count.
+            self.hits = {k: v for k in list(self.hits) if (v := self._recent(k))}
+        self.hits.setdefault(key, deque()).append(time.monotonic())
 
 
 login_failures = Throttle(limit=8, window_s=60)
@@ -60,17 +65,23 @@ def _digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _allowed(user: User) -> bool:
+    # The demo password is public, so those accounts stop working the moment demo mode is off.
+    demo_account = user.email.endswith("@demo.circulens.app")
+    return user.active and (get_settings().demo or not demo_account)
+
+
 def login(db: Session, email: str, password: str, client: str) -> tuple[User, str]:
     email = email.strip().lower()
     # Tight per person and address together. An outsider guessing at someone's email must not be
     # able to lock them out, so the limit for the email alone is far higher.
-    limits = {f"pair:{email}:{client}": 8, f"ip:{client}": 40, f"email:{email}": 200}
+    limits = {f"ip:{client}": 40, f"pair:{email}:{client}": 8, f"email:{email}": 200}
     for key, limit in limits.items():
         login_failures.check(key, limit)
     user = db.scalar(select(User).where(User.email == email))
     try:
         _hasher.verify(user.password_hash if user else _DUMMY_HASH, password)
-        ok = user is not None and user.active
+        ok = user is not None and _allowed(user)
     except Argon2Error:
         ok = False
     if not ok:
@@ -95,7 +106,7 @@ def current_user(
     db: Session = Depends(get_db), token: str | None = Cookie(None, alias=COOKIE)
 ) -> User:
     row = db.get(AuthSession, _digest(token)) if token else None
-    if row is None or row.expires_at < utcnow() or not row.user.active:
+    if row is None or row.expires_at < utcnow() or not _allowed(row.user):
         raise Unauthenticated("Sign in to continue.")
     return row.user
 

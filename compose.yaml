@@ -2,13 +2,18 @@
 services:
   app:
     build: .
-    ports: ["8000:8000"]
+    # Reachable from this machine only, because demo mode has public sign-ins. Put an HTTPS proxy in
+    # front to serve other people, and set CIRCULENS_DEMO=false.
+    ports: ["127.0.0.1:8000:8000"]
     depends_on:
       db: { condition: service_healthy }
     environment:
       CIRCULENS_DEMO: ${CIRCULENS_DEMO:-true}
       CIRCULENS_DATABASE_URL: postgresql://circulens:${POSTGRES_PASSWORD:-circulens-local}@db:5432/circulens
       CIRCULENS_PUBLIC_URL: ${CIRCULENS_PUBLIC_URL:-http://localhost:8000}
+      # Address of the proxy in front, if any. Without it every visitor shares one sign-in limit.
+      # Never "*" while the port can be reached directly: callers could then fake their address.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
       CIRCULENS_SECURE_COOKIES: ${CIRCULENS_SECURE_COOKIES:-false}
       # Uses Ollama on your machine if it is running. Without it, the assistant reads by rules.
       CIRCULENS_LLM_BASE_URL: ${CIRCULENS_LLM_BASE_URL:-http://host.docker.internal:11434/v1}

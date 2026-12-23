@@ -2,6 +2,8 @@ import pytest
 from conftest import ok, sign_in
 from fastapi.testclient import TestClient
 
+from app import security
+from app.config import get_settings
 from app.main import app
 
 OPEN = {("POST", "/api/login"), ("POST", "/api/logout"), ("GET", "/api/config"),
@@ -64,6 +66,25 @@ def test_guessing_is_slowed_without_locking_the_owner_out(plant):
              for i in range(9)]
     assert codes == [401] * 8 + [429]
     sign_in("manager")  # from another address, still works
+
+
+def test_flooding_the_limiter_does_not_reset_it():
+    t = security.Throttle(limit=2, window_s=60)
+    t.hit("me")
+    t.hit("me")
+    for i in range(10_050):
+        t.hit(f"noise-{i}")
+    with pytest.raises(security.TooManyAttempts):
+        t.check("me")
+
+
+def test_demo_accounts_stop_working_when_demo_is_off(manager, anyone, monkeypatch):
+    monkeypatch.setattr(get_settings(), "demo", False)
+    assert manager.get("/api/me").status_code == 401
+    r = anyone.post("/api/login", json={"email": "manager@demo.circulens.app",
+                                        "password": "circulens-demo"})
+    assert r.status_code == 401
+    assert ok(anyone.get("/api/config"))["demo_password"] is None
 
 
 def test_other_sites_cannot_write(manager):
