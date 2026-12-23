@@ -190,3 +190,12 @@
   .bale-tag { width: 80mm; padding: 0; }
   .bale-tag > div { border: 1px solid #000; }
 }
+
+@layer components {
+  .batch-row { display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; }
+  @media (min-width: 768px) { .batch-row { grid-template-columns: 4.2rem 13rem minmax(0, 1fr) 10.5rem; column-gap: 1.25rem; } }
+  .weigh::-webkit-inner-spin-button, .weigh::-webkit-outer-spin-button, .input-kg::-webkit-inner-spin-button, .input-kg::-webkit-outer-spin-button { appearance: none; }
+  .weigh, .input-kg { appearance: textfield; }
+  /* Fields on the green panel keep paper-coloured boxes; only their labels change. */
+  .weigh-side { --muted: var(--on-bottle-muted); --loss: var(--strap); }
+}

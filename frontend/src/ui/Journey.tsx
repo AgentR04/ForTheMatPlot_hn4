@@ -5,17 +5,17 @@ import { kgFine as kg, materialColor, pct, ticks } from '../lib/format'
  * The mass journey: one continuous silhouette read downwards. Its width is the batch's weight,
  * so every loss visibly narrows it. Text sits in a column on the left, at the step it describes.
  */
-export function Journey({ children, label, scale }: { children: ReactNode; label: string; scale: number }) {
-  const marks = ticks(scale)
+export function Journey({ children, label, scale }: { children: ReactNode; label: string; scale?: number }) {
+  const marks = ticks(scale ?? 0)
   return (
     <>
-      <div aria-hidden className="journey-row text-sm text-muted">
+      {scale !== undefined && <div aria-hidden className="journey-row text-sm text-muted">
         <span className="border-t-0!" />
         <div className="relative h-7">
           {marks.map((t, i) => (scale - t) / scale > 0.05 || i === 0 ? <span key={t} className="tab absolute bottom-0 border-s border-muted ps-1 leading-5" style={{ left: `${(t / scale) * 100}%` }}>{kg(t)}{i === 0 && ' kg'}</span> : null)}
         </div>
-      </div>
-      <ol aria-label={label} className="journey" style={{ '--tick': `${((marks[1] ?? scale) / scale) * 100}%` } as CSSProperties}>{children}</ol>
+      </div>}
+      <ol aria-label={label} className="journey" style={{ '--tick': scale ? `${((marks[1] ?? scale) / scale) * 100}%` : '200%' } as CSSProperties}>{children}</ol>
     </>
   )
 }

@@ -12,6 +12,9 @@ const router = createBrowserRouter([
   { path: '/login', element: page(() => import('./pages/Login')) },
   { element: <Guard roles={['manager']} />, children: [{ element: <Shell />, children: [
     { path: '/overview', element: page(() => import('./pages/Overview')) },
+    { path: '/intake', element: page(() => import('./pages/Intake')) },
+    { path: '/batches', element: page(() => import('./pages/Batches')) },
+    { path: '/flags', element: page(() => import('./pages/Flags')) },
     { path: '/batches/:id', element: page(() => import('./pages/batch/Batch')) },
   ] }] },
   { path: '/', element: <Navigate to="/login" /> },

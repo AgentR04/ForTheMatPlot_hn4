@@ -40,7 +40,7 @@ export function ReviewForm({ flag, onDone, noteRef, verdict, setVerdict }: {
         {(c) => <textarea {...c} ref={noteRef} name="note" required minLength={3} maxLength={500} rows={2} className="input" />}
       </Field>
       <FormError error={send.error} fields={['note']} />
-      <Button type="submit" pending={send.isPending} className="justify-self-start">Record the review</Button>
+      <Button type="submit" kind={noteRef ? 'strap' : 'plain'} pending={send.isPending} className="justify-self-start">Record the review</Button>
     </form>
   )
 }

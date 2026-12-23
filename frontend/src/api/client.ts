@@ -1,4 +1,5 @@
 import { QueryClient, useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import { useToast } from '../ui/kit'
 import type { components, paths } from './schema'
 
 export type S = components['schemas']
@@ -91,11 +92,13 @@ export function useApi<P extends PathsWith<'get'>>(
 /** Any write can move weights, flags and totals, so every list on screen is refreshed after one. */
 export function useSend<M extends 'post' | 'put' | 'patch', P extends PathsWith<M>>(method: M, path: P) {
   const client = useQueryClient()
+  const toast = useToast()
   const refresh = () => client.invalidateQueries({ predicate: (q) => q.queryKey[0] !== '/api/config' })
   return useMutation<Ok<Op<P, M>>, ApiError, Options<P, M>>({
     mutationFn: (options) => call(method, path, options),
-    onSuccess: refresh,
-    // 409 means someone else got there first: keep the message, show the current state.
-    onError: (error) => { if (error.status === 409) void refresh() },
+    // Not awaited: the refresh can unmount the form that called, and its own onSuccess would then never run.
+    onSuccess: () => { void refresh() },
+    // 409 means someone else got there first. The refresh may replace the form, so the reason goes in a toast.
+    onError: (error) => { if (error.status === 409) { toast(error.message); void refresh() } },
   })
 }
