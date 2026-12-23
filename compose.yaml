@@ -1,0 +1,33 @@
+# docker compose up --build, then open http://localhost:8000
+services:
+  app:
+    build: .
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      CIRCULENS_DEMO: ${CIRCULENS_DEMO:-true}
+      CIRCULENS_DATABASE_URL: postgresql://circulens:${POSTGRES_PASSWORD:-circulens-local}@db:5432/circulens
+      CIRCULENS_PUBLIC_URL: ${CIRCULENS_PUBLIC_URL:-http://localhost:8000}
+      CIRCULENS_SECURE_COOKIES: ${CIRCULENS_SECURE_COOKIES:-false}
+      # Uses Ollama on your machine if it is running. Without it, the assistant reads by rules.
+      CIRCULENS_LLM_BASE_URL: ${CIRCULENS_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["app-data:/data"]   # holds the passport signing key: back it up
+    restart: unless-stopped
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: circulens
+      POSTGRES_DB: circulens
+      # Not published outside this network. Set your own for anything but a local trial.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-circulens-local}
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U circulens"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+volumes:
+  app-data:
+  db-data:
