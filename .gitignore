@@ -1,0 +1,30 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# local data
+backend/data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# tooling
+.playwright-mcp/
+.vscode/
+.idea/
+.DS_Store
