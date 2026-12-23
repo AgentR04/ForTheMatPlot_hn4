@@ -75,6 +75,22 @@ test('a buyer asks for a lot, and can take it back', async ({ page, context }) =
   await expect(waiting).toHaveCount(before - 1)
 })
 
+test('the plant declines a request, and the buyer sees it', async ({ browser }) => {
+  const plant = await browser.newContext(), trade = await browser.newContext()
+  await signIn(plant, 'manager'); await signIn(trade, 'buyer')
+  const lots = await (await trade.request.get('/api/lots')).json() as { batch_id: string; requested: boolean; blocked_reason: string | null; fit: { blocked_reason: string | null } }[]
+  let id = ''
+  for (const lot of [...lots].reverse()) if ((await trade.request.post('/api/requests', { data: { batch_id: lot.batch_id } })).status() === 201) { id = lot.batch_id; break }
+  expect(id).toBeTruthy()
+  const page = await plant.newPage()
+  await page.goto(`/batches/${id}`)
+  await page.getByRole('button', { name: 'Decline' }).click()
+  await expect(page.getByText(/^Declined .*request$/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Decline' })).toBeHidden()
+  const mine = await (await trade.request.get('/api/requests')).json() as { batch_id: string; status: string }[]
+  expect(mine.find((r) => r.batch_id === id)?.status).toBe('DECLINED')
+})
+
 test('the assistant records nothing until a person confirms', async ({ page, context }) => {
   await signIn(context, 'manager')
   const count = async () => (await (await context.request.get('/api/batches?q=Mehta&limit=1')).json() as { total: number }).total
