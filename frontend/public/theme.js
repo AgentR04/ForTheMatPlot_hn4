@@ -3,4 +3,4 @@ try {
   var t = localStorage.getItem('theme')
   if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches))
     document.documentElement.dataset.theme = 'dark'
-} catch (e) { /* storage blocked: light theme */ }
+} catch { /* storage blocked: light theme */ }
