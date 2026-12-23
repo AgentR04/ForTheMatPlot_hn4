@@ -57,6 +57,8 @@ The landing page draws the bale in three.js from code, with no model files. [ite
 shapes the bottles and stacks the piles. [scene.ts](../frontend/src/landing/scene.ts) lights and moves them.
 
 - It loads after the page, on the landing page only, and draws only while something is moving and in view.
+- Everything stays inside the canvas at every moment. Each view in `scene.ts` says how wide and tall its subject is.
+- Phones get 60% of the items at a larger size, and the pixel ratio is capped at 1.5.
 - Reduced motion, data saving and browsers without WebGL get the four pictures in `frontend/public/bale` instead. The
   sign-in page uses one of them too. If the bale changes, render those again from the same scene.
 - The camera sees the front, the left end and the top. The other sides are thinly filled, so do not turn it round.

@@ -122,8 +122,7 @@ function Story({ steps, fail }: { steps: ReactNode[]; fail: () => void }) {
       return sections.length - 1
     }
     const size = () => {
-      const wide = innerWidth >= 1024
-      scene?.resize(box.clientWidth, box.clientHeight, ratio, wide ? { x: 0.68, y: 0.44, room: 0.6, roomH: 0.8 } : { x: 0.5, y: 0.43, room: 0.92, roomH: 0.72 })
+      scene?.resize(box.clientWidth, box.clientHeight, ratio, innerWidth >= 1024 ? 'wide' : 'phone')
     }
     const tick = (now: number) => {
       frame = 0
@@ -145,8 +144,9 @@ function Story({ steps, fail }: { steps: ReactNode[]; fail: () => void }) {
     const lose = (e: Event) => { e.preventDefault(); onFail.current() }
     const resized = new ResizeObserver(() => { size(); wake() }), visible = new IntersectionObserver(([entry]) => { seen = entry!.isIntersecting; if (seen) wake() })
 
-    import('./scene').then(({ createScene }) => stopped ? undefined : createScene(el, { kg: String(PRESSED), dark })).then((made) => {
+    import('./scene').then(({ createScene }) => stopped ? undefined : createScene(el, { kg: String(PRESSED), dark, lite: innerWidth < 768 })).then(async (made) => {
       if (!made) return
+      if (!stopped) await made.warm()
       if (stopped) return made.dispose()
       scene = made; size(); at = -1; tick(performance.now()); setReady(true)
       resized.observe(box); visible.observe(box)
@@ -162,7 +162,7 @@ function Story({ steps, fail }: { steps: ReactNode[]; fail: () => void }) {
   return (
     <div ref={track} className="relative">
       <div ref={stage} className="sticky top-0 z-10 h-[56svh] overflow-hidden bg-steel max-lg:border-b max-lg:border-line lg:h-dvh">
-        <img src="/bale/sealed.webp" alt="" fetchPriority="high" width={1200} height={800} className={`absolute left-1/2 top-[43%] w-[102%] max-w-none -translate-x-1/2 -translate-y-1/2 transition-opacity duration-500 lg:left-[68%] lg:top-[44%] lg:w-[66.7%] ${ready ? 'opacity-0' : ''}`} />
+        <img src="/bale/sealed.webp" alt="" fetchPriority="high" width={1200} height={800} className={`absolute left-1/2 top-[42%] w-[102%] max-w-none -translate-x-1/2 -translate-y-1/2 transition-opacity duration-500 lg:left-[68%] lg:top-[44%] lg:w-[66.7%] ${ready ? 'opacity-0' : ''}`} />
         <canvas key={String(dark)} ref={canvas} aria-hidden className={`absolute inset-0 size-full transition-opacity duration-500 ${ready ? '' : 'opacity-0'}`} />
         <div className="absolute inset-x-0 bottom-0 lg:hidden"><Weight step={step} /></div>
       </div>
