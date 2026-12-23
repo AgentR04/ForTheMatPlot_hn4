@@ -9,6 +9,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from . import security
 from .assistant import service
 from .assistant.parser import NO, YES, normalise
 from .config import get_settings
@@ -53,7 +54,7 @@ def respond(message_id: str, phone: str, text: str, sent: datetime) -> str | Non
             return None
         digits = phone.lstrip("+")
         user = db.scalar(select(User).where(User.phone.in_([digits, f"+{digits}"]), User.active))
-        if user is None:
+        if user is None or not security.account_allowed(user):
             return "This number is not registered. Ask your plant manager to add it."
         word = normalise(text).strip(" .!")
         try:

@@ -65,10 +65,19 @@ def _digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _allowed(user: User) -> bool:
+def account_allowed(user: User) -> bool:
     # The demo password is public, so those accounts stop working the moment demo mode is off.
     demo_account = user.email.endswith("@demo.circulens.app")
     return user.active and (get_settings().demo or not demo_account)
+
+
+def refuse_demo_data(db: Session) -> None:
+    """A demo database must not become a real plant: anyone could have added accounts to it, and
+    its simulated custody events can never be deleted."""
+    if not get_settings().demo and db.scalar(
+            select(User.id).where(User.email.endswith("@demo.circulens.app")).limit(1)):
+        raise RuntimeError("This database holds the example plant, but CIRCULENS_DEMO is false. "
+                           "Use a new, empty database for a real plant.")
 
 
 def login(db: Session, email: str, password: str, client: str) -> tuple[User, str]:
@@ -81,7 +90,7 @@ def login(db: Session, email: str, password: str, client: str) -> tuple[User, st
     user = db.scalar(select(User).where(User.email == email))
     try:
         _hasher.verify(user.password_hash if user else _DUMMY_HASH, password)
-        ok = user is not None and _allowed(user)
+        ok = user is not None and account_allowed(user)
     except Argon2Error:
         ok = False
     if not ok:
@@ -106,7 +115,7 @@ def current_user(
     db: Session = Depends(get_db), token: str | None = Cookie(None, alias=COOKIE)
 ) -> User:
     row = db.get(AuthSession, _digest(token)) if token else None
-    if row is None or row.expires_at < utcnow() or not _allowed(row.user):
+    if row is None or row.expires_at < utcnow() or not account_allowed(row.user):
         raise Unauthenticated("Sign in to continue.")
     return row.user
 

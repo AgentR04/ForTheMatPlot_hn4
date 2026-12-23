@@ -1,8 +1,10 @@
+from datetime import UTC, datetime
+
 import pytest
 from conftest import ok, sign_in
 from fastapi.testclient import TestClient
 
-from app import security
+from app import security, whatsapp
 from app.config import get_settings
 from app.main import app
 
@@ -85,6 +87,16 @@ def test_demo_accounts_stop_working_when_demo_is_off(manager, anyone, monkeypatc
                                         "password": "circulens-demo"})
     assert r.status_code == 401
     assert ok(anyone.get("/api/config"))["demo_password"] is None
+    now = datetime.now(UTC)
+    assert "not registered" in whatsapp.respond("demo-off", "919800000001", "hello", now)
+
+
+def test_a_demo_database_cannot_become_a_real_plant(plant, monkeypatch):
+    with TestClient(app) as c:
+        ok(c.get("/healthz"))
+    monkeypatch.setattr(get_settings(), "demo", False)
+    with pytest.raises(RuntimeError, match="example plant"), TestClient(app):
+        pass
 
 
 def test_other_sites_cannot_write(manager):

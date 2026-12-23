@@ -14,10 +14,10 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 
-from . import auditor
+from . import auditor, security
 from .api import router
 from .config import get_settings
-from .db import engine
+from .db import SessionLocal, engine
 from .errors import DomainError
 
 log = logging.getLogger("circulens")
@@ -34,6 +34,8 @@ class JsonFormatter(logging.Formatter):
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    with SessionLocal() as db:
+        security.refuse_demo_data(db)
     task = None
     if get_settings().auditor_interval_hours > 0:
         task = asyncio.create_task(auditor.loop())

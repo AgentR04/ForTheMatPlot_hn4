@@ -7,8 +7,8 @@ you can repeat.
 
 | Check | Command (in `backend/`) | Result |
 | --- | --- | --- |
-| Tests on SQLite | `python -m pytest` | 89 passed |
-| Tests on PostgreSQL | `TEST_DATABASE_URL=postgresql://… python -m pytest` | 87 passed, before the two newest sign-in tests |
+| Tests on SQLite | `python -m pytest` | 90 passed |
+| Tests on PostgreSQL | `TEST_DATABASE_URL=postgresql://… python -m pytest` | 87 passed, before the three newest sign-in tests |
 | Lint and security rules | `ruff check .` | No findings |
 | First run on an empty folder | `python -m app.prepare` | Tables, models and example plant in 38 s; a second run changes nothing |
 
