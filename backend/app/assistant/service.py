@@ -10,7 +10,7 @@ from .. import custody, ml
 from ..config import get_settings
 from ..db import utcnow
 from ..domain import MATERIALS, kg
-from ..errors import Conflict, DomainError, NotFound
+from ..errors import Conflict, DomainError, Forbidden, NotFound
 from ..models import (
     AssistantTurn,
     Batch,
@@ -229,6 +229,9 @@ def _bare_number(text: str) -> float | None:
 
 def handle(db: Session, user: User, text: str, channel: str = Channel.WEBCHAT,
            external_id: str | None = None) -> AssistantTurn:
+    # Checked here, not only on the web route, so that no channel can skip it.
+    if Role(user.role) not in ACTIONS:
+        raise Forbidden("Your account does not have access to the assistant.")
     started = time.perf_counter()
     vendors = dict(db.execute(select(Vendor.id, Vendor.name).where(Vendor.active)).all())
     partners = dict(db.execute(select(Partner.id, Partner.name).where(Partner.active)).all())
@@ -257,7 +260,7 @@ def handle(db: Session, user: User, text: str, channel: str = Channel.WEBCHAT,
         elif r.intent == "QUERY" and (r.metric or r.material or r.vendor_id):
             reply = queries.run(db, r)
         else:
-            reply = {"kind": "answer", "text": HELP.get(role, "Ask about a batch by its number.")}
+            reply = {"kind": "answer", "text": HELP[role]}
     except NotFound as exc:
         reply = {"kind": "refused", "text": exc.message}
     turn = AssistantTurn(

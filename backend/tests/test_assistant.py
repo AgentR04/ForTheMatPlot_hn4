@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from app import whatsapp
 from app.assistant import llm, service
 from app.assistant.parser import Reading, read
-from app.models import Batch
+from app.models import Batch, User
 from evals.run import NOW, P, V
 
 
@@ -153,6 +153,17 @@ def test_late_yes_does_not_confirm_a_newer_draft(anyone, sent, db):
     assert "nothing waiting" in sent[-1] and count(db) == before
     ok(hook(anyone, "no"))
     assert "Nothing was recorded" in sent[-1]
+
+
+@pytest.mark.parametrize(("who", "phone"), [("buyer", "919800000008"), ("brand", "919800000009")])
+def test_whatsapp_gives_outsiders_no_plant_records(anyone, sent, db, who, phone):
+    user = db.scalar(select(User).where(User.email == f"{who}@demo.circulens.app"))
+    user.phone = phone
+    db.commit()
+    for text in ("Which vendor had the most loss?", "What is in stock?", "Where is B-20261201-7K3Q?",
+                 "How much will I get from 500 kg PET?"):
+        ok(hook(anyone, text, phone=phone))
+    assert set(sent) == {"Your account does not have access to the assistant."}
 
 
 def test_whatsapp_unknown_number(anyone, sent):
