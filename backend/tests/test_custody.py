@@ -108,6 +108,12 @@ def test_same_scan_twice_is_one_pickup(worker):
     assert first["id"] == second["id"]
 
 
+def test_queued_scan_is_not_recorded_under_another_worker(worker):
+    me = ok(worker.get("/api/me"))["id"]
+    assert scan(worker, worker_id=me + 1).status_code == 401
+    ok(scan(worker, worker_id=me))
+
+
 def test_scan_far_from_bin_is_flagged(worker, manager):
     p = ok(scan(worker, lat=19.30, lng=72.90))
     assert p["distance_m"] > 15_000

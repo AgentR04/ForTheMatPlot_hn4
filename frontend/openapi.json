@@ -5604,6 +5604,18 @@
       ],
       "title": "Collected At",
       "description": "When the scan happened, if it was sent later from an offline queue."
+     },
+     "worker_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Worker Id",
+      "description": "Who made the scan. Refused if someone else is signed in now."
      }
     },
     "additionalProperties": false,

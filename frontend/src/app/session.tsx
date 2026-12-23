@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { ApiError, call, type S } from '../api/client'
+import { ApiError, call, queryClient, type S } from '../api/client'
 import { Failed, Loading } from '../ui/kit'
 
 export type User = S['UserOut']
@@ -10,8 +10,14 @@ export const HOME: Record<Role, string> = { manager: '/overview', worker: '/pick
 const LAST_USER = 'circulens-user'
 export function rememberUser(user: User | null) {
   if (user) localStorage.setItem(LAST_USER, JSON.stringify(user))
-  else localStorage.removeItem(LAST_USER)
+  else {
+    localStorage.removeItem(LAST_USER)
+    // What the plant sent this person goes too. Unsent pickups stay: they are the only record of a real load.
+    Object.keys(localStorage).filter((key) => /^circulens-(pickups-|bins$)/.test(key)).forEach((key) => localStorage.removeItem(key))
+  }
 }
+// Signing in or out in one tab changes who every other tab is acting for.
+addEventListener('storage', (event) => { if (event.key === LAST_USER || event.key === null) void queryClient.invalidateQueries({ queryKey: ['session'] }) })
 
 /** Null means signed out. Offline, a worker keeps the account last seen on this phone. */
 /** Public pages pass `probe: false`: without a remembered sign-in there is nothing to ask the server. */

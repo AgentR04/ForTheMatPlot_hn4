@@ -252,6 +252,10 @@ def assign(body: schemas.AssignIn, _: Manager, db: Db) -> schemas.PickupOut:
 def collect(body: schemas.CollectIn, user: Worker, db: Db) -> schemas.PickupOut:
     """Safe to repeat: the same client_ref is recorded once."""
     args = body.model_dump()
+    # A shared phone may hold one worker's unsent scans while another is signed in.
+    # 401 keeps them there.
+    if args.pop("worker_id") not in (None, user.id):
+        raise security.Unauthenticated("Someone else is signed in on this phone now.")
     at = args.pop("collected_at")
     if at is not None:
         if at.tzinfo is None:

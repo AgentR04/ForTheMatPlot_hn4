@@ -83,16 +83,15 @@ function Collect({ bin, back, done }: { bin: Bin; back: () => void; done: (kg: n
   const [weight, setWeight] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [place, setPlace] = useState<Place | 'looking' | null>('looking')
+  const [place, setPlace] = useState<Place | 'looking' | null>(navigator.geolocation ? 'looking' : null)
   const input = useRef<HTMLInputElement>(null)
 
   const locate = useCallback(() => {
-    if (!navigator.geolocation) { setPlace(null); return }
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => setPlace({ lat: coords.latitude, lng: coords.longitude, accuracy_m: Math.round(coords.accuracy) }),
       () => setPlace(null), { enableHighAccuracy: true, timeout: 12_000, maximumAge: 30_000 })
   }, [])
-  useEffect(locate, [locate])
+  useEffect(() => { if (navigator.geolocation) locate() }, [locate])
 
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -128,7 +127,7 @@ function Collect({ bin, back, done }: { bin: Bin; back: () => void; done: (kg: n
       </fieldset>
       <p role="status" className="mt-6 flex min-h-11 items-center gap-2 text-lg">
         {place === 'looking' ? <><LocateFixed aria-hidden className="size-5" />{t.locating}</> : place ? <><LocateFixed aria-hidden className="size-5 text-good" />{t.located}</>
-          : <><LocateOff aria-hidden className="size-5" /><span className="flex-1">{t.noLocation}</span><button type="button" className="link min-h-11" onClick={() => { setPlace('looking'); locate() }}>{t.tryLocation}</button></>}
+          : <><LocateOff aria-hidden className="size-5" /><span className="flex-1">{t.noLocation}</span>{navigator.geolocation && <button type="button" className="link min-h-11" onClick={() => { setPlace('looking'); locate() }}>{t.tryLocation}</button>}</>}
       </p>
       <Button type="submit" kind="strap" pending={saving} className="mt-4 min-h-18 w-full text-xl">{t.save}</Button>
     </form>

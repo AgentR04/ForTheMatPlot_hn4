@@ -31,12 +31,16 @@ export async function flush(worker: number): Promise<number> {
   try {
     for (const item of load().filter((i) => i.worker === worker && !i.error)) {
       try {
-        await call('post', '/api/pickups/collect', { body: item.body })
+        // The server compares this with the sign-in: someone else may have signed in on this phone since the scan.
+        await call('post', '/api/pickups/collect', { body: { ...item.body, worker_id: item.worker } })
         discard(item.body.client_ref)
         sent++
       } catch (error) {
         // Only a refusal of the pickup itself is final. Signed out, rate limited or offline: keep it and try later.
-        if (!(error instanceof ApiError) || ![404, 409, 422].includes(error.status)) break
+        if (!(error instanceof ApiError) || ![404, 409, 422].includes(error.status)) {
+          if (error instanceof ApiError && error.status === 401) void queryClient.invalidateQueries({ queryKey: ['session'] })
+          break
+        }
         change((items) => items.map((i) => i.body.client_ref === item.body.client_ref ? { ...i, error: error.message } : i))
       }
     }

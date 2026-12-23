@@ -978,6 +978,11 @@ export interface components {
              * @description When the scan happened, if it was sent later from an offline queue.
              */
             collected_at?: string | null;
+            /**
+             * Worker Id
+             * @description Who made the scan. Refused if someone else is signed in now.
+             */
+            worker_id?: number | null;
         };
         /** ConfigOut */
         ConfigOut: {

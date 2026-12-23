@@ -199,6 +199,9 @@ class CollectIn(In):
     collected_at: datetime | None = Field(
         None, description="When the scan happened, if it was sent later from an offline queue."
     )
+    worker_id: int | None = Field(
+        None, description="Who made the scan. Refused if someone else is signed in now."
+    )
 
 
 class PickupOut(Out):
