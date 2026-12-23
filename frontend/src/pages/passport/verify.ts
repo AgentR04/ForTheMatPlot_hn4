@@ -49,7 +49,7 @@ export async function verify(p: S['PassportOut'], text = p.payload): Promise<Che
     detail: digest === p.sha256 ? `Your browser worked out ${digest.slice(0, 12)}…, the same as on the seal.` : `Your browser worked out ${digest.slice(0, 12)}…, but the seal says ${p.sha256.slice(0, 12)}…`,
   }
   const signature: Check = { key: 'signature', ok: null, title: 'The plant signed it', detail: 'This browser cannot check Ed25519 signatures. A current Chrome, Edge, Firefox or Safari can.' }
-  let key: CryptoKey | null = null
+  let key: CryptoKey | null
   try { key = p.public_key ? await crypto.subtle.importKey('raw', bytes(p.public_key), { name: 'Ed25519' }, false, ['verify']) : null } catch { return [hash, signature, weights, ledger] }
   signature.ok = key !== null && await crypto.subtle.verify({ name: 'Ed25519' }, key, bytes(p.signature), raw)
   signature.detail = !key ? 'It was signed with a key this plant does not recognise.'
