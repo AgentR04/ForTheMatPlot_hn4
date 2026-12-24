@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -55,6 +56,8 @@ def create_app() -> FastAPI:
     app = FastAPI(title="CircuLens API", version="2.0.0", lifespan=lifespan,
                   description="Records, checks and proves the custody of recycled material.",
                   docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
+
+    app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
 
     @app.middleware("http")
     async def guard_and_log(request: Request, call_next):

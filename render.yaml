@@ -1,0 +1,20 @@
+# A public demo on Render's free plan: https://render.com/docs/blueprint-spec
+# It sleeps after 15 idle minutes and wakes with a clean example plant, which also clears whatever
+# visitors did. For a real plant use compose.yaml, or a paid plan with a database and a disk.
+services:
+  - type: web
+    name: circulens
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /readyz
+    autoDeployTrigger: checksPass
+    envVars:
+      - { key: CIRCULENS_IMAGE, value: demo }   # also reaches the Dockerfile, as a build argument
+      - { key: CIRCULENS_SECURE_COOKIES, value: "true" }
+      - { key: CIRCULENS_LLM_ENABLED, value: "false" }
+      # The port can only be reached through Render's proxy. A faked address would only get round
+      # the sign-in limits, and the demo passwords are public.
+      - { key: FORWARDED_ALLOW_IPS, value: "*" }
+      - key: CIRCULENS_PUBLIC_URL
+        fromService: { type: web, name: circulens, envVarKey: RENDER_EXTERNAL_URL }

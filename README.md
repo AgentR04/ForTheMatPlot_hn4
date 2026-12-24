@@ -80,6 +80,17 @@ ollama pull qwen2.5:3b
 On 25 unseen messages this raised fully correct readings from 60% to 68%. The model only reads. It never writes a record
 or an answer. [How this was measured](docs/TESTING_REPORT.md#reading-messages)
 
+## Put a demo online
+
+[render.yaml](render.yaml) describes a public demo that runs on Render's free plan:
+
+1. Sign in at <https://dashboard.render.com> and choose **New**, then **Blueprint**.
+2. Pick this repository and the branch, then **Apply**. The first build takes several minutes.
+
+It sleeps after 15 idle minutes, and the next visitor waits about a minute. It then starts with a clean example plant,
+which also clears whatever earlier visitors did. Any host that runs containers works too. Build the same image with
+`docker build --build-arg CIRCULENS_IMAGE=demo -t circulens-demo .`
+
 ## Run it for a real plant
 
 1. Set `CIRCULENS_DEMO=false`, `POSTGRES_PASSWORD`, `CIRCULENS_PUBLIC_URL` and `CIRCULENS_SECURE_COOKIES=true` in a

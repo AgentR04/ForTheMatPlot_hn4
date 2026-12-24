@@ -16,7 +16,8 @@ from .errors import DomainError, Forbidden
 from .models import AuthSession, Role, User
 
 COOKIE = "circulens_session"
-_hasher = PasswordHasher()
+# The profile OWASP recommends for Argon2id. The library default takes seconds on a small host.
+_hasher = PasswordHasher(time_cost=2, memory_cost=19_456, parallelism=1)
 # Verified against when the account is unknown, so both cases take the same time.
 _DUMMY_HASH = _hasher.hash("no such account")
 

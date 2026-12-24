@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from . import ml, seed
 from .config import get_settings
 from .db import SessionLocal
+from .errors import DomainError
 from .models import User
 
 
@@ -22,9 +23,13 @@ def main() -> None:
         ml.train()
     with SessionLocal() as db:
         empty = not db.scalar(select(func.count()).select_from(User))
-    if empty and get_settings().demo:
-        print("Loading the example plant.")
-        seed.demo()
+    if get_settings().demo:
+        print("Loading the example plant, or the days it has missed.")
+        try:
+            seed.demo()
+        except DomainError as problem:
+            # A visitor may have closed a bin or a vendor that the example uses.
+            print(f"The example plant could not be brought up to date: {problem.message}")
     elif empty:
         print("No accounts yet. Create the first manager with: "
               "python -m app.seed admin EMAIL NAME")

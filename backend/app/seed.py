@@ -7,7 +7,9 @@
 import argparse
 import getpass
 import os
+from contextlib import suppress
 from datetime import datetime, timedelta
+from itertools import count
 
 import numpy as np
 from sqlalchemy import func, select
@@ -16,7 +18,7 @@ from . import checks, custody, simulator
 from .api import DEMO_PASSWORD
 from .config import get_settings
 from .db import SessionLocal, utcnow
-from .domain import MATERIALS, PLANT_TZ
+from .domain import MATERIALS, PLANT_TZ, local
 from .errors import DomainError
 from .models import (
     Anomaly,
@@ -25,11 +27,14 @@ from .models import (
     BatchStatus,
     Bin,
     Channel,
+    CustodyEvent,
     EprTarget,
     Grade,
     LotRequest,
     Material,
     Partner,
+    Pickup,
+    PickupStatus,
     Role,
     User,
     Vendor,
@@ -103,16 +108,29 @@ def _master(db) -> tuple[User, list[User]]:
 
 
 def demo(seed: int = 7) -> None:
-    rng = np.random.default_rng(seed)
+    """Load the example plant, or bring an older one up to today by simulating the days since."""
     quality = {v[0]: v[5] for v in VENDORS}
     now = utcnow()
-    midnight = datetime.now(PLANT_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
-    ref = iter(range(10**6))
+    midnight = local(now).replace(hour=0, minute=0, second=0, microsecond=0)
 
     with SessionLocal() as db:
-        if db.scalar(select(func.count()).select_from(User)):
-            raise SystemExit("This database already has accounts. The demo needs an empty one.")
-        manager, workers = _master(db)
+        manager = db.scalar(select(User).where(User.email == "manager@demo.circulens.app"))
+        if manager:
+            workers = list(db.scalars(select(User).where(User.email.in_(
+                ("worker@demo.circulens.app", "sunita@staff.circulens.app"))).order_by(User.id)))
+            last = local(db.scalar(select(func.max(CustodyEvent.at)))).date()
+            # ponytail: at most 30 days, so that a long sleep cannot make starting slow.
+            days = min((midnight.date() - last).days - 1, 30)
+            if days < 0:
+                return
+        elif db.scalar(select(func.count()).select_from(User)):
+            raise SystemExit("This database already has accounts, and the example plant needs an "
+                             "empty one. For a real plant set CIRCULENS_DEMO=false.")
+        else:
+            manager, workers = _master(db)
+            days = DAYS
+        rng = np.random.default_rng(seed if days == DAYS else midnight.toordinal())
+        ref = (f"seed-{midnight:%y%m%d}-{n}" for n in count())
 
         def clock(day: datetime, low: float, high: float) -> datetime:
             return day + timedelta(minutes=float(rng.uniform(low * 60, high * 60)))
@@ -191,7 +209,7 @@ def demo(seed: int = 7) -> None:
                 far = rng.random() < 0.02
                 pickup = custody.collect(
                     db, workers[int(rng.random() < 0.4)], bin_id=bin_.id, material=material,
-                    estimated_kg=round(estimate), client_ref=f"seed-{next(ref):08d}",
+                    estimated_kg=round(estimate), client_ref=next(ref),
                     lat=bin_.lat + float(rng.normal(0, 0.0004)) + (0.03 if far else 0),
                     lng=bin_.lng + float(rng.normal(0, 0.0004)),
                     accuracy_m=float(rng.uniform(5, 25)), at=picked,
@@ -235,7 +253,16 @@ def demo(seed: int = 7) -> None:
             for child in children:
                 finish(child, at, dirt / 2)
 
-        for d in range(DAYS, -1, -1):
+        if days < DAYS:
+            for p in db.scalars(select(Pickup).where(Pickup.due_on < f"{midnight:%Y-%m-%d}")).all():
+                if p.status == PickupStatus.ASSIGNED:
+                    p.status = PickupStatus.CANCELLED
+                elif p.status == PickupStatus.COLLECTED:
+                    custody.receive(db, manager, pickup_id=p.id, contamination_pct=4.0,
+                                    intake_kg=round(p.estimated_kg * 0.97, 1),
+                                    at=p.collected_at + timedelta(hours=3))
+
+        for d in range(days, -1, -1):
             day = midnight - timedelta(days=d)
             if day.weekday() == 6:
                 continue
@@ -245,24 +272,26 @@ def demo(seed: int = 7) -> None:
 
         # Work for today, whatever the time of day.
         today = f"{midnight:%Y-%m-%d}"
-        for bin_id in ("BIN-042", "BIN-023", "BIN-064"):
-            custody.assign_pickup(db, bin_id, workers[0].id, today)
-        custody.assign_pickup(db, "BIN-077", workers[1].id, today)
+        for bin_id, worker in (("BIN-042", 0), ("BIN-023", 0), ("BIN-064", 0), ("BIN-077", 1)):
+            with suppress(DomainError):  # a visitor may already have assigned or closed it
+                custody.assign_pickup(db, bin_id, workers[worker].id, today)
         bin_ = db.get(Bin, "BIN-017")
         custody.collect(db, workers[1], bin_id=bin_.id, material=Material.HDPE, estimated_kg=95,
-                        lat=bin_.lat, lng=bin_.lng, accuracy_m=9, client_ref="seed-arriving",
+                        lat=bin_.lat, lng=bin_.lng, accuracy_m=9, client_ref=next(ref),
                         at=now - timedelta(hours=2))
         # One serious fault waiting for review, so the demo always has something to decide.
-        yesterday = later(now - timedelta(hours=30), 0, 1)
-        suspect = custody.receive(db, manager, vendor_id="V-04", material=Material.PET,
-                                  intake_kg=312.0, contamination_pct=8.5, at=yesterday)
-        custody.process(db, manager, suspect, output_kg=201.5, duration_min=64,
-                        at=yesterday + timedelta(hours=3))
+        if not db.scalar(select(Anomaly.id).where(Anomaly.status == AnomalyStatus.OPEN,
+                                                  Anomaly.severity == "HIGH").limit(1)):
+            yesterday = later(now - timedelta(hours=30), 0, 1)
+            suspect = custody.receive(db, manager, vendor_id="V-04", material=Material.PET,
+                                      intake_kg=312.0, contamination_pct=8.5, at=yesterday)
+            custody.process(db, manager, suspect, output_kg=201.5, duration_min=64,
+                            at=yesterday + timedelta(hours=3))
         lot = next((b for b in db.scalars(select(Batch).where(
             Batch.status == BatchStatus.READY, Batch.material == "PET"))
             if not next(m for m in custody.match_partners(db, b)
                         if m["partner_id"] == "P-01")["blocked_reason"]), None)
-        if lot:
+        if lot and not db.scalar(select(LotRequest.id).where(LotRequest.status == "OPEN").limit(1)):
             db.add(LotRequest(batch_id=lot.id, partner_id="P-01",
                               offer_per_kg=lot.ask_price_per_kg - 3,
                               note="Can collect from the plant on Friday."))
