@@ -1,0 +1,188 @@
+{
+  "dialect": "postgres",
+  "tables": {
+    "batches": {
+      "columns": {
+        "batch_id": "text NOT NULL PRIMARY KEY",
+        "parent_batch_id": "text",
+        "material_type": "character varying NOT NULL",
+        "vendor_id": "text",
+        "status": "character varying NOT NULL",
+        "created_at": "timestamp with time zone NOT NULL default now()",
+        "passport_locked": "boolean default false",
+        "intake_weight": "numeric",
+        "trust_score": "numeric",
+        "carbon_saved_kg": "numeric",
+        "passport_url": "text"
+      }
+    },
+    "process_events": {
+      "columns": {
+        "event_id": "text NOT NULL PRIMARY KEY",
+        "batch_id": "text",
+        "event_type": "text",
+        "input_weight": "double precision",
+        "output_weight": "double precision",
+        "loss_pct": "double precision",
+        "processing_time_min": "double precision",
+        "anomaly_flag": "boolean default false",
+        "anomaly_reason": "text",
+        "created_at": "timestamp with time zone default now()"
+      }
+    },
+    "collection_events": {
+      "columns": {
+        "batch_id": "text",
+        "bin_id": "text",
+        "worker_id": "text",
+        "gps_lat": "double precision",
+        "gps_lng": "double precision",
+        "timestamp": "timestamp with time zone default now()",
+        "material_type": "text",
+        "estimated_weight": "double precision",
+        "vendor_id": "text",
+        "channel": "text",
+        "raw_input": "text",
+        "confidence_score": "double precision"
+      }
+    },
+    "ml_predictions": {
+      "columns": {
+        "batch_id": "text",
+        "model_name": "text",
+        "predicted_value": "double precision",
+        "actual_value": "double precision",
+        "model_version": "text",
+        "created_at": "timestamp with time zone default now()"
+      }
+    },
+    "batch_lineage": {
+      "columns": {
+        "parent_batch_id": "text",
+        "child_batch_id": "text",
+        "split_reason": "text",
+        "split_weight_kg": "double precision",
+        "created_at": "timestamp with time zone default now()"
+      }
+    },
+    "qr_registry": {
+      "columns": {
+        "qr_id": "uuid NOT NULL PRIMARY KEY",
+        "qr_type": "character varying(1) NOT NULL",
+        "status": "character varying NOT NULL",
+        "zone": "character varying",
+        "batch_id": "text",
+        "created_at": "timestamp with time zone NOT NULL default now()",
+        "retired_at": "timestamp with time zone"
+      }
+    },
+    "batch_events": {
+      "columns": {
+        "event_id": "uuid NOT NULL PRIMARY KEY",
+        "batch_id": "text",
+        "event_type": "character varying NOT NULL",
+        "actor_id": "uuid",
+        "metadata": "jsonb",
+        "created_at": "timestamp with time zone NOT NULL default now()"
+      }
+    },
+    "qr_transitions": {
+      "columns": {
+        "id": "uuid NOT NULL PRIMARY KEY",
+        "from_qr_id": "uuid",
+        "to_qr_id": "uuid",
+        "transition_type": "character varying NOT NULL",
+        "transitioned_at": "timestamp with time zone NOT NULL default now()",
+        "notes": "text"
+      }
+    },
+    "agent_traces": {
+      "columns": {
+        "trace_id": "uuid",
+        "user_id": "text",
+        "role": "text",
+        "raw_input": "text",
+        "intent": "text",
+        "extracted_json": "jsonb",
+        "generated_sql": "text",
+        "retry_count": "integer",
+        "confirmed": "boolean",
+        "created_at": "timestamp with time zone"
+      }
+    }
+  },
+  "relationships": [
+    {
+      "left_table": "batches",
+      "left_column": "parent_batch_id",
+      "right_table": "batches",
+      "right_column": "batch_id",
+      "type": "self-reference"
+    },
+    {
+      "left_table": "collection_events",
+      "left_column": "batch_id",
+      "right_table": "batches",
+      "right_column": "batch_id"
+    },
+    {
+      "left_table": "process_events",
+      "left_column": "batch_id",
+      "right_table": "batches",
+      "right_column": "batch_id"
+    },
+    {
+      "left_table": "ml_predictions",
+      "left_column": "batch_id",
+      "right_table": "batches",
+      "right_column": "batch_id"
+    },
+    {
+      "left_table": "batch_lineage",
+      "left_column": "parent_batch_id",
+      "right_table": "batches",
+      "right_column": "batch_id"
+    },
+    {
+      "left_table": "batch_lineage",
+      "left_column": "child_batch_id",
+      "right_table": "batches",
+      "right_column": "batch_id"
+    },
+    {
+      "left_table": "qr_registry",
+      "left_column": "batch_id",
+      "right_table": "batches",
+      "right_column": "batch_id"
+    },
+    {
+      "left_table": "batch_events",
+      "left_column": "batch_id",
+      "right_table": "batches",
+      "right_column": "batch_id"
+    }
+  ],
+  "enums": {
+    "material_type": [
+      "PET",
+      "HDPE",
+      "MIXED",
+      "EWASTE",
+      "OIL",
+      "CARDBOARD"
+    ],
+    "event_type": [
+      "SEGREGATION",
+      "PROCESSING",
+      "QC",
+      "DISPATCH"
+    ],
+    "channel": [
+      "WHATSAPP",
+      "WEBCHAT",
+      "QR_SCAN",
+      "VOICE",
+      "MANUAL"
+    ]
+  }
+}
