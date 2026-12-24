@@ -98,7 +98,7 @@ export function AssignForm({ bin, done }: { bin: S['BinOut']; done: () => void }
 }
 
 const ROLES: Record<S['Role'], string> = { manager: 'Plant manager', worker: 'Field worker', brand: 'Brand owner', partner: 'Buyer' }
-export function Accounts({ buyers }: { buyers: S['PartnerOut'][] }) {
+export function Accounts({ buyers, locked }: { buyers: S['PartnerOut'][]; locked: boolean }) {
   const users = useApi('/api/users')
   const patch = useSend('patch', '/api/users/{user_id}')
   const create = useSend('post', '/api/users')
@@ -115,11 +115,11 @@ export function Accounts({ buyers }: { buyers: S['PartnerOut'][] }) {
       <ul className="ruled">{users.data?.map((u) => (
         <li key={u.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
           <span className={u.active ? '' : 'text-muted'}><span className="block font-semibold">{u.name}{!u.active && ', cannot sign in'}</span><span className="text-muted">{ROLES[u.role]}, {u.email}{u.phone && `, ${u.phone}`}</span></span>
-          {shared.has(u.email) ? <span className="text-sm text-muted">Shared demo account, fixed</span> : <span className="flex flex-wrap gap-2">
+          {shared.has(u.email) ? <span className="text-sm text-muted">Shared demo account, fixed</span> : !locked && <span className="flex flex-wrap gap-2">
             <Button kind="quiet" onClick={() => { patch.reset(); setResetting(u) }}>New password<span className="sr-only"> for {u.name}</span></Button>
           {u.id !== me.id && <Button kind="quiet" disabled={patch.isPending} onClick={() => patch.mutate({ path: { user_id: u.id }, body: { active: !u.active } }, { onSuccess: () => toast(u.active ? `${u.name} can no longer sign in` : `${u.name} can sign in again`) })}>{u.active ? 'Stop access' : 'Allow access'}<span className="sr-only"> for {u.name}</span></Button>}</span>}
         </li>))}</ul>
-      {!adding ? <Button className="mt-5" onClick={() => setAdding(true)}>Add an account</Button> : (
+      {locked ? null : !adding ? <Button className="mt-5" onClick={() => setAdding(true)}>Add an account</Button> : (
         <form noValidate className="mt-6 grid gap-4 bg-plate p-5 sm:grid-cols-2" onSubmit={(e) => {
           e.preventDefault()
           const f = new FormData(e.currentTarget)

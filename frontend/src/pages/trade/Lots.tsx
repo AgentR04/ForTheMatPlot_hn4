@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { type S, useApi, useSend } from '../../api/client'
+import { useLocked } from '../../app/session'
 import { ago, kg, materialLabel, rupees, shortId } from '../../lib/format'
 import { Button, Empty, Failed, Field, fieldError, FormError, Loading, useToast } from '../../ui/kit'
 import { MassBar, Swatch } from '../../ui/MassBar'
@@ -54,6 +55,7 @@ function Row({ lot, scale, open, toggle }: { lot: Lot; scale: number; open: bool
 function Ask({ lot, done }: { lot: Lot; done: () => void }) {
   const send = useSend('post', '/api/requests')
   const toast = useToast()
+  const locked = useLocked()
   const [offer, setOffer] = useState(lot.ask_price_per_kg ? String(lot.ask_price_per_kg) : '')
   const [note, setNote] = useState('')
   const price = Number(offer)
@@ -67,7 +69,7 @@ function Ask({ lot, done }: { lot: Lot; done: () => void }) {
         <Field label="Your offer for each kg" optional error={fieldError(send.error, 'offer_per_kg')} hint={gap ? `${rupees(Math.abs(gap))} ${gap < 0 ? 'below' : 'above'} the asking price` : lot.ask_price_per_kg ? 'The asking price' : undefined}>
           {(c) => <span className="relative block"><span aria-hidden className="num absolute start-3 top-1/2 -translate-y-1/2 text-[1.9rem]">₹</span><input {...c} type="number" inputMode="decimal" min={0} step="any" value={offer} onChange={(e) => setOffer(e.target.value)} className="input input-kg ps-10" /></span>}
         </Field>
-        <Field label="Note for the plant" optional hint="For example, when you can collect it." error={fieldError(send.error, 'note')}>{(c) => <textarea {...c} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className="input" />}</Field>
+        <Field label="Note for the plant" optional hint={locked ? 'Notes are not kept in this shared demo.' : 'For example, when you can collect it.'} error={fieldError(send.error, 'note')}>{(c) => <textarea {...c} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className="input" />}</Field>
         <FormError error={send.error} fields={['offer_per_kg', 'note']} />
         <div className="flex flex-wrap items-center gap-5"><Button type="submit" kind="strap" pending={send.isPending}>Send request</Button>{price > 0 && <p><span className="num text-xl">{rupees(Math.round(price * lot.kg))}</span> for {kg(lot.kg)} kg</p>}</div>
         <p className="text-sm text-muted">This is not a payment. If the plant accepts, it sells you the batch and seals its passport.</p>

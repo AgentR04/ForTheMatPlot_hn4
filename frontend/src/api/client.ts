@@ -1,4 +1,4 @@
-import { QueryClient, useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient, useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { useToast } from '../ui/kit'
 import type { components, paths } from './schema'
 
@@ -66,7 +66,13 @@ export async function call<M extends Method, P extends PathsWith<M>>(
   return data as Ok<Op<P, M>>
 }
 
-export const queryClient = new QueryClient({
+/** A sign-in that has run out shows up in whichever request comes next. Asking who is signed in then leads to the sign-in page. */
+const signedOut = (error: unknown) => {
+  if (error instanceof ApiError && error.status === 401) void queryClient.invalidateQueries({ queryKey: ['session'] })
+}
+export const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: signedOut }),
+  mutationCache: new MutationCache({ onError: signedOut }),
   defaultOptions: {
     queries: {
       staleTime: 15_000,

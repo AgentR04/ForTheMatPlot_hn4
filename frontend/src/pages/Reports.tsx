@@ -2,12 +2,10 @@ import { Download, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { type S, useApi, useSend } from '../api/client'
 import { useUser } from '../app/session'
-import { co2e, kg, materialColor, materialLabel, month, pct, plural } from '../lib/format'
+import { co2e, kg, kgFine, materialColor, materialLabel, month, monthsAgo, pct, plural, today } from '../lib/format'
 import { Button, Dialog, Failed, Field, fieldError, FormError, Loading, useToast } from '../ui/kit'
 import { Sealed } from './trade/Sealed'
 
-const ym = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-const back = (n: number) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n); return ym(d) }
 /** Quoted, and never starting with a character a spreadsheet would run as a formula. */
 export const csvCell = (value: unknown) => {
   const text = String(value ?? '')
@@ -25,7 +23,7 @@ function download(epr: S['EprOut']) {
 
 export default function Reports() {
   const manager = useUser().role === 'manager'
-  const [from, setFrom] = useState(back(2)), [to, setTo] = useState(back(0))
+  const [from, setFrom] = useState(monthsAgo(2)), [to, setTo] = useState(monthsAgo(0))
   const wrong = !from || !to ? 'Choose both months.' : from > to ? 'The first month must not be after the last.' : null
   const epr = useApi('/api/epr', { query: { from_month: from, to_month: to } }, { enabled: !wrong, keep: true })
   const carbon = useApi('/api/carbon')
@@ -34,8 +32,8 @@ export default function Reports() {
     <div className="gutter py-8">
       <div className="no-print flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="grid grid-cols-2 items-end gap-4">
-          <Field label="From">{(c) => <input {...c} type="month" value={from} max={back(0)} onChange={(e) => setFrom(e.target.value)} className="input w-full sm:w-44" />}</Field>
-          <Field label="To">{(c) => <input {...c} type="month" value={to} max={back(0)} onChange={(e) => setTo(e.target.value)} className="input w-full sm:w-44" />}</Field>
+          <Field label="From">{(c) => <input {...c} type="month" value={from} max={monthsAgo(0)} onChange={(e) => setFrom(e.target.value)} className="input w-full sm:w-44" />}</Field>
+          <Field label="To">{(c) => <input {...c} type="month" value={to} max={monthsAgo(0)} onChange={(e) => setTo(e.target.value)} className="input w-full sm:w-44" />}</Field>
           {wrong && <p role="alert" className="col-span-2 font-semibold text-loss">{wrong}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -70,15 +68,19 @@ function Targets({ materials, edit }: { materials: S['EprMaterial'][]; edit?: ()
       <div className="flex flex-wrap items-baseline justify-between gap-4"><h2 className="head text-2xl">Against the targets for this period</h2>{edit && <Button kind="quiet" onClick={edit} className="no-print -ms-2.5 sm:ms-0">Set a target</Button>}</div>
       <ul className="mt-5 grid gap-6">{materials.map((m) => {
         const short = m.target_kg ? m.target_kg - m.dispatched_kg : 0
+        // The figure stands clear of both the bar and the target mark; inside the bar when they fill the row.
+        const end = Math.max(m.dispatched_kg, m.target_kg ?? 0), full = end / scale > 0.8
+        const spot = !full ? { left: `calc(${at(end)} + 0.6rem)` }
+          : m.dispatched_kg / scale > 0.3 ? { right: `calc(100% - ${at(m.dispatched_kg)} + 0.6rem)`, color: 'var(--steel)', textShadow: 'none' } : { left: `calc(${at(m.dispatched_kg)} + 0.6rem)` }
         return (
           <li key={m.material} className="grid items-center gap-x-8 gap-y-2 md:grid-cols-[13rem_minmax(0,1fr)]">
             <div><p className="font-semibold">{materialLabel[m.material]}</p>
-              <p className={`text-sm ${short > 0 ? 'text-loss' : 'text-muted'}`}>{m.target_kg === null ? 'No target set' : short > 0 ? `${kg(short)} kg short, ${pct((m.dispatched_kg / m.target_kg) * 100)} done` : `Met, ${kg(-short)} kg over`}</p></div>
-            <div className="relative h-11" role="img" aria-label={`${kg(m.dispatched_kg)} kg sold${m.target_kg === null ? '' : `, target ${kg(m.target_kg)} kg`}`}>
-              {m.target_kg !== null && <span className="absolute inset-y-0 left-0 border-2 border-dashed border-muted" style={{ width: at(m.target_kg) }} />}
+              <p className={`text-sm ${short > 0 ? 'text-loss' : 'text-muted'}`}>{!m.target_kg ? 'No target set' : short > 0 ? `${kgFine(short)} kg short, ${pct((m.dispatched_kg / m.target_kg) * 100)} done` : short < 0 ? `Met, ${kgFine(-short)} kg over` : 'Met exactly'}</p></div>
+            <div className="relative h-11" role="img" aria-label={`${kgFine(m.dispatched_kg)} kg sold${m.target_kg ? `, target ${kgFine(m.target_kg)} kg` : ''}`}>
+              {!!m.target_kg && <span className="absolute inset-y-0 left-0 border-2 border-dashed border-muted" style={{ width: at(m.target_kg) }} />}
               <span className="mass-fill absolute inset-y-0 left-0" style={{ width: `max(3px, ${at(m.dispatched_kg)})`, background: materialColor(m.material) }} />
-              {m.target_kg !== null && <span className="absolute -inset-y-1.5 w-1 bg-ink" style={{ left: `calc(${at(m.target_kg)} - 4px)` }} />}
-              <span className="num halo absolute top-1/2 -translate-y-1/2 text-[1.6rem]" style={{ left: `calc(${at(m.dispatched_kg)} + 0.6rem)`, ...(m.dispatched_kg / scale > 0.8 ? { left: 'auto', right: `calc(100% - ${at(m.dispatched_kg)} + 0.6rem)`, color: 'var(--steel)', textShadow: 'none' } : {}) }}>{kg(m.dispatched_kg)}</span>
+              {!!m.target_kg && <span className="absolute -inset-y-1.5 w-1 bg-ink" style={{ left: `calc(${at(m.target_kg)} - 4px)` }} />}
+              <span className="num halo absolute top-1/2 -translate-y-1/2 text-[1.6rem]" style={spot}>{kgFine(m.dispatched_kg)}</span>
             </div>
           </li>)
       })}</ul>
@@ -123,9 +125,9 @@ function Carbon({ data }: { data: S['CarbonOut'] }) {
 function TargetForm({ done }: { done: () => void }) {
   const save = useSend('put', '/api/epr/targets')
   const toast = useToast()
-  const year = new Date().getFullYear()
+  const year = Number(today().slice(0, 4))
   return (
-    <form noValidate className="grid gap-4" onSubmit={(e) => {
+    <form className="grid gap-4" onSubmit={(e) => {
       e.preventDefault()
       const f = new FormData(e.currentTarget)
       save.mutate({ body: { year: Number(f.get('year')), material: f.get('material') as S['Material'], target_kg: Number(f.get('kg')) } }, { onSuccess: () => { toast('Target saved'); done() } })
@@ -134,7 +136,7 @@ function TargetForm({ done }: { done: () => void }) {
         <Field label="Material">{(c) => <select {...c} name="material" className="input">{Object.entries(materialLabel).filter(([m]) => m !== 'MIXED').map(([m, l]) => <option key={m} value={m}>{l}</option>)}</select>}</Field>
         <Field label="Year">{(c) => <select {...c} name="year" defaultValue={year} className="input">{[year - 1, year, year + 1].map((y) => <option key={y}>{y}</option>)}</select>}</Field>
       </div>
-      <Field label="Target for the whole year, in kg" error={fieldError(save.error, 'target_kg')}>{(c) => <input {...c} name="kg" type="number" min={0} step="any" required inputMode="decimal" className="input input-kg" />}</Field>
+      <Field label="Target for the whole year, in kg" error={fieldError(save.error, 'target_kg')}>{(c) => <input {...c} name="kg" type="number" min={1} step="any" required inputMode="decimal" className="input input-kg" />}</Field>
       <FormError error={save.error} fields={['target_kg']} />
       <Button type="submit" kind="strap" pending={save.isPending} className="justify-self-start">Save target</Button>
     </form>

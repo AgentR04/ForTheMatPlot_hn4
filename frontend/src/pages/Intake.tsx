@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { type S, useApi, useSend } from '../api/client'
 import { ago, day, kgFine, MATERIALS, type Material, materialColor, materialLabel, plural, ticks, today } from '../lib/format'
@@ -63,6 +63,7 @@ function Weighbridge({ load }: { load: Pickup | null }) {
   const [vendorId, setVendorId] = useState(load?.bin.vendor_id ?? '')
   const vendor = vendors.data?.find((v) => v.id === vendorId)
   const weight = number(text)
+  const sent = useRef(false)
   const real = weight !== null && weight > 0
   const estimate = load?.estimated_kg ?? null
   const scale = Math.max(estimate ?? 0, real ? weight : 0, estimate ? 0 : 100) * 1.08
@@ -79,10 +80,13 @@ function Weighbridge({ load }: { load: Pickup | null }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    // A second click can land before the button is disabled, and would record the load twice.
+    if (sent.current) return
+    sent.current = true
     const dirt = number(String(new FormData(event.currentTarget).get('dirt')))
     send.mutate({ body: {
       ...(load ? { pickup_id: load.id } : { vendor_id: vendorId }), material: material || null, intake_kg: Number(text), contamination_pct: dirt,
-    } }, { onSuccess: (batch) => { toast(`${kgFine(batch.intake_kg)} kg weighed in as ${batch.id}`); navigate(`/batches/${batch.id}`) } })
+    } }, { onSuccess: (batch) => { toast(`${kgFine(batch.intake_kg)} kg weighed in as ${batch.id}`); navigate(`/batches/${batch.id}`) }, onError: () => { sent.current = false } })
   }
   return (
     <form onSubmit={submit} aria-label={load ? `Weigh in ${load.id}` : 'Weigh in a load bought at the gate'} className="on-bottle bg-bottle text-on-bottle">
@@ -90,12 +94,12 @@ function Weighbridge({ load }: { load: Pickup | null }) {
         <div className="min-w-0">
           <label htmlFor="weight" className="head block text-2xl"><span className="sr-only">Weight in kilograms. </span>{load ? load.bin.name : 'Bought at the gate'}</label>
           {/* The whole line is the field; the unit follows the last digit like a printed weight. */}
-          <label htmlFor="weight" className="mt-3 flex cursor-text items-end gap-3 border-b-4 border-on-bottle focus-within:border-strap">
+          <label htmlFor="weight" className="mt-3 flex cursor-text items-baseline gap-3 border-b-4 pb-3 border-on-bottle focus-within:border-strap">
             <input id="weight" autoFocus={!!load} value={text} onChange={(e) => setText(e.target.value)} type="number" inputMode="decimal" min="0.1" max="50000" step="0.1" required placeholder="0"
               aria-describedby="weight-says" aria-invalid={fieldError(send.error, 'intake_kg') ? true : undefined}
               style={{ width: `calc(${Math.max(text.length, 1)}ch + 0.12em)` }}
-              className="weigh num num-hero max-w-[80%] bg-transparent pt-3 text-strap outline-none! placeholder:text-white/20" />
-            <span aria-hidden className="num num-xl pb-2">kg</span>
+              className="weigh num num-hero max-w-[80%] bg-transparent pt-3 text-strap outline-none! placeholder:text-transparent placeholder:[-webkit-text-stroke:2px_rgb(255_255_255/0.45)]" />
+            <span aria-hidden className="num num-xl">kg</span>
           </label>
           <div aria-hidden className="relative mt-5 h-16 bg-black/20" style={{ backgroundImage: 'linear-gradient(90deg, transparent calc(100% - 1px), rgb(255 255 255 / .22) 0)', backgroundSize: `${((marks[1] ?? scale) / scale) * 100}% 100%` }}>
             {real && <span className="mass-fill absolute inset-y-0 left-0 transition-[width] duration-300" style={{ width: `max(4px, ${at(weight)})`, background: materialColor(material || 'MIXED') }} />}

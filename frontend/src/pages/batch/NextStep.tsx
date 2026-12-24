@@ -162,7 +162,7 @@ function GradeStep({ batch, scale, onDone }: StepProps) {
         )}
         {rejected && <Verdict bad>All {kg(batch.current_kg)} kg will be counted as lost. This cannot be undone.</Verdict>}
         <FormError error={send.error} fields={['ask_price_per_kg', 'purity_pct']} />
-        <Button type="submit" kind="strap" pending={send.isPending} disabled={!grade} className="justify-self-start">{rejected ? 'Reject this batch' : 'Record the grade'}</Button>
+        <Button type="submit" kind="strap" pending={send.isPending} className="justify-self-start">{rejected ? 'Reject this batch' : 'Record the grade'}</Button>
       </Controls>
     </>
   )

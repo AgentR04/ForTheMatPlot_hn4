@@ -4912,7 +4912,7 @@
      },
      "due_on": {
       "type": "string",
-      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
       "title": "Due On"
      }
     },
@@ -5634,6 +5634,11 @@
       "type": "boolean",
       "title": "Demo"
      },
+     "locked": {
+      "type": "boolean",
+      "title": "Locked",
+      "description": "A shared demo: people and places cannot be changed."
+     },
      "demo_accounts": {
       "items": {
        "$ref": "#/components/schemas/DemoAccount"
@@ -5665,6 +5670,7 @@
     "type": "object",
     "required": [
      "demo",
+     "locked",
      "demo_accounts",
      "demo_password",
      "plant",
@@ -6451,7 +6457,7 @@
      },
      "city": {
       "type": "string",
-      "maxLength": 120,
+      "maxLength": 80,
       "minLength": 1,
       "title": "City"
      },
@@ -7352,7 +7358,7 @@
      "target_kg": {
       "type": "number",
       "maximum": 1000000000.0,
-      "minimum": 0.0,
+      "exclusiveMinimum": 0.0,
       "title": "Target Kg"
      }
     },

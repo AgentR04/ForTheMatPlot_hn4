@@ -38,7 +38,7 @@ function FlowMap({ data, days, setDays }: { data: S['Overview']; days: number; s
   const [pinned, setPinned] = useState<string | null>(null)
   const nodes = data.flow_nodes
   const active = [hover, pinned].find((id) => id && nodes.some((n) => n.id === id)) ?? null
-  const compact = width < 760
+  const compact = width < 768
   const layout = useMemo(() => width ? layoutFlow({ nodes, links: data.flow_links }, width, compact
     ? { compact, body: 600, tail: 190, gap: 36 }
     // Sized so that loss, the last figure, still lands above the fold on a 900 px screen.
@@ -104,13 +104,13 @@ function FlowMap({ data, days, setDays }: { data: S['Overview']; days: number; s
   const [first] = data.attention
   return (
     <section aria-label="Material flow, in kilograms">
-      <div className="gutter grid items-start gap-x-8 gap-y-5 pb-3 pt-6 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
+      <div className="gutter grid items-start gap-x-8 gap-y-5 pb-3 pt-6 md:grid-cols-[1fr_auto] lg:grid-cols-[auto_minmax(0,1fr)_auto]">
         <div aria-live="polite">
           <p className="num num-hero" data-testid="received">{kg(shown.received)}<small>kg</small></p>
           <p className="mt-2 max-w-[30ch] text-lg font-semibold leading-snug">{who ? (vendorId ? `brought in by ${who}` : `of ${who === 'Mixed' ? 'mixed scrap' : who} came in`) : 'came through the gate'}
             {!who && compare && <span className="font-normal text-muted">, {compare} the {days} days before</span>}</p>
         </div>
-        <div className="min-w-0 justify-self-center max-lg:w-full max-lg:justify-self-start lg:max-w-[27rem]">
+        <div className="min-w-0 justify-self-center max-lg:w-full max-lg:justify-self-start md:max-lg:order-1 md:max-lg:col-span-2 lg:max-w-[27rem]">
           <Period days={days} setDays={setDays} />
           {first && (
             <Link to={first.link} className="group mt-3 block bg-strap p-4 pt-5 text-on-strap" style={{ boxShadow: 'inset 0 4px 0 var(--strap-deep), inset 0 -4px 0 var(--strap-deep)' }}>
@@ -120,7 +120,7 @@ function FlowMap({ data, days, setDays }: { data: S['Overview']; days: number; s
             </Link>
           )}
         </div>
-        <div className="text-end max-lg:hidden">
+        <div className="text-end max-md:hidden">
           <p className="num num-hero" data-testid="sold">{kg(shown.sold)}<small>kg</small></p>
           <p className="mt-2 ms-auto max-w-[30ch] text-lg font-semibold leading-snug">of it sold so far<span className="font-normal text-muted">, {pct((shown.sold / Math.max(shown.received, 0.1)) * 100)} by weight</span></p>
         </div>
@@ -150,9 +150,10 @@ function FlowMap({ data, days, setDays }: { data: S['Overview']; days: number; s
             {layout.blocks.map((b) => <Tag key={b.id} b={b} compact={compact} width={width} active={active} path={path}
               hover={(on) => setHover(on ? b.id : null)} pin={() => setPinned(pinned === b.id ? null : b.id)} pinned={pinned === b.id} />)}
 
-            <div className="absolute" style={{ left: compact ? 16 : layout.midX - 5, top: layout.bottom + (compact ? 96 : 26) }}>
+            <div className="absolute" style={{ left: compact ? 16 : layout.midX - 5, top: layout.bottom + (compact ? 96 : 26), maxWidth: layout.chute ? layout.chute.x - layout.midX - (compact ? 20 : 4) : undefined }}>
               <p className={`num ${compact ? 'num-md' : 'num-lg'}`}>{kg(shown.stock)}<small>kg</small></p>
-              <p className="mt-1 max-w-[14ch] leading-tight">still in the plant</p>
+              {/* The swatch is a key: this is what a pale band that stops short means. */}
+              <p className="mt-1.5 leading-tight"><span aria-hidden className="me-2 inline-block h-3.5 w-7 border-e-4 border-ink align-[-2px]" style={{ background: 'color-mix(in oklab, var(--m-pet) 42%, var(--steel))' }} />still in the plant</p>
             </div>
             {layout.chute && (
               <div className="absolute whitespace-nowrap text-loss" style={{ left: layout.chute.x + layout.chute.width + (compact ? 12 : 24), top: layout.bottom + 26 }}>
@@ -160,11 +161,11 @@ function FlowMap({ data, days, setDays }: { data: S['Overview']; days: number; s
                 <p className="mt-1.5 whitespace-normal text-lg font-semibold leading-snug">lost on the way<span className="font-normal text-muted">, {pct((shown.lost / Math.max(shown.received, 0.1)) * 100)}{!compact && ' by weight'}</span></p>
               </div>
             )}
-            <div className="absolute left-4 lg:hidden" style={{ top: layout.bottom + 20 }}>
+            <div className="absolute left-4 md:hidden" style={{ top: layout.bottom + 20 }}>
               <p className="num num-lg">{kg(shown.sold)}<small>kg</small></p><p className="mt-1 leading-tight">sold so far</p>
             </div>
             {!compact && (
-              <p className="gutter absolute left-0 max-w-[36ch] text-muted" style={{ top: layout.bottom + 34 }}>
+              <p className="gutter absolute left-0 text-muted" style={{ top: layout.bottom + 34, maxWidth: `min(36ch, ${layout.midX - 16}px)` }}>
                 {pinned ? <button type="button" className="link min-h-11 text-ink" onClick={() => setPinned(null)}>Show the whole plant again</button> : 'Point at a vendor or a material to follow it through. Click to keep it.'}
               </p>
             )}
@@ -211,7 +212,7 @@ function Tag({ b, compact, width, active, path, hover, pin, pinned }: {
   const value = part ?? b.kg
   const dim = path !== null && !part && active !== b.id
   const end = b.column === 2
-  const name = compact ? b.label.replace(/ sold$/, '') : b.label
+  const name = width < 360 ? b.label.replace(/ sold$/, '') : b.label
   const text = (
     <><span className="font-semibold">{name}</span> <span className="num text-xl leading-none">{kg(value)}</span></>
   )
@@ -221,7 +222,8 @@ function Tag({ b, compact, width, active, path, hover, pin, pinned }: {
     maxWidth: compact ? width * 0.46 : 300,
   }
   const cls = 'halo absolute flex items-start gap-2 whitespace-nowrap text-base leading-6 transition-opacity'
-  if (end) return <p className={cls} style={style}>{text}</p>
+  // Bands from mixed scrap cross in front of these words, so the words bring their own ground.
+  if (end) return <p className={cls} style={style}><span className="flex h-[23px] items-baseline gap-2 bg-steel ps-1.5">{text}</span></p>
   return (
     <button type="button" aria-pressed={pinned} aria-label={`${b.label}, ${kg(b.kg)} kg. Show only this path`} className={cls} style={style}
       onMouseEnter={() => hover(true)} onFocus={() => hover(true)} onBlur={() => hover(false)} onClick={pin}>

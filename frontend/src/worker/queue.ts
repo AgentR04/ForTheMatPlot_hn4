@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { ApiError, call, queryClient, type S } from '../api/client'
 
 /** Pickups saved on this phone until the plant has them. The server records each client_ref once, so sending twice is safe. */
-export type Waiting = { worker: number; body: S['CollectIn'] & { client_ref: string }; binName: string; error?: string }
+export type Waiting = { worker: number; body: S['CollectIn'] & { client_ref: string }; binName: string; error?: string; code?: number }
 const KEY = 'circulens-queue'
 
 let cache: Waiting[] = load()
@@ -41,7 +41,7 @@ export async function flush(worker: number): Promise<number> {
           if (error instanceof ApiError && error.status === 401) void queryClient.invalidateQueries({ queryKey: ['session'] })
           break
         }
-        change((items) => items.map((i) => i.body.client_ref === item.body.client_ref ? { ...i, error: error.message } : i))
+        change((items) => items.map((i) => i.body.client_ref === item.body.client_ref ? { ...i, error: error.message, code: error.status } : i))
       }
     }
   } finally {

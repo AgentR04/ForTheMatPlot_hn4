@@ -1,5 +1,6 @@
 import { type FormEvent, type Ref, useState } from 'react'
 import { type S, useSend } from '../../api/client'
+import { useLocked } from '../../app/session'
 import { dateTime } from '../../lib/format'
 import { Evidence } from '../../ui/Evidence'
 import { Button, Field, fieldError, FormError, useToast } from '../../ui/kit'
@@ -12,6 +13,7 @@ export function ReviewForm({ flag, onDone, noteRef, verdict, setVerdict }: {
 }) {
   const send = useSend('post', '/api/anomalies/{anomaly_id}/review')
   const toast = useToast()
+  const locked = useLocked()
   const [own, setOwn] = useState<Verdict | null>(null)
   const [missing, setMissing] = useState(false)
   const chosen = verdict !== undefined ? verdict : own
@@ -36,7 +38,7 @@ export function ReviewForm({ flag, onDone, noteRef, verdict, setVerdict }: {
         </div>
         {missing && !chosen && <p role="alert" className="mt-1 text-sm font-semibold text-loss">Choose what you found first.</p>}
       </fieldset>
-      <Field label="What you checked" error={fieldError(send.error, 'note')} hint="Kept with the batch for good.">
+      <Field label="What you checked" error={fieldError(send.error, 'note')} hint={locked ? 'Notes are not kept in this shared demo.' : 'Kept with the batch for good.'}>
         {(c) => <textarea {...c} ref={noteRef} name="note" required minLength={3} maxLength={500} rows={2} className="input" />}
       </Field>
       <FormError error={send.error} fields={['note']} />

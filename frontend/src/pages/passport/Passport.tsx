@@ -2,7 +2,7 @@ import { Check as Tick, CircleHelp, Printer, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { type S, useApi } from '../../api/client'
-import { co2e, dateTime, day, kg, kgExact, materialLabel, pct, shortId } from '../../lib/format'
+import { co2e, dateTime, day, kgExact, materialLabel, pct, shortId } from '../../lib/format'
 import { BaleTag, Fact } from '../../ui/BaleTag'
 import { Journey, Loss, Step } from '../../ui/Journey'
 import { Button, Failed, Field, Loading } from '../../ui/kit'
@@ -131,7 +131,7 @@ function Document({ passport }: { passport: S['PassportOut'] }) {
                 <tr key={s.hash}>
                   <td className="font-semibold">{STEP[s.type]}{s.place && ` at ${s.place}`}{s.batch_id !== body.batch_id && <span className="block text-sm font-normal text-muted">as {s.batch_id}</span>}</td>
                   <td>{dateTime(s.at)}</td>
-                  <td className="r">{s.output_kg === null ? '' : `${s.estimated ? 'about ' : ''}${kg(s.output_kg)} kg`}{s.reject_kg ? <span className="block text-sm text-loss">{kg(s.reject_kg)} kg rejected</span> : null}</td>
+                  <td className="r">{s.output_kg === null ? '' : `${s.estimated ? 'about ' : ''}${kgExact(s.output_kg)}`}{s.reject_kg ? <span className="block text-sm text-loss">{kgExact(s.reject_kg)} rejected</span> : null}</td>
                   <td className="code font-normal" title={s.hash}>{s.hash.slice(0, 10)}…</td>
                 </tr>))}
               </tbody>

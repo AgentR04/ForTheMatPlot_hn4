@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 're
 import { Link } from 'react-router'
 import { type S, useApi, useSend } from '../api/client'
 import { Button, Empty, Failed, FormError, Loading } from '../ui/kit'
+import { useFrameCopy } from '../worker/copy'
 import { useUser } from './session'
 
 type Turn = S['TurnOut']
@@ -22,6 +23,7 @@ const VOICES = [['en-IN', 'English'], ['hi-IN', 'हिन्दी'], ['mr-IN',
 
 export default function Assistant({ close }: { close: () => void }) {
   const user = useUser()
+  const { lang, t } = useFrameCopy(user.role === 'worker')
   const client = useQueryClient()
   const history = useApi('/api/assistant')
   const send = useSend('post', '/api/assistant')
@@ -49,13 +51,13 @@ export default function Assistant({ close }: { close: () => void }) {
         {history.isPending ? <Loading /> : history.isError ? <Failed error={history.error} retry={() => history.refetch()} /> : (
           <>
             {turns.length === 0 && !asked && (
-              <Empty title="Say it the way you would on the phone">
-                {user.role === 'manager' ? 'Record a purchase, a processing result or a sale, or ask about your records.' : 'Tell it which bin you emptied and the weight.'} English, Hindi, Marathi or a mix. Nothing is saved until you confirm it.
-              </Empty>
+              <div lang={lang}><Empty title={t.sayIt}>
+                {user.role === 'manager' ? 'Record a purchase, a processing result or a sale, or ask about your records. English, Hindi, Marathi or a mix. Nothing is saved until you confirm it.' : t.sayHelp}
+              </Empty></div>
             )}
             <ol className="grid gap-7 pt-2">
               {turns.map((turn, i) => <Exchange key={turn.id} turn={turn} last={i === turns.length - 1} close={close} />)}
-              {asked && <li><Said>{asked}</Said><p role="status" className="mt-3 text-muted">Reading it<span aria-hidden>…</span></p></li>}
+              {asked && <li><Said>{asked}</Said><p role="status" lang={lang} className="mt-3 text-muted">{t.reading}<span aria-hidden>…</span></p></li>}
             </ol>
           </>
         )}
@@ -70,11 +72,11 @@ export default function Assistant({ close }: { close: () => void }) {
           </ul>
         )}
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); say(text, spoken) }} className="flex items-end gap-2">
-          <label className="flex-1"><span className="sr-only">Message</span>
+          <label className="flex-1"><span lang={lang} className="sr-only">{t.message}</span>
             <textarea rows={2} maxLength={1000} value={text} autoFocus onChange={(e) => { setText(e.target.value); setSpoken(false) }} className="input block resize-none"
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); say(text, spoken) } }} />
           </label>
-          <Button type="submit" kind="strap" aria-label="Send" disabled={!text.trim() || send.isPending} className="size-14 px-0!"><ArrowUp aria-hidden /></Button>
+          <Button type="submit" kind="strap" lang={lang} aria-label={t.send} disabled={!text.trim() || send.isPending} className="size-14 px-0!"><ArrowUp aria-hidden /></Button>
         </form>
         {Speech && <Voice heard={(words) => { setText(words); setSpoken(true) }} />}
       </div>
@@ -83,7 +85,8 @@ export default function Assistant({ close }: { close: () => void }) {
 }
 
 function Voice({ heard }: { heard: (text: string) => void }) {
-  const [lang, setLang] = useState<string>(localStorage.getItem('voice-lang') ?? 'en-IN')
+  const { lang: shown, t } = useFrameCopy(useUser().role === 'worker')
+  const [lang, setLang] = useState<string>(localStorage.getItem('voice-lang') ?? `${shown}-IN`)
   const [on, setOn] = useState(false)
   const [problem, setProblem] = useState('')
   const active = useRef<Recognition>(null)
@@ -95,17 +98,17 @@ function Voice({ heard }: { heard: (text: string) => void }) {
     active.current = r
     r.lang = lang; r.interimResults = true
     r.onresult = (e) => heard(Array.from(e.results, (part) => part[0]?.transcript ?? '').join(''))
-    r.onerror = (e) => setProblem(e.error === 'not-allowed' ? 'Allow the microphone in your browser to speak.' : e.error === 'no-speech' ? 'Nothing was heard. Try again.' : 'Speech is not working right now. Type instead.')
+    r.onerror = (e) => setProblem(e.error === 'not-allowed' ? t.micOff : e.error === 'no-speech' ? t.notHeard : t.speechOff)
     r.onend = () => setOn(false)
     setProblem(''); setOn(true); r.start()
   }
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2">
-      <Button onClick={toggle} aria-pressed={on} className={on ? 'bg-loss! text-steel!' : ''}>{on ? <Square aria-hidden className="size-4" /> : <Mic aria-hidden className="size-5" />}{on ? 'Stop' : 'Speak'}</Button>
-      <label className="flex items-center gap-2"><span className="sr-only">Language you will speak</span>
+    <div lang={shown} className="mt-2 flex flex-wrap items-center gap-2">
+      <Button onClick={toggle} aria-pressed={on} className={on ? 'bg-loss! text-steel!' : ''}>{on ? <Square aria-hidden className="size-4" /> : <Mic aria-hidden className="size-5" />}{on ? t.stop : t.speak}</Button>
+      <label className="flex items-center gap-2"><span className="sr-only">{t.speakIn}</span>
         <select value={lang} disabled={on} onChange={(e) => { setLang(e.target.value); localStorage.setItem('voice-lang', e.target.value) }} className="input w-auto">{VOICES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select>
       </label>
-      <p role="status" className="text-sm text-muted">{problem || (on ? 'Listening. Check the words before you send.' : 'Your browser’s speech service hears this.')}</p>
+      <p role="status" className="text-sm text-muted">{problem || (on ? t.listening : t.whoHears)}</p>
     </div>
   )
 }
@@ -115,6 +118,7 @@ const Said = ({ children }: { children: string }) => <p className="ms-10 justify
 function Exchange({ turn, last, close }: { turn: Turn; last: boolean; close: () => void }) {
   const confirm = useSend('post', '/api/assistant/{turn_id}/confirm')
   const cancel = useSend('post', '/api/assistant/{turn_id}/cancel')
+  const { lang, t } = useFrameCopy(useUser().role === 'worker')
   const { reply } = turn
   const path = { turn_id: turn.id }
   const open = reply.kind === 'draft' && turn.draft_status === 'PENDING'
@@ -129,14 +133,14 @@ function Exchange({ turn, last, close }: { turn: Turn; last: boolean; close: () 
           <dl className="px-4">{reply.fields?.map((f) => (
             <div key={f.key} className="flex justify-between gap-4 border-t border-line py-2"><dt className="text-muted">{f.label}</dt><dd className="text-end font-semibold">{f.value}</dd></div>))}
           </dl>
-          <div className="px-4 pb-4 pt-3">
+          <div lang={lang} className="px-4 pb-4 pt-3">
             {open ? <>
               <div className="flex gap-2">
-                <Button kind="strap" pending={confirm.isPending} disabled={busy} onClick={() => confirm.mutate({ path })}>Record it</Button>
-                <Button kind="quiet" pending={cancel.isPending} disabled={busy} onClick={() => cancel.mutate({ path })}>Discard</Button>
+                <Button kind="strap" pending={confirm.isPending} disabled={busy} onClick={() => confirm.mutate({ path })}>{t.record}</Button>
+                <Button kind="quiet" pending={cancel.isPending} disabled={busy} onClick={() => cancel.mutate({ path })}>{t.discard}</Button>
               </div>
               <div className="mt-2"><FormError error={confirm.error ?? cancel.error} /></div>
-            </> : <p className="font-semibold text-muted">{turn.draft_status === 'DONE' ? 'Recorded' : 'Discarded. Nothing was recorded.'}</p>}
+            </> : <p className="font-semibold text-muted">{turn.draft_status === 'DONE' ? t.recorded : t.discarded}</p>}
           </div>
         </section>
       ) : (

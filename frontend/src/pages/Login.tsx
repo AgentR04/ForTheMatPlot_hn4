@@ -62,7 +62,7 @@ export default function Login() {
         {demo && <section aria-labelledby="demo" className="relative z-10 pt-8">
           <div className="gutter mt-6 lg:mt-[7.7rem]">
             <h2 id="demo" className="head text-2xl">Or try it as one of these people</h2>
-            <p className="mt-2 max-w-prose text-on-bottle-muted">The plant, its people and every weight in it are simulated. Anyone can sign in.</p>
+            <p className="mt-2 max-w-prose text-on-bottle-muted">The plant, its people and every weight in it are simulated. Anyone can sign in.{demo.locked && ' What visitors record, passports included, is cleared whenever the demo restarts.'}</p>
           </div>
           <ul className="mt-6">
             {demo.demo_accounts.map((account) => (

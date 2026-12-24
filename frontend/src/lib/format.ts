@@ -33,9 +33,12 @@ export function co2e(value: number): { value: string; unit: string } {
     : { value: kg(value), unit: 'kg' }
 }
 
-export const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-export const dayShort = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
-export const time = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+// Days and times are the plant's, as on the server, wherever the reader is.
+const timeZone = 'Asia/Kolkata'
+const at = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00+05:30` : iso)
+export const day = (iso: string) => at(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone })
+export const dayShort = (iso: string) => at(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone })
+export const time = (iso: string) => at(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone })
 export const dateTime = (iso: string) => `${dayShort(iso)}, ${time(iso)}`
 export const month = (ym: string, long = false) => new Date(`${ym}-15T12:00:00`).toLocaleDateString('en-IN', { month: long ? 'long' : 'short', year: 'numeric' })
 
@@ -47,7 +50,12 @@ export function ago(iso: string, now = Date.now()): string {
   const days = Math.round(minutes / 1440)
   return days < 30 ? `${days} day${days === 1 ? '' : 's'} ago` : day(iso)
 }
-export const today = () => new Date().toLocaleDateString('en-CA')
+export const today = (now = new Date()) => now.toLocaleDateString('en-CA', { timeZone })
+/** The month `back` months before this one, as "2026-12". */
+export function monthsAgo(back: number, now = new Date()): string {
+  const [year = 0, month = 1] = today(now).split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1 - back, 1)).toISOString().slice(0, 7)
+}
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`
 
 /** "B-20261222-XD57" is read aloud by its last four characters; the rest is the date. */

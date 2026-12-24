@@ -2,6 +2,7 @@ import { Plus, Printer } from 'lucide-react'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { type S, useApi } from '../../api/client'
+import { useLocked } from '../../app/session'
 import { kg, materialColor, materialLabel, pct, plural } from '../../lib/format'
 import { Button, Dialog, Failed, Loading } from '../../ui/kit'
 import { MassBar, Swatch } from '../../ui/MassBar'
@@ -19,6 +20,7 @@ export default function Network() {
   const [params, setParams] = useSearchParams()
   const tab = TABS.find(([key]) => key === params.get('show'))?.[0] ?? 'vendors'
   const vendors = useApi('/api/vendors'), bins = useApi('/api/bins'), buyers = useApi('/api/partners'), config = useApi('/api/config')
+  const locked = useLocked()
   const [picked, setPicked] = useState<string | null>(null)
   const [editing, setEditing] = useState<Editing | null>(null)
   const [assigning, setAssigning] = useState<S['BinOut'] | null>(null)
@@ -39,15 +41,16 @@ export default function Network() {
   return (
     <div className="grid lg:h-[calc(100dvh-3.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="h-[42dvh] lg:order-2 lg:h-auto"><Suspense fallback={<div className="size-full bg-well" />}><PlantMap spots={spots} selected={picked} select={(id) => { setPicked(id); document.getElementById(`row-${id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }} /></Suspense></div>
-      <div className="gutter py-6 lg:overflow-y-auto">
+      <div className="gutter min-w-0 py-6 [overflow-wrap:anywhere] lg:overflow-y-auto">
         <h1 className="sr-only">Network</h1>
         <nav aria-label="Network" className="-mx-2 flex flex-wrap">{TABS.map(([key, label]) => (
           <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => open(key)} className={`head min-h-12 px-2 text-xl sm:text-2xl ${tab === key ? 'underline decoration-strap decoration-6 underline-offset-8' : 'text-muted hover:text-ink'}`}>{label}</button>))}</nav>
+        {locked && <p className="mt-4 max-w-prose border-s-6 border-strap ps-4">Many people share this demo, so its people and places are fixed. In your own copy you can add and change them here.</p>}
         <div className="mt-7">
           {failed ? <Failed error={failed.error as Error} retry={() => failed.refetch()} /> : !vendors.data || !bins.data || !buyers.data ? <Loading /> : <>
             {tab === 'vendors' && <ul className="ruled">{vendors.data.map((v) => (
               <li key={v.id} id={`row-${v.id}`} {...row(v.id)}>
-                <div className="flex items-baseline justify-between gap-4"><h2 className="head text-xl">{v.name}{!v.active && <span className="text-muted">, not in use</span>}</h2><Button kind="quiet" onClick={() => setEditing({ kind: 'vendor', row: v })}>Edit<span className="sr-only"> {v.name}</span></Button></div>
+                <div className="flex items-baseline justify-between gap-4"><h2 className="head text-xl">{v.name}{!v.active && <span className="text-muted">, not in use</span>}</h2>{!locked && <Button kind="quiet" onClick={() => setEditing({ kind: 'vendor', row: v })}>Edit<span className="sr-only"> {v.name}</span></Button>}</div>
                 <div className="mt-2 grid grid-cols-[5.5rem_1fr] items-center gap-3"><span className="num text-[1.7rem]">{kg(v.intake_kg)}<small>kg</small></span><MassBar height={18} scale={scale} label={`${kg(v.intake_kg)} kg brought in`} parts={[{ key: 'kept', kind: 'material', material: 'MIXED', kg: v.intake_kg }]} /></div>
                 <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1">{([['Dirt in loads', v.contamination_pct === null ? 'not measured' : pct(v.contamination_pct)], ['Kept in processing', v.yield_pct === null ? 'none yet' : pct(v.yield_pct)], ['Average trust', v.trust_score === null ? 'none yet' : String(v.trust_score)], ['Flags', String(v.flags)]] as const).map(([k, value]) => <div key={k} className="flex gap-1.5"><dt className="text-muted">{k}</dt><dd className="font-semibold">{value}</dd></div>)}</dl>
                 <p className="mt-1 text-sm text-muted">{v.area}, {plural(v.loads, 'load')}{v.phone && `, ${v.phone}`}</p>
@@ -59,15 +62,15 @@ export default function Network() {
                   <div className="grid grid-cols-[4.6rem_1fr] gap-4"><span className="num text-[2.6rem]">{b.id.replace('BIN-', '')}</span>
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2"><div><h2 className="head text-xl">{b.name}{!b.active && <span className="text-muted">, not in use</span>}</h2><p className="mt-1 text-muted">{b.address}</p>
                       <p className="mt-1 flex items-center gap-2"><Swatch material={b.material} />{materialLabel[b.material]}, {vendors.data?.find((v) => v.id === b.vendor_id)?.name}</p></div>
-                      <div className="flex gap-2">{b.active && <Button onClick={() => setAssigning(b)}>Send someone<span className="sr-only"> to {b.name}</span></Button>}<Button kind="quiet" onClick={() => setEditing({ kind: 'bin', row: b })}>Edit<span className="sr-only"> {b.name}</span></Button></div></div></div>
+                      <div className="flex gap-2">{b.active && <Button onClick={() => setAssigning(b)}>Send someone<span className="sr-only"> to {b.name}</span></Button>}{!locked && <Button kind="quiet" onClick={() => setEditing({ kind: 'bin', row: b })}>Edit<span className="sr-only"> {b.name}</span></Button>}</div></div></div>
                 </li>))}</ul></>}
             {tab === 'buyers' && <ul className="ruled">{buyers.data.map((b) => (
               <li key={b.id} id={`row-${b.id}`} {...row(b.id)}>
-                <div className="flex items-baseline justify-between gap-4"><h2 className="head text-xl">{b.name}<span className="text-muted">, {b.city}{!b.active && ', not in use'}</span></h2><Button kind="quiet" onClick={() => setEditing({ kind: 'buyer', row: b })}>Edit<span className="sr-only"> {b.name}</span></Button></div>
+                <div className="flex items-baseline justify-between gap-4"><h2 className="head text-xl">{b.name}<span className="text-muted">, {b.city}{!b.active && ', not in use'}</span></h2>{!locked && <Button kind="quiet" onClick={() => setEditing({ kind: 'buyer', row: b })}>Edit<span className="sr-only"> {b.name}</span></Button>}</div>
                 <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{b.materials.map((m) => <span key={m} className="flex items-center gap-1.5"><Swatch material={m} />{materialLabel[m]}</span>)}</p>
                 <p className="mt-1 text-muted">Grade {b.min_grade} or better, {kg(b.min_kg)} to {kg(b.max_kg)} kg an order, {Math.round(b.reliability * 100)}% settled as agreed</p>
               </li>))}</ul>}
-            {tab === 'accounts' ? <Accounts buyers={buyers.data} /> : <Button className="mt-6" onClick={() => setEditing({ kind: KIND[tab], row: null })}><Plus aria-hidden className="size-5" />Add a {KIND[tab]}</Button>}
+            {tab === 'accounts' ? <Accounts buyers={buyers.data} locked={locked} /> : !locked && <Button className="mt-6" onClick={() => setEditing({ kind: KIND[tab], row: null })}><Plus aria-hidden className="size-5" />Add a {KIND[tab]}</Button>}
           </>}
         </div>
       </div>

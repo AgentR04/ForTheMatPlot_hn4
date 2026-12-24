@@ -19,9 +19,9 @@ export default function Labels() {
       </div>
       <ul className="grid gap-6 xl:grid-cols-2 print:block">{bins.data.filter((b) => b.active).map((b) => (
         <li key={b.id} style={{ color: '#000' }} className="grid grid-cols-[1fr_auto] break-inside-avoid border-4 border-current bg-white print:mb-6">
-          <div className="flex flex-col p-5"><p className="num text-[clamp(5rem,11vw,9.5rem)]">{b.id.replace('BIN-', '')}</p><p className="head mt-4 text-2xl">{b.name}</p><p>{b.address}</p><Logo className="mt-auto pt-6 text-xl" /></div>
+          <div className="flex min-w-0 flex-col p-5 [overflow-wrap:anywhere]"><p className="num text-[clamp(5rem,11vw,9.5rem)]">{b.id.replace('BIN-', '')}</p><p className="head mt-4 text-2xl">{b.name}</p><p>{b.address}</p><Logo className="mt-auto pt-6 text-xl" /></div>
           <div className="flex flex-col border-s-4 border-current p-4"><Qr text={`${config.data.public_url}/scan?bin=${b.id}`} label={`Code for ${b.id}`} className="w-[clamp(8rem,16vw,14rem)] print:w-64!" />
-            <p className="mt-3 flex items-center gap-2 font-semibold"><span aria-hidden className="mass-fill size-6" style={{ background: materialColor(b.material) }} /><span>{MATERIAL_NAMES.en[b.material]}<span lang="hi" className="block text-sm">{MATERIAL_NAMES.hi[b.material]}</span></span></p></div>
+            <p className="mt-3 flex items-center gap-2 font-semibold"><span aria-hidden className="mass-fill size-6" style={{ background: materialColor(b.material) }} /><span>{MATERIAL_NAMES.en[b.material]}<span lang="hi" className="block text-sm">{MATERIAL_NAMES.hi[b.material]}</span><span lang="mr" className="block text-sm">{MATERIAL_NAMES.mr[b.material]}</span></span></p></div>
         </li>))}</ul>
     </div>
   )

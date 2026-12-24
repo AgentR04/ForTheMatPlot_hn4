@@ -41,7 +41,7 @@ export default function Frame() {
       )}
       {mine.filter((i) => i.error).map((i) => (
         <div key={i.body.client_ref} role="alert" className="flex items-start gap-3 border-s-6 border-loss bg-plate p-4">
-          <p className="flex-1"><strong>{t.refused}</strong>: {i.binName}, {plural(i.body.estimated_kg, 'kg', 'kg')}. <span lang="en">{i.error}</span></p>
+          <p className="flex-1"><strong>{t.refused}</strong>: {i.binName}, {plural(i.body.estimated_kg, 'kg', 'kg')}. {i.code === 404 ? t.goneBin : <>{t.showManager} <span lang="en">{i.error}</span></>}</p>
           <button type="button" className="btn" onClick={() => discard(i.body.client_ref)}>{t.remove}</button>
         </div>
       ))}

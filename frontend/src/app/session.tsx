@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { ApiError, call, queryClient, type S } from '../api/client'
+import { ApiError, call, queryClient, type S, useApi } from '../api/client'
 import { Failed, Loading } from '../ui/kit'
 
 export type User = S['UserOut']
@@ -60,6 +60,9 @@ export function useUser(): User {
   if (!data) throw new Error('This screen needs a signed-in user.')
   return data
 }
+
+/** In a shared demo the server refuses changes to people and places, and does not keep notes. */
+export const useLocked = () => useApi('/api/config').data?.locked ?? false
 
 export function useSignOut() {
   const client = useQueryClient()

@@ -51,7 +51,7 @@ export default function Batches() {
       </div>
 
       <div className="mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-        <div role="group" aria-label="Where they are" className="-mx-4 flex max-w-[100vw] overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+        <div role="group" aria-label="Where they are" className="-mx-4 flex max-w-[100vw] overflow-x-auto ps-4 pe-12 max-sm:[mask-image:linear-gradient(90deg,#000_calc(100%-4rem),transparent)] sm:mx-0 sm:flex-wrap sm:px-0">
           {([undefined, ...ORDER] as (Status | undefined)[]).map((s) => {
             const count = s ? data?.counts[s] ?? 0 : all
             if (s && !count && s !== status) return null

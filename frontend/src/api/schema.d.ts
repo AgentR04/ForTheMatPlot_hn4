@@ -988,6 +988,11 @@ export interface components {
         ConfigOut: {
             /** Demo */
             demo: boolean;
+            /**
+             * Locked
+             * @description A shared demo: people and places cannot be changed.
+             */
+            locked: boolean;
             /** Demo Accounts */
             demo_accounts: components["schemas"]["DemoAccount"][];
             /** Demo Password */
