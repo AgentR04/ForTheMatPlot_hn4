@@ -112,6 +112,18 @@ def test_demo_visitors_do_not_see_each_others_messages():
     assert ok(second.post("/api/assistant", json={"text": "yes"}))["reply"]["kind"] == "answer"
 
 
+def test_signing_in_again_does_not_renew_the_message_limit():
+    def send(client, times):
+        return [client.post("/api/assistant", json={"text": "hello"}).status_code
+                for _ in range(times)]
+    assert send(sign_in("manager"), 31) == [200] * 30 + [429]
+    for _ in range(3):
+        assert send(sign_in("manager"), 30) == [200] * 30
+    assert send(sign_in("manager"), 1) == [429]
+    elsewhere = sign_in("manager", address="198.51.100.7")
+    assert send(elsewhere, 1) == [200]  # one flood does not silence everyone
+
+
 @pytest.mark.parametrize(("path", "body", "says"), [
     ("users", {"email": "nope", "name": "A", "role": "worker", "password": "long-enough-1"},
      "Check the email: it should look like name@example.com."),

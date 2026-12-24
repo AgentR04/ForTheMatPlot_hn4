@@ -65,8 +65,8 @@ def db(plant):
         yield session
 
 
-def sign_in(who: str) -> TestClient:
-    client = TestClient(app)
+def sign_in(who: str, address: str = "testclient") -> TestClient:
+    client = TestClient(app, client=(address, 50000))
     r = client.post("/api/login", json={"email": f"{who}@demo.circulens.app",
                                         "password": DEMO_PASSWORD})
     assert r.status_code == 200, r.text

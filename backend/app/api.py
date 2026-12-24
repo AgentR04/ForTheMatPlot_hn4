@@ -89,10 +89,13 @@ def config(db: Db) -> schemas.ConfigOut:
                              public_url=s.public_url.rstrip("/"))
 
 
+def _address(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
 @router.post("/login", tags=["accounts"])
 def login(body: schemas.LoginIn, request: Request, response: Response, db: Db) -> schemas.UserOut:
-    client = request.client.host if request.client else "unknown"
-    user, token = security.login(db, body.email, body.password, client)
+    user, token = security.login(db, body.email, body.password, _address(request))
     s = get_settings()
     response.set_cookie(security.COOKIE, token, httponly=True, samesite="lax", path="/",
                         secure=s.secure_cookies, max_age=s.session_days * 86400)
@@ -653,9 +656,17 @@ def history(user: Speaker, visit: Visit, db: Db) -> list[schemas.TurnOut]:
 
 
 @router.post("/assistant", tags=["assistant"])
-def message(body: schemas.MessageIn, user: Speaker, visit: Visit, db: Db) -> schemas.TurnOut:
-    security.assistant_use.check(visit or str(user.id))
-    security.assistant_use.hit(visit or str(user.id))
+def message(body: schemas.MessageIn, request: Request, user: Speaker, visit: Visit,
+            db: Db) -> schemas.TurnOut:
+    limits = {f"user:{user.id}": 30}
+    if visit:
+        # Signing in again starts a new visit, so the address and the shared account count too. The
+        # account's limit is high: one visitor must not be able to use it up for everyone.
+        limits = {f"visit:{visit}": 30, f"ip:{_address(request)}": 120, f"user:{user.id}": 600}
+    for key, limit in limits.items():
+        security.assistant_use.check(key, limit)
+    for key in limits:
+        security.assistant_use.hit(key)
     word = normalise(body.text).strip(" .!")
     if word in YES | NO and (draft := service.pending(db, user, body.channel, visit)):
         return _turn(service.settle(db, user, draft.id, accept=word in YES, visit=visit))
