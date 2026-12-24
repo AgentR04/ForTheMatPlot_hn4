@@ -31,6 +31,8 @@ MATERIAL_WORDS = {
               "मिश्रित", "कचरा"],
 }
 
+ANY_WASTE = ["garbage", "trash", "kachra", "कचरा"]
+
 INTENT_WORDS = {
     "INTAKE": ["bought", "buy", "purchase", "purchased", "received", "receive", "intake",
                "arrived", "weighed in", "got", "came in", "delivered by", "kharida", "kharidi",
@@ -59,7 +61,7 @@ METRIC_WORDS = [
     ("contamination", ["contamination", "contaminated", "dirty", "dirtiest", "clean", "cleanest",
                        "ganda", "गंदा", "घाण"]),
     ("co2e", ["co2", "carbon", "emission", "emissions", "कार्बन"]),
-    ("loss", ["loss", "lost", "losing", "wastage", "wasted", "wasting", "nuksan",
+    ("loss", ["loss", "lost", "lose", "losing", "wastage", "wasted", "wasting", "nuksan",
               "नुकसान", "घट", "वाया"]),
     ("yield", ["yield", "recovery", "recovered", "यील्ड", "रिकवरी"]),
     ("dispatched", ["dispatched", "sold", "shipped", "sent out", "sales", "becha", "bheja", "बेचा",
@@ -280,6 +282,8 @@ def read(text: str, vendors: dict[str, str], partners: dict[str, str],
                 r.intent = "INTAKE"
             elif r.batch_id:
                 r.intent = "QUERY"
+    if r.intent == "QUERY" and r.material == "MIXED" and has(t, ANY_WASTE):
+        r.material = None  # "how much kachra came in" asks about everything
     if r.intent == "QUERY" and r.batch_id and not r.group_by:
         r.metric = "batch"
     return r

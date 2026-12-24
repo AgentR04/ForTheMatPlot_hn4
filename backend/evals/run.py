@@ -6,6 +6,7 @@
 
 import argparse
 import json
+import sys
 import time
 from collections import Counter
 from datetime import datetime
@@ -57,6 +58,7 @@ def score(name: str, cases: list[dict], readings: list[Reading], show: bool) -> 
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows cannot write Hindi to a file otherwise
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", action="store_true")
     parser.add_argument("--set", default="messages.jsonl")

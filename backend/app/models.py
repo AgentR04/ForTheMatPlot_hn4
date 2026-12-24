@@ -340,6 +340,8 @@ class AssistantTurn(Base):
     __table_args__ = (Index("ix_turns_user", "user_id", "id"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    # The sign-in it belongs to, on demo accounts only, because many people share those.
+    visit: Mapped[str | None] = mapped_column(String(16))
     channel: Mapped[str] = mapped_column(String(20))
     external_id: Mapped[str | None] = mapped_column(String(200), unique=True)
     text: Mapped[str] = mapped_column(Text)

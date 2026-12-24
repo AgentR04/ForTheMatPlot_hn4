@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 from .models import (
     AnomalyStatus,
@@ -31,7 +31,17 @@ Email = Annotated[
                            pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ]
 Phone = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\+?[0-9]{8,15}$")]
-Day = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")]
+
+
+def _real_day(value: str) -> str:
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        raise ValueError("there is no such day") from None
+    return value
+
+
+Day = Annotated[str, StringConstraints(pattern=r"^\d{4}-\d\d-\d\d$"), AfterValidator(_real_day)]
 Month = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
 
 
@@ -90,6 +100,7 @@ class DemoAccount(BaseModel):
 
 class ConfigOut(BaseModel):
     demo: bool
+    locked: bool = Field(description="A shared demo: people and places cannot be changed.")
     demo_accounts: list[DemoAccount]
     demo_password: str | None
     plant: dict
@@ -153,7 +164,7 @@ class BinOut(Out):
 class PartnerIn(In):
     id: Code
     name: Short
-    city: Short
+    city: str = Field(min_length=1, max_length=80)
     lat: Lat
     lng: Lng
     materials: list[Material] = Field(min_length=1)
@@ -512,7 +523,7 @@ class EprOut(BaseModel):
 class TargetIn(In):
     year: int = Field(ge=2020, le=2100)
     material: Material
-    target_kg: float = Field(ge=0, le=1e9)
+    target_kg: float = Field(gt=0, le=1e9)
 
 
 class ModelStatus(BaseModel):

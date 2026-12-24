@@ -4,7 +4,7 @@ import hashlib
 import secrets
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from . import checks, ledger, ml
@@ -162,7 +162,13 @@ def receive(
         pickup = db.get(Pickup, pickup_id)
         if pickup is None:
             raise NotFound(f"There is no pickup {pickup_id}.")
-        if pickup.status != PickupStatus.COLLECTED:
+        # Claim it in one statement, so two people weighing it at once cannot make two batches.
+        claimed = db.execute(
+            update(Pickup)
+            .where(Pickup.id == pickup_id, Pickup.status == PickupStatus.COLLECTED)
+            .values(status=PickupStatus.RECEIVED).execution_options(synchronize_session=False))
+        db.refresh(pickup)
+        if claimed.rowcount != 1:
             raise Conflict(f"Pickup {pickup_id} is {pickup.status.lower()}, not waiting.")
         vendor_id = pickup.bin.vendor_id
         material = material or pickup.material
@@ -191,7 +197,6 @@ def receive(
                 "estimated": True,
             },
         )
-        pickup.status = PickupStatus.RECEIVED
         pickup.batch_id = batch.id
         db.flush()
     event = ledger.append(

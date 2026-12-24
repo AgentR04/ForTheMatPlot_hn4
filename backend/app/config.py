@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -11,7 +12,7 @@ class Settings(BaseSettings):
         env_file=BACKEND_DIR / ".env", env_prefix="CIRCULENS_", extra="ignore"
     )
 
-    database_url: str = f"sqlite:///{(BACKEND_DIR / 'data' / 'circulens.db').as_posix()}"
+    database_url: str = ""  # a SQLite file in data_dir unless set
     data_dir: Path = BACKEND_DIR / "data"
     public_url: str = "http://localhost:5173"
     static_dir: Path = BACKEND_DIR.parent / "frontend" / "dist"
@@ -19,6 +20,8 @@ class Settings(BaseSettings):
 
     # Demo mode seeds an example plant and shows one-click accounts on the sign-in page.
     demo: bool = False
+    # For a demo that strangers share: people and places cannot be changed, notes are not kept.
+    demo_locked: bool = False
     secure_cookies: bool = False
     session_days: int = 7
 
@@ -42,6 +45,16 @@ class Settings(BaseSettings):
     whatsapp_app_secret: str = ""
 
     auditor_interval_hours: float = 4.0
+
+    @model_validator(mode="after")
+    def _default_database(self):
+        self.database_url = (self.database_url
+                             or f"sqlite:///{(self.data_dir / 'circulens.db').as_posix()}")
+        return self
+
+    @property
+    def locked(self) -> bool:
+        return self.demo and self.demo_locked
 
     @property
     def whatsapp_configured(self) -> bool:

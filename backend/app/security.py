@@ -16,6 +16,7 @@ from .errors import DomainError, Forbidden
 from .models import AuthSession, Role, User
 
 COOKIE = "circulens_session"
+DEMO_DOMAIN = "@demo.circulens.app"
 # The profile OWASP recommends for Argon2id. The library default takes seconds on a small host.
 _hasher = PasswordHasher(time_cost=2, memory_cost=19_456, parallelism=1)
 # Verified against when the account is unknown, so both cases take the same time.
@@ -62,13 +63,13 @@ login_failures = Throttle(limit=8, window_s=60)
 assistant_use = Throttle(limit=30, window_s=60)
 
 
-def _digest(token: str) -> str:
+def digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
 def account_allowed(user: User) -> bool:
     # The demo password is public, so those accounts stop working the moment demo mode is off.
-    demo_account = user.email.endswith("@demo.circulens.app")
+    demo_account = user.email.endswith(DEMO_DOMAIN)
     return user.active and (get_settings().demo or not demo_account)
 
 
@@ -86,6 +87,11 @@ def login(db: Session, email: str, password: str, client: str) -> tuple[User, st
     # Tight per person and address together. An outsider guessing at someone's email must not be
     # able to lock them out, so the limit for the email alone is far higher.
     limits = {f"ip:{client}": 40, f"pair:{email}:{client}": 8, f"email:{email}": 200}
+    shared = get_settings().demo and email.endswith(DEMO_DOMAIN)
+    if shared:
+        # Nothing to guess, as the password is on the page. Other people's mistakes must not lock
+        # everyone out, so only a flood is refused.
+        limits = {f"demo:{client}": 120}
     for key, limit in limits.items():
         login_failures.check(key, limit)
     user = db.scalar(select(User).where(User.email == email))
@@ -94,28 +100,29 @@ def login(db: Session, email: str, password: str, client: str) -> tuple[User, st
         ok = user is not None and account_allowed(user)
     except Argon2Error:
         ok = False
-    if not ok:
+    if not ok or shared:
         for key in limits:
             login_failures.hit(key)
+    if not ok:
         raise Unauthenticated("That email and password do not match an account.")
     token = secrets.token_urlsafe(32)
     expires = utcnow() + timedelta(days=get_settings().session_days)
     db.query(AuthSession).filter(AuthSession.expires_at < utcnow()).delete()
-    db.add(AuthSession(token_hash=_digest(token), user_id=user.id, expires_at=expires))
+    db.add(AuthSession(token_hash=digest(token), user_id=user.id, expires_at=expires))
     db.commit()
     return user, token
 
 
 def logout(db: Session, token: str | None) -> None:
     if token:
-        db.query(AuthSession).filter(AuthSession.token_hash == _digest(token)).delete()
+        db.query(AuthSession).filter(AuthSession.token_hash == digest(token)).delete()
         db.commit()
 
 
 def current_user(
     db: Session = Depends(get_db), token: str | None = Cookie(None, alias=COOKIE)
 ) -> User:
-    row = db.get(AuthSession, _digest(token)) if token else None
+    row = db.get(AuthSession, digest(token)) if token else None
     if row is None or row.expires_at < utcnow() or not account_allowed(row.user):
         raise Unauthenticated("Sign in to continue.")
     return row.user

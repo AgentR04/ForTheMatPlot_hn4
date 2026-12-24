@@ -203,9 +203,13 @@ def _forecast(db: Session, r: Reading) -> dict:
                     f"{kg(r.quantity_kg * p.low / 100)} and {kg(r.quantity_kg * p.high / 100)}."}
 
 
-def _resume(db: Session, user: User, r: Reading) -> Reading:
+def own_turns(user: User, visit: str | None) -> tuple:
+    return AssistantTurn.user_id == user.id, AssistantTurn.visit == visit
+
+
+def _resume(db: Session, user: User, r: Reading, visit: str | None) -> Reading:
     """If the last reply was a question, treat a short answer as filling the gap."""
-    last = db.scalar(select(AssistantTurn).where(AssistantTurn.user_id == user.id)
+    last = db.scalar(select(AssistantTurn).where(*own_turns(user, visit))
                      .order_by(AssistantTurn.id.desc()).limit(1))
     if (last is None or last.reply["kind"] != "clarify" or not last.draft
             or last.created_at < utcnow() - FOLLOW_UP_TTL):
@@ -228,7 +232,7 @@ def _bare_number(text: str) -> float | None:
 
 
 def handle(db: Session, user: User, text: str, channel: str = Channel.WEBCHAT,
-           external_id: str | None = None) -> AssistantTurn:
+           external_id: str | None = None, visit: str | None = None) -> AssistantTurn:
     # Checked here, not only on the web route, so that no channel can skip it.
     if Role(user.role) not in ACTIONS:
         raise Forbidden("Your account does not have access to the assistant.")
@@ -239,7 +243,7 @@ def handle(db: Session, user: User, text: str, channel: str = Channel.WEBCHAT,
     r, reader, retries = understand(text, vendors, partners)
     if r.quantity_kg is None and (n := _bare_number(text)) is not None:
         r.quantity_kg = n
-    r = _resume(db, user, r)
+    r = _resume(db, user, r, visit)
     draft = None
     role = Role(user.role)
     try:
@@ -264,7 +268,8 @@ def handle(db: Session, user: User, text: str, channel: str = Channel.WEBCHAT,
     except NotFound as exc:
         reply = {"kind": "refused", "text": exc.message}
     turn = AssistantTurn(
-        user_id=user.id, channel=channel, external_id=external_id, text=text, reply=reply,
+        user_id=user.id, visit=visit, channel=channel, external_id=external_id, text=text,
+        reply=reply,
         intent=r.intent, reader=reader, retries=retries, draft=draft,
         draft_status="PENDING" if reply["kind"] == "draft" else None,
         latency_ms=round((time.perf_counter() - started) * 1000))
@@ -273,21 +278,22 @@ def handle(db: Session, user: User, text: str, channel: str = Channel.WEBCHAT,
     return turn
 
 
-def pending(db: Session, user: User, channel: str) -> AssistantTurn | None:
+def pending(db: Session, user: User, channel: str,
+            visit: str | None = None) -> AssistantTurn | None:
     """The newest draft in this channel that is waiting for a yes or no."""
     return db.scalar(
         select(AssistantTurn)
-        .where(AssistantTurn.user_id == user.id, AssistantTurn.channel == channel,
+        .where(*own_turns(user, visit), AssistantTurn.channel == channel,
                AssistantTurn.draft_status == "PENDING")
         .order_by(AssistantTurn.id.desc()).limit(1))
 
 
 def settle(db: Session, user: User, turn_id: int, accept: bool,
-           external_id: str | None = None) -> AssistantTurn:
+           external_id: str | None = None, visit: str | None = None) -> AssistantTurn:
     """external_id is the message that settled it. Stored in the same transaction, so a message
     delivered twice cannot settle two drafts."""
     turn = db.get(AssistantTurn, turn_id)
-    if turn is None or turn.user_id != user.id:
+    if turn is None or turn.user_id != user.id or turn.visit != visit:
         raise NotFound("That draft was not found.")
     # Claim it in one statement, so a double tap cannot record twice.
     claimed = db.execute(
@@ -300,8 +306,8 @@ def settle(db: Session, user: User, turn_id: int, accept: bool,
     if not accept:
         if external_id:
             turn = AssistantTurn(
-                user_id=user.id, channel=turn.channel, external_id=external_id, text="Cancelled",
-                intent=turn.intent, reader="confirmation",
+                user_id=user.id, visit=visit, channel=turn.channel, external_id=external_id,
+                text="Cancelled", intent=turn.intent, reader="confirmation",
                 reply={"kind": "done", "text": "Cancelled. Nothing was recorded."})
             db.add(turn)
         db.commit()
@@ -336,7 +342,8 @@ def settle(db: Session, user: User, turn_id: int, accept: bool,
         done = f"{passport.batch_id} dispatched and its passport sealed."
         link = f"/passport/{passport.batch_id}"
     result = AssistantTurn(
-        user_id=user.id, channel=turn.channel, external_id=external_id, text="Confirmed",
+        user_id=user.id, visit=visit, channel=turn.channel, external_id=external_id,
+        text="Confirmed",
         intent=d["intent"], reader="confirmation",
         reply={"kind": "done", "text": done, "link": link})
     db.add(result)

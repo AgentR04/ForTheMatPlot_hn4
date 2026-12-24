@@ -226,7 +226,8 @@ def score_trust(db: Session, batch: Batch) -> None:
         if lost < -SCALE_TOLERANCE * 100:
             points = 0
         add("mass", "Mass balance", points, 25,
-            f"{lost:.1f}% lost in processing; {mean:.0f}% is usual for this material.")
+            f"{abs(lost):.1f}% {'gained' if lost < 0 else 'lost'} in processing; "
+            f"a loss of {mean:.0f}% is usual for this material.")
 
     flags = [a for b in chain for a in b.anomalies if a.status != AnomalyStatus.DISMISSED]
     cost = {Severity.HIGH: 20, Severity.MEDIUM: 10, Severity.LOW: 4}

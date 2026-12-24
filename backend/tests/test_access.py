@@ -61,13 +61,78 @@ def test_wrong_password_and_unknown_account_look_the_same(anyone):
     assert replies[0].json() == replies[1].json()
 
 
-def test_guessing_is_slowed_without_locking_the_owner_out(plant):
+def test_guessing_is_slowed_without_locking_the_owner_out(manager, anyone):
+    ok(manager.post("/api/users", json={"email": "owner@plant.example", "name": "Owner",
+                                        "role": "worker", "password": "a-long-password"}), 201)
     attacker = TestClient(app, client=("10.0.0.1", 1))
-    codes = [attacker.post("/api/login", json={"email": "manager@demo.circulens.app",
+    codes = [attacker.post("/api/login", json={"email": "owner@plant.example",
                                                "password": f"guess-{i}"}).status_code
              for i in range(9)]
     assert codes == [401] * 8 + [429]
-    sign_in("manager")  # from another address, still works
+    ok(anyone.post("/api/login", json={"email": "owner@plant.example",
+                                       "password": "a-long-password"}))  # from another address
+
+
+def test_mistakes_do_not_lock_everyone_out_of_the_demo(anyone):
+    for i in range(12):
+        anyone.post("/api/login", json={"email": "manager@demo.circulens.app",
+                                        "password": f"typo-{i}"})
+    sign_in("manager")
+
+
+def test_a_shared_demo_cannot_be_spoiled(manager, receive, monkeypatch):
+    monkeypatch.setattr(get_settings(), "demo_locked", True)
+    assert ok(manager.get("/api/config"))["locked"]
+    vendor = {"id": "V-66", "name": "Rude words", "area": "x", "lat": 19, "lng": 72}
+    buyer = {**{k: v for k, v in vendor.items() if k != "area"}, "city": "x", "materials": ["PET"]}
+    place = {**vendor, "address": "x", "material": "PET", "vendor_id": "V-01"}
+    del place["area"]
+    person = {"email": "x@y.example", "name": "x", "role": "manager", "password": "long-enough-1"}
+    tries = [manager.post("/api/vendors", json=vendor), manager.post("/api/partners", json=buyer),
+             manager.post("/api/bins", json=place), manager.post("/api/users", json=person),
+             manager.put("/api/vendors/V-01", json=vendor | {"id": "V-01"}),
+             manager.put("/api/partners/P-01", json=buyer | {"id": "P-01"}),
+             manager.put("/api/bins/BIN-017", json=place | {"id": "BIN-017"}),
+             manager.patch("/api/users/5", json={"active": False})]
+    assert [r.status_code for r in tries] == [403] * 8
+    b = receive(300)
+    ok(manager.post(f"/api/batches/{b['id']}/process", json={"output_kg": 150}))
+    flag = ok(manager.get(f"/api/batches/{b['id']}"))["anomalies"][0]
+    note = ok(manager.post(f"/api/anomalies/{flag['id']}/review",
+                           json={"status": "CONFIRMED", "note": "Rude words"}))["note"]
+    assert "Rude" not in note
+
+
+def test_demo_visitors_do_not_see_each_others_messages():
+    first, second = sign_in("manager"), sign_in("manager")
+    turn = ok(first.post("/api/assistant", json={"text": "Bought 90 kg PET from Rajan Traders"}))
+    assert turn["id"] in [t["id"] for t in ok(first.get("/api/assistant"))]
+    assert ok(second.get("/api/assistant")) == []
+    assert second.post(f"/api/assistant/{turn['id']}/confirm").status_code == 404
+    assert ok(second.post("/api/assistant", json={"text": "yes"}))["reply"]["kind"] == "answer"
+
+
+@pytest.mark.parametrize(("path", "body", "says"), [
+    ("users", {"email": "nope", "name": "A", "role": "worker", "password": "long-enough-1"},
+     "Check the email: it should look like name@example.com."),
+    ("users", {"email": "a@b.co", "name": "A", "role": "worker", "password": "short"},
+     "Check the password: use at least 10 characters."),
+    ("pickups", {"bin_id": "BIN-017", "worker_id": 2, "due_on": "2026-02-31"},
+     "Check the day: there is no such day."),
+    ("pickups", {"bin_id": "BIN-017", "worker_id": 2, "due_on": "2001-01-01"},
+     "Choose today or a later day."),
+    ("batches", {"vendor_id": "V-01", "material": "PET", "intake_kg": 0},
+     "Check the weight: it must be above 0."),
+    ("batches", {"vendor_id": "V-01", "material": "PET", "intake_kg": 60000},
+     "Check the weight: it must be 50,000 or less."),
+])
+def test_mistakes_are_explained_in_words(manager, path, body, says):
+    r = manager.post(f"/api/{path}", json=body)
+    assert (r.status_code, r.json()["message"]) == (422, says)
+
+
+def test_huge_requests_are_refused_unread(anyone):
+    assert anyone.post("/api/login", content=b"x" * 300_000).status_code == 413
 
 
 def test_flooding_the_limiter_does_not_reset_it():
@@ -129,6 +194,10 @@ def test_files_outside_the_web_app_stay_private(anyone, path):
     r = anyone.get(f"/{path}")
     assert "private" not in r.text and "[fonts]" not in r.text
     assert "app shell" in r.text or r.status_code == 404
+
+
+def test_a_missing_script_is_not_a_web_page(anyone):
+    assert anyone.get("/assets/gone-1.js").status_code == 404
 
 
 def test_web_app_and_headers(anyone):

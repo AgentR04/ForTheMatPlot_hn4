@@ -7,6 +7,8 @@ services:
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       db: { condition: service_healthy }
+    # Any other setting from backend/.env.example can go in a .env file next to this one.
+    env_file: [{ path: .env, required: false }]
     environment:
       CIRCULENS_DEMO: ${CIRCULENS_DEMO:-true}
       CIRCULENS_DATABASE_URL: postgresql://circulens:${POSTGRES_PASSWORD:-circulens-local}@db:5432/circulens

@@ -51,6 +51,28 @@ Speaker = Annotated[User, Depends(security.require(Role.MANAGER, Role.WORKER))]
 DEMO_PASSWORD = "circulens-demo"  # noqa: S105  shown on the sign-in page in demo mode only
 
 
+def _unlocked() -> None:
+    if get_settings().locked:
+        raise Forbidden("This demo is shared, so its people and places cannot be changed here. "
+                        "They can in your own copy.")
+
+
+Unlocked = Depends(_unlocked)
+
+
+def _words(text: str | None) -> str | None:
+    """A stranger's words must not be what the next visitor to a shared demo reads."""
+    return "Notes are not kept in this shared demo." if text and get_settings().locked else text
+
+
+def _visit(token: Annotated[str | None, Cookie(alias=security.COOKIE)] = None) -> str | None:
+    """Many people share one demo account, so there a conversation belongs to one sign-in."""
+    return security.digest(token)[:16] if token and get_settings().demo else None
+
+
+Visit = Annotated[str | None, Depends(_visit)]
+
+
 # Accounts
 
 
@@ -62,7 +84,7 @@ def config(db: Db) -> schemas.ConfigOut:
         accounts = [schemas.DemoAccount(email=u.email, name=u.name, role=u.role)
                     for u in db.scalars(select(User).where(User.email.like("%@demo.circulens.app"))
                                         .order_by(User.id)) if u.active]
-    return schemas.ConfigOut(demo=s.demo, demo_accounts=accounts, plant=PLANT,
+    return schemas.ConfigOut(demo=s.demo, locked=s.locked, demo_accounts=accounts, plant=PLANT,
                              demo_password=DEMO_PASSWORD if s.demo else None,
                              public_url=s.public_url.rstrip("/"))
 
@@ -94,7 +116,7 @@ def users(_: Manager, db: Db) -> list[schemas.UserOut]:
     return db.scalars(select(User).order_by(User.role, User.name)).all()
 
 
-@router.post("/users", tags=["accounts"], status_code=201)
+@router.post("/users", tags=["accounts"], status_code=201, dependencies=[Unlocked])
 def create_user(body: schemas.UserIn, _: Manager, db: Db) -> schemas.UserOut:
     if (body.role == Role.PARTNER) != bool(body.partner_id):
         raise DomainError("Buyer accounts need a buyer, and only they can have one.", "partner_id")
@@ -107,7 +129,7 @@ def create_user(body: schemas.UserIn, _: Manager, db: Db) -> schemas.UserOut:
     return user
 
 
-@router.patch("/users/{user_id}", tags=["accounts"])
+@router.patch("/users/{user_id}", tags=["accounts"], dependencies=[Unlocked])
 def update_user(user_id: int, body: schemas.UserPatch, admin: Manager, db: Db) -> schemas.UserOut:
     user = db.get(User, user_id)
     if user is None:
@@ -164,12 +186,12 @@ def vendors(_: Manager, db: Db) -> list[schemas.VendorScore]:
     return analytics.vendor_scores(db)
 
 
-@router.post("/vendors", tags=["network"], status_code=201)
+@router.post("/vendors", tags=["network"], status_code=201, dependencies=[Unlocked])
 def create_vendor(body: schemas.VendorIn, _: Manager, db: Db) -> schemas.VendorOut:
     return _save(db, Vendor, body, "Vendor", create=True)
 
 
-@router.put("/vendors/{vendor_id}", tags=["network"])
+@router.put("/vendors/{vendor_id}", tags=["network"], dependencies=[Unlocked])
 def update_vendor(vendor_id: str, body: schemas.VendorIn, _: Manager, db: Db) -> schemas.VendorOut:
     _same_id(vendor_id, body.id)
     return _save(db, Vendor, body, "Vendor", create=False)
@@ -180,14 +202,14 @@ def bins(_: Speaker, db: Db) -> list[schemas.BinOut]:
     return db.scalars(select(Bin).order_by(Bin.id)).all()
 
 
-@router.post("/bins", tags=["network"], status_code=201)
+@router.post("/bins", tags=["network"], status_code=201, dependencies=[Unlocked])
 def create_bin(body: schemas.BinIn, _: Manager, db: Db) -> schemas.BinOut:
     if db.get(Vendor, body.vendor_id) is None:
         raise DomainError("Choose a registered vendor.", "vendor_id")
     return _save(db, Bin, body, "Bin", create=True)
 
 
-@router.put("/bins/{bin_id}", tags=["network"])
+@router.put("/bins/{bin_id}", tags=["network"], dependencies=[Unlocked])
 def update_bin(bin_id: str, body: schemas.BinIn, _: Manager, db: Db) -> schemas.BinOut:
     _same_id(bin_id, body.id)
     if db.get(Vendor, body.vendor_id) is None:
@@ -200,13 +222,13 @@ def partners(_: Manager, db: Db) -> list[schemas.PartnerOut]:
     return db.scalars(select(Partner).order_by(Partner.name)).all()
 
 
-@router.post("/partners", tags=["network"], status_code=201)
+@router.post("/partners", tags=["network"], status_code=201, dependencies=[Unlocked])
 def create_partner(body: schemas.PartnerIn, _: Manager, db: Db) -> schemas.PartnerOut:
     _check_range(body)
     return _save(db, Partner, body, "Buyer", create=True)
 
 
-@router.put("/partners/{partner_id}", tags=["network"])
+@router.put("/partners/{partner_id}", tags=["network"], dependencies=[Unlocked])
 def update_partner(partner_id: str, body: schemas.PartnerIn, _: Manager,
                    db: Db) -> schemas.PartnerOut:
     _same_id(partner_id, body.id)
@@ -243,6 +265,8 @@ def pickups(user: Speaker, db: Db, status: PickupStatus | None = None,
 
 @router.post("/pickups", tags=["pickups"], status_code=201)
 def assign(body: schemas.AssignIn, _: Manager, db: Db) -> schemas.PickupOut:
+    if body.due_on < f"{local(utcnow()):%Y-%m-%d}":
+        raise DomainError("Choose today or a later day.", "due_on")
     pickup = custody.assign_pickup(db, body.bin_id, body.worker_id, body.due_on)
     db.commit()
     return _pickup(pickup)
@@ -251,7 +275,7 @@ def assign(body: schemas.AssignIn, _: Manager, db: Db) -> schemas.PickupOut:
 @router.post("/pickups/collect", tags=["pickups"])
 def collect(body: schemas.CollectIn, user: Worker, db: Db) -> schemas.PickupOut:
     """Safe to repeat: the same client_ref is recorded once."""
-    args = body.model_dump()
+    args = body.model_dump() | {"note": _words(body.note)}
     # A shared phone may hold one worker's unsent scans while another is signed in.
     # 401 keeps them there.
     if args.pop("worker_id") not in (None, user.id):
@@ -430,7 +454,7 @@ def review(anomaly_id: int, body: schemas.ReviewIn, user: Manager, db: Db) -> sc
         raise NotFound("That flag was not found.")
     if a.batch.status == BatchStatus.DISPATCHED:
         raise Conflict("This batch is sealed, so its flags are part of the passport.")
-    a.status, a.note = body.status, body.note
+    a.status, a.note = body.status, _words(body.note)
     a.reviewed_by, a.reviewed_at = user.id, utcnow()
     db.flush()
     checks.rescore_open_batches(db, a.batch.root_id)
@@ -530,7 +554,7 @@ def create_request(body: schemas.RequestIn, user: Buyer, db: Db) -> schemas.Requ
     if open_already:
         raise Conflict("You already have an open request for this lot.")
     r = LotRequest(batch_id=b.id, partner_id=user.partner_id, offer_per_kg=body.offer_per_kg,
-                   note=body.note)
+                   note=_words(body.note))
     db.add(r)
     db.commit()
     return _request(r)
@@ -622,30 +646,30 @@ def _turn(t: AssistantTurn) -> schemas.TurnOut:
 
 
 @router.get("/assistant", tags=["assistant"])
-def history(user: Speaker, db: Db) -> list[schemas.TurnOut]:
-    rows = db.scalars(select(AssistantTurn).where(AssistantTurn.user_id == user.id)
+def history(user: Speaker, visit: Visit, db: Db) -> list[schemas.TurnOut]:
+    rows = db.scalars(select(AssistantTurn).where(*service.own_turns(user, visit))
                       .order_by(AssistantTurn.id.desc()).limit(30)).all()
     return [_turn(t) for t in reversed(rows)]
 
 
 @router.post("/assistant", tags=["assistant"])
-def message(body: schemas.MessageIn, user: Speaker, db: Db) -> schemas.TurnOut:
-    security.assistant_use.check(str(user.id))
-    security.assistant_use.hit(str(user.id))
+def message(body: schemas.MessageIn, user: Speaker, visit: Visit, db: Db) -> schemas.TurnOut:
+    security.assistant_use.check(visit or str(user.id))
+    security.assistant_use.hit(visit or str(user.id))
     word = normalise(body.text).strip(" .!")
-    if word in YES | NO and (draft := service.pending(db, user, body.channel)):
-        return _turn(service.settle(db, user, draft.id, accept=word in YES))
-    return _turn(service.handle(db, user, body.text.strip(), body.channel))
+    if word in YES | NO and (draft := service.pending(db, user, body.channel, visit)):
+        return _turn(service.settle(db, user, draft.id, accept=word in YES, visit=visit))
+    return _turn(service.handle(db, user, body.text.strip(), body.channel, visit=visit))
 
 
 @router.post("/assistant/{turn_id}/confirm", tags=["assistant"])
-def confirm(turn_id: int, user: Speaker, db: Db) -> schemas.TurnOut:
-    return _turn(service.settle(db, user, turn_id, accept=True))
+def confirm(turn_id: int, user: Speaker, visit: Visit, db: Db) -> schemas.TurnOut:
+    return _turn(service.settle(db, user, turn_id, accept=True, visit=visit))
 
 
 @router.post("/assistant/{turn_id}/cancel", tags=["assistant"])
-def cancel(turn_id: int, user: Speaker, db: Db) -> schemas.TurnOut:
-    return _turn(service.settle(db, user, turn_id, accept=False))
+def cancel(turn_id: int, user: Speaker, visit: Visit, db: Db) -> schemas.TurnOut:
+    return _turn(service.settle(db, user, turn_id, accept=False, visit=visit))
 
 
 # WhatsApp

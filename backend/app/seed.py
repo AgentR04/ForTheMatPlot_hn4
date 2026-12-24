@@ -79,6 +79,7 @@ ACCOUNTS = [
     ("buyer", "Rohan Gupta", Role.PARTNER, None, "P-01"),
 ]
 PRICES = {"PET": 62, "HDPE": 58, "ALUMINIUM": 168, "CARDBOARD": 14, "EWASTE": 95, "OIL": 38}
+METHODS = {"ALUMINIUM": "MELT", "CARDBOARD": "BALE", "EWASTE": "DISMANTLE", "OIL": "REFINE"}
 DAYS = 120
 
 
@@ -99,8 +100,9 @@ def _master(db) -> tuple[User, list[User]]:
                   password_hash=hash_password(os.urandom(16).hex()))
     db.add_all([*users, second])
     year = utcnow().year
-    targets = {"PET": 9000, "HDPE": 5500, "ALUMINIUM": 1500, "CARDBOARD": 8000, "EWASTE": 900,
-               "OIL": 1500}
+    # Near a year of sales at this pace, so some materials are ahead and some behind.
+    targets = {"PET": 38000, "HDPE": 18000, "ALUMINIUM": 12000, "CARDBOARD": 15000,
+               "EWASTE": 6000, "OIL": 11000}
     for y in (year - 1, year):
         db.add_all(EprTarget(year=y, material=m, target_kg=t) for m, t in targets.items())
     db.flush()
@@ -160,6 +162,7 @@ def demo(seed: int = 7) -> None:
             elif fault < 0.045:
                 minutes *= rng.uniform(0.12, 0.3)
             custody.process(db, manager, batch, output_kg=round(out, 1),
+                            method=METHODS.get(batch.material, "WASH_SHRED"),
                             duration_min=round(minutes), at=at,
                             channel=Channel.WHATSAPP if rng.random() < 0.3 else Channel.MANUAL)
             at = later(at, 1, 12)

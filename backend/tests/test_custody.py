@@ -145,6 +145,15 @@ def test_two_people_processing_at_once_record_once(receive):
     assert sorted(codes) == [200, 409, 409, 409]
 
 
+def test_one_pickup_weighed_in_twice_at_once_makes_one_batch(worker):
+    pickup = ok(scan(worker))
+    clients = [sign_in("manager") for _ in range(4)]
+    with ThreadPoolExecutor(4) as pool:
+        codes = list(pool.map(lambda c: c.post("/api/batches", json={
+            "pickup_id": pickup["id"], "intake_kg": 390}).status_code, clients))
+    assert sorted(codes) == [201, 409, 409, 409]
+
+
 def test_rejected_grade_cannot_be_sold(manager, ready):
     b = ready(grade="REJECT")
     assert (b["status"], b["next_step"]) == ("REJECTED", None)
@@ -183,6 +192,8 @@ def test_reports_balance(manager, brand, sold, receive):
     vendors = sum(out[n["id"]] for n in o["flow_nodes"] if n["kind"] == "vendor")
     assert vendors == pytest.approx(o["received_kg"]["value"], abs=1)
     month = o["generated_at"][:7]
+    target = {"year": int(month[:4]), "material": "PET", "target_kg": 9000}
+    assert manager.put("/api/epr/targets", json=target).status_code < 300
     e = ok(brand.get(f"/api/epr?from_month={month}&to_month={month}"))
     assert e["total_kg"] == pytest.approx(sum(x["kg"] for x in e["entries"]), abs=0.1)
     assert e["total_co2e_kg"] == pytest.approx(ok(brand.get("/api/carbon"))["total_co2e_kg"], abs=1)

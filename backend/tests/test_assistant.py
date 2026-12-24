@@ -83,6 +83,15 @@ def test_an_unknown_batch_number_is_not_ignored(manager):
     assert read("B-20261130 sold", V, P, NOW).batch_id is None
 
 
+@pytest.mark.parametrize(("text", "metric", "material"), [
+    ("how much did we lose last month?", "loss", None),
+    ("मागील महिन्यात किती कचरा आला?", "received", None),
+    ("how much mixed came in?", "received", "MIXED")])
+def test_questions_the_review_found(text, metric, material):
+    r = read(text, V, P, NOW)
+    assert (r.intent, r.metric, r.material) == ("QUERY", metric, material)
+
+
 def test_the_model_cannot_invent_facts():
     """A model reading that disagrees with the message changes nothing that would be recorded."""
     text = "maal aaya 50 kg"

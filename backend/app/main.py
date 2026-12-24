@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
@@ -22,6 +22,38 @@ from .db import SessionLocal, engine
 from .errors import DomainError
 
 log = logging.getLogger("circulens")
+MAX_BODY = 256_000
+NAMES = {"contamination_pct": "the dirt", "purity_pct": "the purity", "intake_kg": "the weight",
+         "output_kg": "the weight", "estimated_kg": "the weight", "kg": "the weight",
+         "reject_kg": "the rejected weight", "target_kg": "the target", "due_on": "the day",
+         "duration_min": "the minutes", "ask_price_per_kg": "the price", "id": "the number",
+         "offer_per_kg": "the offer", "lat": "the latitude", "lng": "the longitude"}
+FORMS = {"email": "it should look like name@example.com",
+         "phone": "use 8 to 15 digits, starting with the country code",
+         "id": "use 2 to 20 letters, digits or hyphens"}
+
+
+def in_words(error: dict) -> str:
+    """What is wrong with a field, in words for the person who filled it in."""
+    key, kind, limits = str(error["loc"][-1]), error["type"], error.get("ctx", {})
+    limit = next((v for k, v in limits.items() if k in ("gt", "ge", "lt", "le")), None)
+    limit = f"{limit:,.10g}" if isinstance(limit, int | float) else limit
+    problem = {
+        "missing": "it is needed",
+        "string_too_short": "it is needed" if limits.get("min_length") == 1
+        else f"use at least {limits.get('min_length')} characters",
+        "string_too_long": f"use at most {limits.get('max_length')} characters",
+        "string_pattern_mismatch": FORMS.get(key, "it is not written the right way"),
+        "greater_than": f"it must be above {limit}",
+        "greater_than_equal": f"it must be {limit} or more",
+        "less_than": f"it must be below {limit}",
+        "less_than_equal": f"it must be {limit} or less",
+        "float_parsing": "it must be a number", "int_parsing": "it must be a number",
+        "finite_number": "it must be a number", "too_short": "choose at least one",
+        "enum": "choose one from the list", "literal_error": "choose one from the list",
+        "value_error": str(limits.get("error", "")),
+    }.get(kind) or "it is not valid"
+    return f"Check {NAMES.get(key, 'the ' + key.replace('_', ' '))}: {problem}."
 
 
 class JsonFormatter(logging.Formatter):
@@ -69,6 +101,11 @@ def create_app() -> FastAPI:
                 and urlsplit(origin).netloc != request.headers.get("host")
                 and origin.rstrip("/") != s.public_url.rstrip("/")):
             return JSONResponse({"message": "Cross-site request refused."}, status_code=403)
+        # Browsers and Meta always state the length. Nothing here needs a large body.
+        length = request.headers.get("content-length", "0")
+        if "transfer-encoding" in request.headers or not length.isdecimal() \
+                or int(length) > MAX_BODY:
+            return JSONResponse({"message": "That is too much to send at once."}, status_code=413)
         try:
             response = await call_next(request)
         except Exception:
@@ -118,9 +155,7 @@ def create_app() -> FastAPI:
     async def invalid(_, exc: RequestValidationError):
         first = exc.errors()[0]
         field = ".".join(str(p) for p in first["loc"][1:]) or None
-        name = str(first["loc"][-1]).replace("_", " ")
-        return JSONResponse({"message": f"Check {name}: {first['msg'].lower()}.", "field": field},
-                            status_code=422)
+        return JSONResponse({"message": in_words(first), "field": field}, status_code=422)
 
     @app.get("/healthz", include_in_schema=False)
     def alive():
@@ -152,11 +187,15 @@ def create_app() -> FastAPI:
             hashed = path.startswith("assets/")
             return FileResponse(file, headers={"Cache-Control": (
                 "public, max-age=31536000, immutable" if hashed else "no-cache")})
+        if path.startswith("assets/"):
+            # An old tab asking for a file of an earlier release must not be handed a web page.
+            return JSONResponse({"message": "There is no such file."}, status_code=404)
         index = static / "index.html"
         if not index.is_file():
             return JSONResponse({"message": "The web app is not built. Run npm run build."},
                                 status_code=404)
-        return FileResponse(index, headers={"Cache-Control": "no-cache"})
+        page = index.read_text(encoding="utf-8").replace("__PUBLIC_URL__", s.public_url.rstrip("/"))
+        return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
     return app
 

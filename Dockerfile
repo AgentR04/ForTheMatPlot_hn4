@@ -21,7 +21,7 @@ RUN python -m compileall -q . && useradd --system plant && mkdir /data && chown 
 USER plant
 
 FROM app AS demo
-ENV CIRCULENS_DEMO=true CIRCULENS_DATABASE_URL=sqlite:////data/circulens.db
+ENV CIRCULENS_DEMO=true CIRCULENS_DEMO_LOCKED=true
 RUN python -m app.prepare
 
 FROM ${CIRCULENS_IMAGE}
