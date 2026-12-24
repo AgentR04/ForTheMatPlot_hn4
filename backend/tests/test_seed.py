@@ -3,9 +3,9 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import sessionmaker
 
-from app import ledger, seed
+from app import ledger, prepare, seed
 from app.db import Base, make_engine
-from app.models import Batch, Pickup, PickupStatus
+from app.models import Batch, Bin, Partner, Pickup, PickupStatus, Vendor
 
 
 def test_an_old_example_plant_catches_up_to_today(plant, tmp_path, monkeypatch):
@@ -30,4 +30,13 @@ def test_an_old_example_plant_catches_up_to_today(plant, tmp_path, monkeypatch):
     later, due = state(built + timedelta(days=6))
     assert later > first and set(due) == {"2026-11-10"}, "old pickups were cancelled"
     assert state(built + timedelta(days=6, hours=2)) == (later, due), "nothing to add twice a day"
+    with session() as db:  # what a visitor could do as the manager
+        for row in (*db.scalars(select(Bin)), *db.scalars(select(Vendor)),
+                    *db.scalars(select(Partner))):
+            row.active = False
+        db.commit()
+    monkeypatch.setattr(prepare, "SessionLocal", session)
+    monkeypatch.setattr(prepare.command, "upgrade", lambda *_: None)
+    monkeypatch.setattr(seed, "utcnow", lambda: built + timedelta(days=9))
+    prepare.main()  # must not raise, or the server would never start again
     engine.dispose()

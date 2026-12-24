@@ -3,6 +3,7 @@
     python -m app.prepare      safe to run on every start
 """
 
+import traceback
 from pathlib import Path
 
 from alembic import command
@@ -12,7 +13,6 @@ from sqlalchemy import func, select
 from . import ml, seed
 from .config import get_settings
 from .db import SessionLocal
-from .errors import DomainError
 from .models import User
 
 
@@ -27,9 +27,12 @@ def main() -> None:
         print("Loading the example plant, or the days it has missed.")
         try:
             seed.demo()
-        except DomainError as problem:
-            # A visitor may have closed a bin or a vendor that the example uses.
-            print(f"The example plant could not be brought up to date: {problem.message}")
+        except Exception:
+            if empty:
+                raise
+            # Visitors can edit what the example relies on. That must never stop the server.
+            traceback.print_exc()
+            print("The example plant could not be brought up to date. Starting with it as it is.")
     elif empty:
         print("No accounts yet. Create the first manager with: "
               "python -m app.seed admin EMAIL NAME")

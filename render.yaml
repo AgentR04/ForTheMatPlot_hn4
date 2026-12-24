@@ -13,8 +13,8 @@ services:
       - { key: CIRCULENS_IMAGE, value: demo }   # also reaches the Dockerfile, as a build argument
       - { key: CIRCULENS_SECURE_COOKIES, value: "true" }
       - { key: CIRCULENS_LLM_ENABLED, value: "false" }
-      # The port can only be reached through Render's proxy. A faked address would only get round
-      # the sign-in limits, and the demo passwords are public.
-      - { key: FORWARDED_ALLOW_IPS, value: "*" }
+      # Trust only Render's private network, so the last address outside it counts as the visitor and
+      # a faked X-Forwarded-For is ignored. At worst, visitors share one sign-in limit.
+      - { key: FORWARDED_ALLOW_IPS, value: "10.0.0.0/8,127.0.0.1" }
       - key: CIRCULENS_PUBLIC_URL
         fromService: { type: web, name: circulens, envVarKey: RENDER_EXTERNAL_URL }

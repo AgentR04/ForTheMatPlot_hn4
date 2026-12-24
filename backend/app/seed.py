@@ -289,8 +289,8 @@ def demo(seed: int = 7) -> None:
                             at=yesterday + timedelta(hours=3))
         lot = next((b for b in db.scalars(select(Batch).where(
             Batch.status == BatchStatus.READY, Batch.material == "PET"))
-            if not next(m for m in custody.match_partners(db, b)
-                        if m["partner_id"] == "P-01")["blocked_reason"]), None)
+            if any(m["partner_id"] == "P-01" and not m["blocked_reason"]
+                   for m in custody.match_partners(db, b))), None)
         if lot and not db.scalar(select(LotRequest.id).where(LotRequest.status == "OPEN").limit(1)):
             db.add(LotRequest(batch_id=lot.id, partner_id="P-01",
                               offer_per_kg=lot.ask_price_per_kg - 3,
