@@ -45,6 +45,8 @@ same functions, so no channel can skip a check.
 once. It also carries the worker who made it. If someone else has signed in on that phone since, the server refuses it and
 the phone keeps it until the first worker is back.
 
+**Two people at one load.** A pickup is claimed by a single conditional update, so only one weigh-in can succeed.
+
 **Time.** Times are stored in UTC. Days, months and batch numbers follow the plant's own clock, set as `PLANT_TZ` in
 `domain.py`.
 
@@ -108,6 +110,9 @@ If the model is off or slow, step 1 is the whole reader, and the app says so.
 | Brand | Read passports, carbon and EPR reports |
 | Buyer | See lots that are ready, request them, read passports of what they bought |
 | Nobody signed in | Verify a passport by its number |
+
+**The shared demo.** With `CIRCULENS_DEMO_LOCKED`, the server refuses changes to people and places and does not keep notes.
+In any demo, a chat belongs to one sign-in rather than one account, because strangers share the accounts.
 
 Passwords are hashed with Argon2. Sessions are random tokens in an `HttpOnly`, `SameSite=Lax` cookie,
 stored hashed. Writes from another origin are refused. Failed sign-ins are limited per person and

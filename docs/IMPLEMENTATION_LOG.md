@@ -4,6 +4,22 @@ Newest first. What changed, and why where it is not obvious.
 
 ## 24 December 2026
 
+**Review of the finished product.** Someone used every role and tried to break it. What they found, and the fixes, are in
+the [testing report](TESTING_REPORT.md#problems-a-review-of-the-finished-product-found). Choices worth knowing:
+
+- *A shared demo is locked, not reset on a timer.* Loads, sales and passports stay open to try, because they are the point.
+  Names, accounts and notes are closed, because the next visitor reads them.
+- *Any refused sign-in asks once who is signed in.* That answer moves the whole app to the sign-in page, so no screen needs
+  its own handling.
+- *Dates on screen use the plant's clock too*, so a reader abroad sees the same day as the batch number.
+
+**Public demo.** One image with the models and example plant built in, and a Render blueprint. The plant catches up on the
+days it slept through, so it never looks abandoned.
+
+**Original query agent merged, then replaced.** Its source arrived on `main` during this work. Its example questions became
+an evaluation set, and the assistant learned the three kinds it could not answer: vendor scores, batch counts and sealed
+batches.
+
 **New web app.** Built around weight: every bar is drawn to one kilogram scale, yellow straps mean sealed, and red
 hatching means lost. [DESIGN.md](DESIGN.md) has the rules.
 

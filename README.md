@@ -88,7 +88,8 @@ or an answer. [How this was measured](docs/TESTING_REPORT.md#reading-messages)
 2. Pick this repository and the branch, then **Apply**. The first build takes several minutes.
 
 It sleeps after 15 idle minutes, and the next visitor waits about a minute. It then starts with a clean example plant,
-which also clears whatever earlier visitors did. Any host that runs containers works too. Build the same image with
+which also clears whatever earlier visitors did, **passports included**. While it runs, vendors, bins, buyers and accounts
+are locked, because every visitor shares them. Any host that runs containers works too. Build the same image with
 `docker build --build-arg CIRCULENS_IMAGE=demo -t circulens-demo .`
 
 ## Run it for a real plant
@@ -118,6 +119,9 @@ docker compose up -d
 ```
 
 Then open any old passport: it should still pass all four checks.
+
+The interactive API reference at `/api/docs` is public and loads its page from a CDN. Block that path in the proxy if you
+do not want it.
 
 All settings are described in [backend/.env.example](backend/.env.example).
 

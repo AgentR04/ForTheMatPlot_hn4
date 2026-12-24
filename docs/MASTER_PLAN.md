@@ -73,7 +73,7 @@ event is detected by verification.
 
 ### M6 Quality and release
 - [ ] Unit, API, database, model and browser tests in CI (written, and each step passes by hand; it first runs when the
-  branch is pushed)
+  pull request is opened)
 - [x] Docker image, Compose with PostgreSQL, backup and restore steps
 - [x] README, architecture, testing report
 
