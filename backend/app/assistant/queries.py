@@ -45,6 +45,8 @@ def _spec(metric: str):
         "contamination": (func.avg(Batch.contamination_pct), Batch.created_at,
                           [Batch.parent_id.is_(None), Batch.contamination_pct.is_not(None)],
                           "pct", "Average contamination was {v}", False),
+        "trust": (func.avg(Batch.trust_score), Batch.created_at, [], "score",
+                  "Average trust score was {v}", False),
         "yield": (cast(func.sum(CustodyEvent.output_kg), Float) / fed * 100, CustodyEvent.at,
                   processed, "pct", "Processing recovered {v} of what went in", True),
         "loss": (loss, CustodyEvent.at, processed, "kg", "{v} lost in processing", True),
@@ -58,6 +60,8 @@ def _show(value, unit: str) -> str:
         return kg(float(value))
     if unit == "pct":
         return f"{float(value):.1f}%"
+    if unit == "score":
+        return f"{float(value):.0f} of 100"
     return f"{int(value):,}"
 
 
@@ -114,7 +118,8 @@ def run(db: Session, r: Reading) -> dict:
         rows = [(g, v) for g, v in rows if v]
         heading = {"received": "Received", "dispatched": "Dispatched", "co2e": "CO₂e avoided",
                    "stock": "In the plant", "loads": "Loads", "contamination": "Contamination",
-                   "yield": "Recovered", "loss": "Lost", "flags": "Open flags"}[metric]
+                   "yield": "Recovered", "loss": "Lost", "flags": "Open flags",
+                   "trust": "Trust score"}[metric]
         reply |= {"columns": [r.group_by.capitalize(), heading],
                   "rows": [[str(g), _show(v, unit)] for g, v in rows]}
         if rows and r.group_by != "month":
@@ -138,7 +143,7 @@ def batch_status(db: Session, batch_id: str) -> dict:
     text = (f"{b.id} is {b.status.lower()}: {kg(b.current_kg)} of {b.material} from "
             f"{b.vendor.name}, trust score {b.trust_score}.")
     if b.partner_id:
-        text += f" Sold to {db.get(Partner, b.partner_id).name}."
+        text += f" Sold to {db.get(Partner, b.partner_id).name}, and its passport is sealed."
     if open_flags:
         text += f" {open_flags} flag{'s' if open_flags > 1 else ''} waiting for review."
     if problem := ledger.verify_chain(b):

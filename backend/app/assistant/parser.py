@@ -13,7 +13,7 @@ from ..domain import PLANT_TZ
 
 INTENTS = ("INTAKE", "PICKUP", "PROCESS", "DISPATCH", "QUERY", "FORECAST", "OTHER")
 METRICS = ("received", "dispatched", "yield", "loss", "co2e", "flags", "stock", "contamination",
-           "loads", "batch")
+           "loads", "trust", "batch")
 GROUPS = ("material", "vendor", "month")
 
 MATERIAL_WORDS = {
@@ -45,7 +45,8 @@ INTENT_WORDS = {
                  "leaving", "bheja", "bhej", "becha", "भेजा", "भेज", "बेचा", "डिस्पैच", "पाठवा",
                  "पाठवला", "पाठवले", "विकला", "विकले"],
 }
-QUERY_WORDS = ["how much", "how many", "what", "which", "show", "list", "where", "who", "total",
+QUERY_WORDS = ["how much", "how many", "query", "check", "what", "which",
+               "show", "list", "where", "who", "total",
                "compare", "tell me", "report", "kitna", "kitne", "kitni", "kaun", "kahan", "dikhao",
                "batao", "कितना", "कितने", "कितनी", "कौन", "कहाँ", "कहां", "दिखाओ", "बताओ", "क्या",
                "किती", "कोण", "कोणता", "कुठे", "दाखवा", "सांगा", "काय"]
@@ -65,7 +66,9 @@ METRIC_WORDS = [
                     "भेजा", "विकले", "पाठवले"]),
     ("stock", ["stock", "in the plant", "ready", "available", "left", "on hand", "bacha", "स्टॉक",
                "बचा", "शिल्लक", "साठा"]),
-    ("loads", ["how many loads", "how many batches", "number of batches", "number of loads",
+    ("trust", ["trust", "score", "scores", "भरोसा", "विश्वास"]),
+    ("loads", ["batch count", "load count", "how many loads", "how many batches",
+               "number of batches", "number of loads",
                "kitne batch", "कितने बैच", "किती बॅच"]),
     ("received", ["received", "receive", "bought", "purchased", "intake", "collected", "came in",
                   "aaya",
@@ -97,7 +100,10 @@ _QTY = re.compile(rf"(?<![\w.-])({_NUMBER})\s*({_UNIT})(?![\w\u0900-\u097F])", r
 _PERCENT = re.compile(rf"({_NUMBER})\s*(?:%|percent|per cent|प्रतिशत|टक्के)", re.I)
 _MINUTES = re.compile(
     rf"({_NUMBER})\s*(minutes?|mins?|hours?|hrs?|मिनट|मिनिटे|मिनिटं|घंटे|घंटा|तास|ghante)", re.I)
-_BATCH = re.compile(r"\bB[- ]?(\d{8})[- ]?([2-9A-HJKMNP-TV-Z]{4})\b", re.I)
+# After a hyphen any four characters count as a batch number, so a misread one is reported as
+# unknown instead of ignored. After a space only the ones we print do, so that "B-20261130 sold"
+# is not read as one.
+_BATCH = re.compile(r"\bB[- ]?(\d{8})(?:-([0-9A-Z]{4})|[- ]?([2-9A-HJKMNP-TV-Z]{4}))\b", re.I)
 _BIN = re.compile(r"\bBIN[- ]?(\d{1,6})\b|(?:बिन|डिब्बा)\s*(\d{1,6})", re.I)
 
 
@@ -232,7 +238,7 @@ def read(text: str, vendors: dict[str, str], partners: dict[str, str],
         # "300 kg in, 264 kg out": the last weight is the result of the step.
         r.quantity_kg = r.quantities[-1]
     if m := _BATCH.search(t):
-        r.batch_id = f"B-{m[1]}-{m[2].upper()}"
+        r.batch_id = f"B-{m[1]}-{(m[2] or m[3]).upper()}"
     if m := _BIN.search(t):
         r.bin_id = f"BIN-{int(m[1] or m[2]):03d}"
     if m := _PERCENT.search(t):

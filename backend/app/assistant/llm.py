@@ -31,7 +31,7 @@ SCHEMA = {
         "material": _nullable(*MATERIALS),
         "quantity_kg": _NUM,
         "name": _STR,
-        "metric": _nullable(*[m for m in METRICS if m != "batch"]),
+        "metric": _nullable(*[m for m in METRICS if m not in ("batch", "trust")]),
         "group_by": _nullable(*GROUPS),
     },
     "required": ["intent", "material", "quantity_kg", "name", "metric", "group_by"],

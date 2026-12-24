@@ -67,6 +67,22 @@ def test_process_and_dispatch_by_message(manager, receive):
         == f"/passport/{b['id']}"
 
 
+def test_vendor_scores_and_sealed_batches(manager, receive):
+    receive(60)
+    turn = say(manager, "query vendor score by vendor")["reply"]
+    assert "of 100" in turn["text"] and turn["columns"] == ["Vendor", "Trust score"]
+    b = manager.get("/api/batches", params={"status": "DISPATCHED"}).json()
+    b = (b["items"] if isinstance(b, dict) else b)[0]["id"]
+    assert "passport is sealed" in say(manager, f"Check if batch {b} is sealed")["reply"]["text"]
+
+
+def test_an_unknown_batch_number_is_not_ignored(manager):
+    """We never print 0 or 1, so a number with one was misread. Say so."""
+    reply = say(manager, "processed batch B-20260325-0011, 222 kg out")["reply"]
+    assert reply["kind"] == "clarify" and "no batch B-20260325-0011" in reply["text"]
+    assert read("B-20261130 sold", V, P, NOW).batch_id is None
+
+
 def test_the_model_cannot_invent_facts():
     """A model reading that disagrees with the message changes nothing that would be recorded."""
     text = "maal aaya 50 kg"

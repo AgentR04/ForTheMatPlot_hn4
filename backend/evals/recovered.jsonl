@@ -1,0 +1,12 @@
+{"lang":"en","text":"collected 120kg ewaste from Ramesh","intent":"PICKUP","material":"EWASTE","kg":120}
+{"lang":"en","text":"dispatch record for batch B-20260325-0012 quantity 440kg HDPE to buyer Metro Recyclers","intent":"DISPATCH","material":"HDPE","kg":440,"batch":"B-20260325-0012"}
+{"lang":"en","text":"processed batch B-20260325-0002 input 405kg HDPE output 380kg","intent":"PROCESS","material":"HDPE","kg":380,"batch":"B-20260325-0002"}
+{"lang":"en","text":"processed batch B-20260325-0011 input 260kg PET output 222kg after washing","intent":"PROCESS","material":"PET","kg":222,"batch":"B-20260325-0011"}
+{"lang":"en","text":"purchase 170 kg HDPE from vendor Neha","intent":"INTAKE","material":"HDPE","kg":170,"vendor":null}
+{"lang":"en","text":"purchase 320 kg PET from vendor Karan","intent":"INTAKE","material":"PET","kg":320,"vendor":null}
+{"lang":"en","text":"query batch count grouped by material type","intent":"QUERY","metric":"loads","group":"material"}
+{"lang":"en","text":"query carbon savings for PET for this month","intent":"QUERY","material":"PET","metric":"co2e"}
+{"lang":"en","text":"query vendor score by vendor","intent":"QUERY","metric":"trust","group":"vendor"}
+{"lang":"en","text":"show all anomalies flagged this week","intent":"QUERY","metric":"flags"}
+{"lang":"en","text":"show me yield percentage for all batches","intent":"QUERY","metric":"yield"}
+{"lang":"en","text":"Check if batch B-20260325-0002 is passport locked","intent":"QUERY","metric":"batch","batch":"B-20260325-0002"}
